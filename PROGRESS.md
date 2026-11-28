@@ -94,6 +94,8 @@ GLiNER ran on the CPU (now GPU, `SMARTROUTE_PII_GLINER_DEVICE`); Presidio tried 
 
 Before the router is changed, the 26 November results are frozen as the **baseline** in [`results/2026-11-26_baseline_per_tier_ridge/`](results/2026-11-26_baseline_per_tier_ridge/README.md): setup, all result tables, weight fingerprints, the laptop privacy report and the Kaggle greeting false positives. The code that produced them is tagged `baseline-per-tier-ridge` (commit `b564724`). The raw files are still only on the server; `scripts/snapshot_results.py` adds them to that folder (see its README). Every later run gets its own folder in `results/`, so improvements can be shown against this baseline.
 
+**Work list until the FYP-I evaluation on 7 December:** [`docs/next_steps.md`](docs/next_steps.md) (decisions, who does what, timeline).
+
 ## Router v2: difficulty and ability (28 November, Phases 1–2 built)
 
 Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is learned once, from models of different strength; each model gets a card of a few ability numbers, fitted from 20–60 automatically scored calibration questions. A tier's model can therefore be replaced without retraining the router.
