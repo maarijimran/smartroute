@@ -246,7 +246,8 @@ def test_finqa_items_keep_numeric_answers_and_the_table(tmp_path, monkeypatch):
             {"filename": "XYZ/2017/page_9.pdf", "pre_text": ["costs ."], "post_text": [], "table": [["a", "1"]],
              "qa": {"question": "what were costs?", "exe_ans": "1,500"}}]
     items = B.finqa_items(10, random.Random(0), rows=rows)
-    assert sorted(it["golds"][0] for it in items) == [0.2, 1500.0]
+    assert sorted(float(it["golds"][0]) for it in items) == [0.2, 1500.0]
+    assert all(isinstance(it["golds"][0], str) for it in items)
     assert all(it["kind"] == "finance" and it["task"] == "doc_qa" for it in items)
     doc = (tmp_path / "finqa-ABC_2019_page_3_pdf.txt").read_text(encoding="utf-8")
     assert "Table:" in doc and "revenue | $ 120 | $ 100" in doc
@@ -306,3 +307,47 @@ def test_a_quality_question_goes_through_the_document_path(tmp_path, monkeypatch
     assert plan.draft.evidence, "the article must be retrieved as evidence"
     assert plan.out_cap == 2048
     assert plan.qf is not None
+
+
+def test_collection_runs_end_to_end_on_every_hard_kind(tmp_path):
+    """The real collect_outcomes.py (mock models) on one item of each hard kind, including a
+    FinQA item whose reference is a number, as in the file saved by the 30 November run."""
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "quality-a1.txt").write_text("The keeper kept a red notebook. " * 60, encoding="utf-8")
+    (docs / "finqa-p1.txt").write_text("revenue grew .\n\nTable:\nrevenue | $ 120 | $ 100\n", encoding="utf-8")
+    base = {"unanswerable": False, "mode": "none", "max_tokens": 2048, "split": "train"}
+    items = [
+        {**base, "item_id": "hard_math-0001", "doc_id": None, "category": "hard_math", "task": "chat",
+         "kind": "math", "source": "math500", "prompt": "1+1? Put it in \boxed{}.", "golds": ["2"]},
+        {**base, "item_id": "hard_reasoning-0002", "doc_id": None, "category": "hard_reasoning", "task": "chat",
+         "kind": "mc", "n_options": 10, "source": "mmlu_pro", "prompt": "Pick (A)...(J)", "golds": ["C"]},
+        {**base, "item_id": "hard_code-0003", "doc_id": None, "category": "hard_code", "task": "chat",
+         "kind": "code", "source": "humaneval", "prompt": "Write add.", "golds": [],
+         "tests": HUMANEVAL["tests"]},
+        {**base, "item_id": "hard_doc_quality-0004", "doc_id": "quality-a1", "category": "hard_doc_quality",
+         "task": "doc_qa", "kind": "mc", "n_options": 4, "source": "quality", "prompt": "Colour? (A) red",
+         "golds": ["A"]},
+        {**base, "item_id": "hard_doc_finqa-0005", "doc_id": "finqa-p1", "category": "hard_doc_finqa",
+         "task": "doc_qa", "kind": "finance", "source": "finqa", "prompt": "Growth?", "golds": [0.2]},
+    ]
+    workload = tmp_path / "hard.jsonl"
+    workload.write_text("".join(json.dumps(i) + "\n" for i in items), encoding="utf-8")
+    out = tmp_path / "outcomes.jsonl"
+    env = dict(os.environ, SMARTROUTE_DATABASE_URL=f"sqlite:///{(tmp_path / 'run.db').as_posix()}",
+               SMARTROUTE_SEED_MOCK_MODELS="true", SMARTROUTE_EMBEDDINGS_ENABLED="false")
+    r = subprocess.run([sys.executable, "scripts/collect_outcomes.py", "--workload", str(workload), "--docs-dir",
+                        str(docs), "--out", str(out), "--models", "mock-local", "mock-cheap", "--budget-usd", "100",
+                        "--by-model"], cwd=BACKEND, env=env, capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-3000:]
+    rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 10 and all(row["qf"] is not None for row in rows)
+    by_item = {row["item_id"]: row for row in rows}
+    assert by_item["hard_doc_quality-0004"]["status"] == "ok"
+    # Every row can be scored by training (code rows need the unit-test grades, given here).
+    grades = tmp_path / "grades.jsonl"
+    grades.write_text("".join(json.dumps({"item_id": row["item_id"], "model": row["model"], "judge_model": "unit-tests",
+                                          "judge_version": JUDGE_VERSION, "score": 1}) + "\n"
+                              for row in rows if row["item_id"] == "hard_code-0003"), encoding="utf-8")
+    built, stats = T.build_rows([(str(out), [str(grades)])], {i["item_id"]: i for i in items}, embedding_dim=0)
+    assert stats.rows == 10, stats.__dict__

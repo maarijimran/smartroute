@@ -257,8 +257,10 @@ def stage_collect(name):
     for workload in WORKLOADS:
         code = run("scripts/collect_outcomes.py", "--workload", workload, "--models", *tiers.keys(), "--by-model",
                    "--budget-usd", "1000000", "--out", out, "--max-minutes", str(max(minutes_left(), 1)))
-        if code != 0:
-            return False  # time limit: continue next run
+        if code == 3:
+            return False  # time limit: the next run continues
+        if code != 0:  # a crash is reported as a failure, not as the time limit
+            raise RuntimeError(f"collect_outcomes.py exited with code {code} on {workload}; see the traceback above")
     return True
 
 def stage_judge():

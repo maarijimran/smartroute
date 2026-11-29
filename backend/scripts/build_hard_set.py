@@ -227,7 +227,8 @@ def finqa_items(n: int, rng: random.Random, rows: list[dict] | None = None) -> l
         for r in page[: min(2, n - len(out))]:
             out.append({"source": "finqa", "category": "hard_doc_finqa", "kind": "finance", "task": "doc_qa",
                         "doc_id": doc_id, "prompt": r["qa"]["question"].strip() + FINQA_SUFFIX,
-                        "golds": [_number(r["qa"]["exe_ans"])]})
+                        # as text, like every other source; score_finance reads it as a number
+                        "golds": [repr(_number(r["qa"]["exe_ans"]))]})
     return out
 
 

@@ -68,6 +68,7 @@ def score_answer(prediction: str, golds: list[str], unanswerable: bool = False, 
         return recall / max(1.0, length_ratio / 2)  # no penalty up to twice the reference length
     best = 0.0
     for gold in golds:
+        gold = str(gold)  # a numeric reference (FinQA) is compared as text here
         g = gold.strip().lower()
         if g in ("yes", "no"):
             match = _YES.search(prediction) if g == "yes" else _NO.search(prediction)
