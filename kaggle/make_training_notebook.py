@@ -33,7 +33,9 @@ continues where the last one stopped and saves its state in the notebook output.
 `state/backend/artifacts/calibration_bank.json`, `state/backend/data/router_v2_training_report.json`
 and a `results/` snapshot. Download those and give them to Claude to commit.
 
-Rough GPU time on T4 ×2: collection ~15 h, judging ~4 h, training < 1 h: about two runs.
+Measured on T4 ×2: collection of all four models took under 5 hours. Grading runs 4 answers in parallel, so collection, grading and training should fit in one run; if not, the next run continues.
+
+**The first minutes check every model** (download, with retries and close alternatives). If one cannot be downloaded, the run stops right away with the reason, instead of failing after hours.
 """)
 
 code(r'''
@@ -117,35 +119,78 @@ print("stages recorded as done:", sorted(done))
 ''')
 
 code(r'''
-# 4. Ollama
+# 4. Ollama, and resilient model downloads
 !apt-get -qq update > /dev/null && apt-get -qq install -y zstd pciutils > /dev/null
 !curl -fsSL https://ollama.com/install.sh | sh > /dev/null
 import urllib.request
-ollama = subprocess.Popen(["ollama", "serve"], stdout=open("/tmp/ollama.log", "w"), stderr=subprocess.STDOUT)
-for _ in range(60):
-    try:
-        urllib.request.urlopen("http://127.0.0.1:11434/api/version", timeout=2); break
-    except Exception:
-        time.sleep(1)
-pulled = set()
+
+ollama = None
+def start_ollama(parallel=1):
+    # (Re)starts the Ollama server. Collection uses 1 request at a time (fair latency);
+    # grading uses several in parallel (latency does not matter there).
+    global ollama
+    if ollama is not None:
+        ollama.terminate()
+        try:
+            ollama.wait(timeout=30)
+        except Exception:
+            ollama.kill()
+    env = dict(os.environ, OLLAMA_NUM_PARALLEL=str(parallel))
+    ollama = subprocess.Popen(["ollama", "serve"], env=env, stdout=open("/tmp/ollama.log", "a"), stderr=subprocess.STDOUT)
+    for _ in range(120):
+        try:
+            urllib.request.urlopen("http://127.0.0.1:11434/api/version", timeout=2)
+            print(f"Ollama running ({parallel} parallel)", flush=True)
+            return
+        except Exception:
+            time.sleep(1)
+    raise RuntimeError("Ollama did not start; last log lines: " + " | ".join(open("/tmp/ollama.log").read().splitlines()[-5:]))
+
+start_ollama(1)
+
 def disk_free_gb(path="/tmp"):
     return shutil.disk_usage(path).free / 1e9
 
+# Close alternatives, tried in order if a tag cannot be downloaded.
+ALTERNATIVES = {
+    "gemma4:26b": ["gemma3:27b"],
+    "mistral-small:24b": ["mistral-small3.2:24b", "mistral-small3.1:24b"],
+    "phi4:14b": ["phi4:latest"],
+    "llama3.2:3b": ["llama3.2:latest"],
+}
+RESOLVED = {}  # requested tag -> tag actually downloaded
+
+def _pull(tag):
+    last = ""
+    for attempt in range(3):
+        r = subprocess.run(["ollama", "pull", tag], capture_output=True, text=True)
+        if r.returncode == 0:
+            return True, ""
+        last = " | ".join((r.stderr or r.stdout or "").strip().splitlines()[-3:])
+        print(f"   attempt {attempt + 1} for {tag} failed: {last}", flush=True)
+        time.sleep(15 * (attempt + 1))
+    return False, last
+
 def pull(tag):
-    if tag in pulled:
-        return
-    print(f"$ ollama pull {tag}   ({disk_free_gb():.0f} GB free on /tmp)", flush=True)
-    r = subprocess.run(["ollama", "pull", tag], capture_output=True, text=True)
-    if r.returncode:
-        tail = (r.stderr or r.stdout or "").strip().splitlines()[-5:]
-        raise RuntimeError(f"ollama pull {tag} failed: " + " | ".join(tail))
-    pulled.add(tag)
+    # Downloads a model (or its first available alternative); returns the tag used.
+    if tag in RESOLVED:
+        return RESOLVED[tag]
+    reasons = []
+    for candidate in [tag] + ALTERNATIVES.get(tag, []):
+        print(f"$ ollama pull {candidate}   ({disk_free_gb():.0f} GB free on /tmp)", flush=True)
+        ok, why = _pull(candidate)
+        if ok:
+            if candidate != tag:
+                print(f"   using {candidate} instead of {tag}", flush=True)
+            RESOLVED[tag] = candidate
+            return candidate
+        reasons.append(f"{candidate}: {why}")
+    raise RuntimeError(f"no downloadable model for {tag} ({'; '.join(reasons)})")
 
 def remove_models(tags):
-    """Frees disk for the next models (the collection models are not needed for judging)."""
     for tag in tags:
-        subprocess.run(["ollama", "rm", tag], capture_output=True)
-        pulled.discard(tag)
+        subprocess.run(["ollama", "rm", RESOLVED.get(tag, tag)], capture_output=True)
+        RESOLVED.pop(tag, None)
     print(f"removed {', '.join(tags)}; {disk_free_gb():.0f} GB free on /tmp", flush=True)
 ''')
 
@@ -182,12 +227,10 @@ def collect_complete(name):
     return bool(items) and len(rows) >= len(ROUNDS[name]) and all(len(v) >= len(items) for v in rows.values())
 
 def stage_collect(name):
-    tiers = ROUNDS[name]
     if collect_complete(name):
         print(f"outcomes_{name}.jsonl already has every answer")
         return True
-    for tag in tiers.values():
-        pull(tag)
+    tiers = {tier: pull(tag) for tier, tag in ROUNDS[name].items()}
     assert run("scripts/set_tiers.py", *sum(([f"--{t}", tag] for t, tag in tiers.items()), [])) == 0
     out = f"data/outcomes_{name}.jsonl"
     for workload in ("data/workload.jsonl", "data/general.jsonl"):
@@ -199,22 +242,24 @@ def stage_collect(name):
 
 def stage_judge():
     remove_models(sorted({t for r in ROUNDS.values() for t in r.values()}))
-    for judge, share in JUDGES.items():
-        pull(judge)
-        for name in ROUNDS:
-            run("scripts/judge_outcomes.py", "--judge", judge, "--outcomes", f"data/outcomes_{name}.jsonl",
-                "--workload", "data/workload.jsonl", "data/general.jsonl", "--out", f"data/judgements_{name}.jsonl",
-                "--skip-auto", "--sample", str(share), "--max-minutes", str(max(minutes_left(), 1)))
-            if minutes_left() < 5:
-                return False
-        subprocess.run(["ollama", "stop", judge])
-        remove_models([judge])
+    start_ollama(parallel=4)
+    try:
+        for judge, share in JUDGES.items():
+            name = pull(judge)
+            for rnd in ROUNDS:
+                run("scripts/judge_outcomes.py", "--judge", name, "--outcomes", f"data/outcomes_{rnd}.jsonl",
+                    "--workload", "data/workload.jsonl", "data/general.jsonl", "--out", f"data/judgements_{rnd}.jsonl",
+                    "--skip-auto", "--sample", str(share), "--workers", "4", "--max-minutes", str(max(minutes_left(), 1)))
+                if minutes_left() < 5:
+                    return False
+            subprocess.run(["ollama", "stop", name])
+    finally:
+        start_ollama(parallel=1)
     return True
 
 def stage_train():
     runs = sum((["--run", f"data/outcomes_{n}.jsonl", f"data/judgements_{n}.jsonl"] for n in ROUNDS), [])
-    assert run("scripts/train_router_v2.py", *runs, "--workload", "data/workload.jsonl", "data/general.jsonl",
-               "--judges", *JUDGES.keys()) == 0
+    assert run("scripts/train_router_v2.py", *runs, "--workload", "data/workload.jsonl", "data/general.jsonl") == 0
     assert run("scripts/build_calibration_bank.py", "--workload", "data/workload.jsonl", "data/general.jsonl") == 0
     return True
 
@@ -238,7 +283,24 @@ for name in ROUNDS:  # a crashed run may have finished collecting without record
         done.add(f"collect_{name}")
 if os.path.exists(f"{BACKEND}/data/workload.jsonl") and os.path.exists(f"{BACKEND}/data/general.jsonl"):
     done.add("data")
-for stage in STAGES:
+# Preflight: download every model the remaining stages need, before any long work.
+needed = [t for rnd, tags in ROUNDS.items() if f"collect_{rnd}" not in done for t in tags.values()]
+needed += list(JUDGES) if "judge" not in done else []
+preflight_error = None
+print("\n===== preflight: models for the remaining stages =====", flush=True)
+for tag in needed:
+    try:
+        pull(tag)
+    except Exception as exc:
+        preflight_error = str(exc)
+        break
+if preflight_error:
+    print("PREFLIGHT FAILED, nothing was run:", preflight_error)
+    STAGES_TO_RUN = []
+else:
+    print("all models available:", RESOLVED)
+    STAGES_TO_RUN = STAGES
+for stage in STAGES_TO_RUN:
     if stage in done:
         print(f"[{stage}] already done"); continue
     if minutes_left() < 20:
