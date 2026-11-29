@@ -1,0 +1,1390 @@
+{
+  "router_version": "v2-2026-11-29-3c927c2e",
+  "lineup": {
+    "local": "ollama:gpt-oss:20b",
+    "cheap": "ollama:qwen3.5:9b",
+    "strong": "ollama:phi4:14b"
+  },
+  "models": [
+    "ollama:gpt-oss:20b",
+    "ollama:llama3.2:3b",
+    "ollama:phi4:14b",
+    "ollama:qwen3.5:9b"
+  ],
+  "reward": {
+    "weights": {
+      "quality": 0.5,
+      "cost": 0.3,
+      "latency": 0.2
+    },
+    "c_ref_usd": 0.0075,
+    "l_ref_s": 10.0,
+    "quality_floor": 0.5
+  },
+  "e1": {
+    "lineup": {
+      "local": "ollama:gpt-oss:20b",
+      "cheap": "ollama:qwen3.5:9b",
+      "strong": "ollama:phi4:14b"
+    },
+    "n_test": 169,
+    "clusters": 76,
+    "floor_chosen": 0.3,
+    "floor_validation_reward": {
+      "0.00": 0.7925994392156863,
+      "0.30": 0.7925994392156863,
+      "0.40": 0.7879168156862746,
+      "0.50": 0.7924148274509804,
+      "0.60": 0.7898793725490196
+    },
+    "policies": {
+      "only local (ollama:gpt-oss:20b)": {
+        "n": 169,
+        "quality": 0.6782544378698225,
+        "cost_usd": 0.0,
+        "latency_p50_s": 4.199199999999999,
+        "latency_p95_s": 10.950979999999998,
+        "reward": 0.7461819644970414,
+        "regret": 0.08975980571992108,
+        "failure_rate": 0.0,
+        "local_share": 1.0,
+        "share": {
+          "local-default": 1.0,
+          "cheap": 0.0,
+          "strong": 0.0
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": 0.016272189349112426,
+          "quality_diff_ci": [
+            -0.031254568713450295,
+            0.0651653554778554
+          ],
+          "cost_saving": 1.0,
+          "cost_saving_ci": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "only cheap (ollama:qwen3.5:9b)": {
+        "n": 169,
+        "quality": 0.6279585798816568,
+        "cost_usd": 0.00020180946745562134,
+        "latency_p50_s": 1.3596166666666667,
+        "latency_p95_s": 2.527803333333333,
+        "reward": 0.7700052859960553,
+        "regret": 0.06593648422090731,
+        "failure_rate": 0.005917159763313609,
+        "local_share": 0.0,
+        "share": {
+          "local-default": 0.0,
+          "cheap": 1.0,
+          "strong": 0.0
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": -0.034023668639053255,
+          "quality_diff_ci": [
+            -0.10642771677927927,
+            0.03161235929962478
+          ],
+          "cost_saving": 0.9754558957722234,
+          "cost_saving_ci": [
+            0.9744919497323814,
+            0.9766134417650643
+          ]
+        }
+      },
+      "only strong (ollama:phi4:14b)": {
+        "n": 169,
+        "quality": 0.6619822485207101,
+        "cost_usd": 0.008222319526627218,
+        "latency_p50_s": 3.309625,
+        "latency_p95_s": 6.057325,
+        "reward": 0.5254016370808678,
+        "regret": 0.3105401331360947,
+        "failure_rate": 0.0,
+        "local_share": 0.0,
+        "share": {
+          "local-default": 0.0,
+          "cheap": 0.0,
+          "strong": 1.0
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": 0.0,
+          "quality_diff_ci": [
+            0.0,
+            0.0
+          ],
+          "cost_saving": 0.0,
+          "cost_saving_ci": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "oracle (upper bound)": {
+        "n": 169,
+        "quality": 0.7707100591715976,
+        "cost_usd": 0.0002996846153846154,
+        "latency_p50_s": 1.4843,
+        "latency_p95_s": 6.717959999999999,
+        "reward": 0.8359417702169625,
+        "regret": 0.0,
+        "failure_rate": 0.0,
+        "local_share": 0.1893491124260355,
+        "share": {
+          "local-default": 0.1893491124260355,
+          "cheap": 0.7928994082840237,
+          "strong": 0.01775147928994083
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": 0.10872781065088757,
+          "quality_diff_ci": [
+            0.06575274226641414,
+            0.15676107153349
+          ],
+          "cost_saving": 0.9635523024355701,
+          "cost_saving_ci": [
+            0.9387689243964278,
+            0.97964742711877
+          ]
+        }
+      },
+      "rules": {
+        "n": 169,
+        "quality": 0.6183431952662722,
+        "cost_usd": 0.0017594692307692308,
+        "latency_p50_s": 1.3596166666666667,
+        "latency_p95_s": 3.80538,
+        "reward": 0.7473517357001972,
+        "regret": 0.0885900345167653,
+        "failure_rate": 0.005917159763313609,
+        "local_share": 0.0,
+        "share": {
+          "local-default": 0.0,
+          "cheap": 0.9467455621301775,
+          "strong": 0.05325443786982249
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": -0.04363905325443787,
+          "quality_diff_ci": [
+            -0.111414341595126,
+            0.016780828786906222
+          ],
+          "cost_saving": 0.7860130313506605,
+          "cost_saving_ci": [
+            0.7116098792832768,
+            0.8813528950427688
+          ]
+        }
+      },
+      "baseline: frozen v3 weights from the server": {
+        "n": 169,
+        "quality": 0.6812130177514792,
+        "cost_usd": 0.00017723786982248524,
+        "latency_p50_s": 1.51955,
+        "latency_p95_s": 4.2883799999999965,
+        "reward": 0.7876901992110453,
+        "regret": 0.04825157100591715,
+        "failure_rate": 0.005917159763313609,
+        "local_share": 0.24260355029585798,
+        "share": {
+          "local-default": 0.24260355029585798,
+          "cheap": 0.757396449704142,
+          "strong": 0.0
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": 0.019230769230769232,
+          "quality_diff_ci": [
+            -0.043082535660660656,
+            0.0783398203592814
+          ],
+          "cost_saving": 0.9784442979564931,
+          "cost_saving_ci": [
+            0.9767881240930769,
+            0.9806164091323477
+          ]
+        }
+      },
+      "baseline: per-tier ridge retrained on this data": {
+        "n": 169,
+        "quality": 0.7034023668639053,
+        "cost_usd": 0.00017575917159763315,
+        "latency_p50_s": 1.5606333333333333,
+        "latency_p95_s": 3.5877799999999986,
+        "reward": 0.7990950631163708,
+        "regret": 0.03684670710059171,
+        "failure_rate": 0.005917159763313609,
+        "local_share": 0.28402366863905326,
+        "share": {
+          "local-default": 0.28402366863905326,
+          "cheap": 0.7159763313609467,
+          "strong": 0.0
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": 0.04142011834319527,
+          "quality_diff_ci": [
+            -0.009739604641648381,
+            0.09260018214936243
+          ],
+          "cost_saving": 0.97862413750421,
+          "cost_saving_ci": [
+            0.9770120118549728,
+            0.9805588435745212
+          ]
+        }
+      },
+      "router v2, quality floor 0.00": {
+        "n": 169,
+        "quality": 0.6989644970414202,
+        "cost_usd": 0.0001506147928994083,
+        "latency_p50_s": 1.5794666666666668,
+        "latency_p95_s": 6.825919999999998,
+        "reward": 0.7915842386587771,
+        "regret": 0.044357531558185406,
+        "failure_rate": 0.005917159763313609,
+        "local_share": 0.3431952662721893,
+        "share": {
+          "local-default": 0.3431952662721893,
+          "cheap": 0.6568047337278107,
+          "strong": 0.0
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": 0.03698224852071006,
+          "quality_diff_ci": [
+            -0.013981789055743377,
+            0.08741842595934078
+          ],
+          "cost_saving": 0.9816822014260506,
+          "cost_saving_ci": [
+            0.9792076440629538,
+            0.9845370306496025
+          ]
+        },
+        "vs_baseline": {
+          "baseline": "baseline: per-tier ridge retrained on this data",
+          "reward_diff": -0.007510824457593688,
+          "reward_ci": [
+            -0.013228302515826565,
+            -0.0025918141671738763
+          ],
+          "quality_diff": -0.004437869822485207,
+          "quality_ci": [
+            -0.011234432974541714,
+            0.0007578081427774666
+          ]
+        },
+        "vs_server_baseline": {
+          "reward_diff": 0.003894039447731758,
+          "reward_ci": [
+            -0.010699702278505491,
+            0.021166183602383367
+          ],
+          "quality_diff": 0.01775147928994083,
+          "quality_ci": [
+            -0.009766213290662651,
+            0.05126143271429367
+          ]
+        }
+      },
+      "router v2, quality floor 0.50": {
+        "n": 169,
+        "quality": 0.6989644970414202,
+        "cost_usd": 0.0001506147928994083,
+        "latency_p50_s": 1.5794666666666668,
+        "latency_p95_s": 6.825919999999998,
+        "reward": 0.7915842386587771,
+        "regret": 0.044357531558185406,
+        "failure_rate": 0.005917159763313609,
+        "local_share": 0.3431952662721893,
+        "share": {
+          "local-default": 0.3431952662721893,
+          "cheap": 0.6568047337278107,
+          "strong": 0.0
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": 0.03698224852071006,
+          "quality_diff_ci": [
+            -0.013981789055743377,
+            0.08741842595934078
+          ],
+          "cost_saving": 0.9816822014260506,
+          "cost_saving_ci": [
+            0.9792076440629538,
+            0.9845370306496025
+          ]
+        },
+        "vs_baseline": {
+          "baseline": "baseline: per-tier ridge retrained on this data",
+          "reward_diff": -0.007510824457593688,
+          "reward_ci": [
+            -0.013228302515826565,
+            -0.0025918141671738763
+          ],
+          "quality_diff": -0.004437869822485207,
+          "quality_ci": [
+            -0.011234432974541714,
+            0.0007578081427774666
+          ]
+        },
+        "vs_server_baseline": {
+          "reward_diff": 0.003894039447731758,
+          "reward_ci": [
+            -0.010699702278505491,
+            0.021166183602383367
+          ],
+          "quality_diff": 0.01775147928994083,
+          "quality_ci": [
+            -0.009766213290662651,
+            0.05126143271429367
+          ]
+        }
+      },
+      "router v2, floor chosen on validation": {
+        "n": 169,
+        "quality": 0.6989644970414202,
+        "cost_usd": 0.0001506147928994083,
+        "latency_p50_s": 1.5794666666666668,
+        "latency_p95_s": 6.825919999999998,
+        "reward": 0.7915842386587771,
+        "regret": 0.044357531558185406,
+        "failure_rate": 0.005917159763313609,
+        "local_share": 0.3431952662721893,
+        "share": {
+          "local-default": 0.3431952662721893,
+          "cheap": 0.6568047337278107,
+          "strong": 0.0
+        },
+        "vs_strong": {
+          "baseline": "strong",
+          "quality_diff": 0.03698224852071006,
+          "quality_diff_ci": [
+            -0.013981789055743377,
+            0.08741842595934078
+          ],
+          "cost_saving": 0.9816822014260506,
+          "cost_saving_ci": [
+            0.9792076440629538,
+            0.9845370306496025
+          ]
+        },
+        "vs_baseline": {
+          "baseline": "baseline: per-tier ridge retrained on this data",
+          "reward_diff": -0.007510824457593688,
+          "reward_ci": [
+            -0.013228302515826565,
+            -0.0025918141671738763
+          ],
+          "quality_diff": -0.004437869822485207,
+          "quality_ci": [
+            -0.011234432974541714,
+            0.0007578081427774666
+          ]
+        },
+        "vs_server_baseline": {
+          "reward_diff": 0.003894039447731758,
+          "reward_ci": [
+            -0.010699702278505491,
+            0.021166183602383367
+          ],
+          "quality_diff": 0.01775147928994083,
+          "quality_ci": [
+            -0.009766213290662651,
+            0.05126143271429367
+          ]
+        }
+      }
+    }
+  },
+  "e2": [
+    {
+      "lineup": {
+        "local": "ollama:llama3.2:3b",
+        "cheap": "ollama:qwen3.5:9b",
+        "strong": "ollama:phi4:14b"
+      },
+      "tier": "local",
+      "incoming": "ollama:llama3.2:3b",
+      "outgoing": "ollama:gpt-oss:20b",
+      "calibration_pool": 79,
+      "n_test": 169,
+      "policies": {
+        "oracle (upper bound)": {
+          "n": 169,
+          "quality": 0.7662721893491125,
+          "cost_usd": 0.0003815656804733728,
+          "latency_p50_s": 1.4663,
+          "latency_p95_s": 4.385419999999999,
+          "reward": 0.8337130552268244,
+          "regret": 0.0,
+          "failure_rate": 0.0,
+          "local_share": 0.3136094674556213,
+          "share": {
+            "local-default": 0.3136094674556213,
+            "cheap": 0.650887573964497,
+            "strong": 0.03550295857988166
+          }
+        },
+        "only local": {
+          "n": 169,
+          "quality": 0.5636094674556213,
+          "cost_usd": 0.0,
+          "latency_p50_s": 2.31,
+          "latency_p95_s": 6.148119999999999,
+          "reward": 0.7255028165680474,
+          "regret": 0.1082102386587771,
+          "failure_rate": 0.0,
+          "local_share": 1.0,
+          "share": {
+            "local-default": 1.0,
+            "cheap": 0.0,
+            "strong": 0.0
+          }
+        },
+        "only cheap": {
+          "n": 169,
+          "quality": 0.6279585798816568,
+          "cost_usd": 0.00020180946745562134,
+          "latency_p50_s": 1.3596166666666667,
+          "latency_p95_s": 2.527803333333333,
+          "reward": 0.7700052859960553,
+          "regret": 0.06370776923076925,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.0,
+          "share": {
+            "local-default": 0.0,
+            "cheap": 1.0,
+            "strong": 0.0
+          }
+        },
+        "only strong": {
+          "n": 169,
+          "quality": 0.6619822485207101,
+          "cost_usd": 0.008222319526627218,
+          "latency_p50_s": 3.309625,
+          "latency_p95_s": 6.057325,
+          "reward": 0.5254016370808678,
+          "regret": 0.30831141814595664,
+          "failure_rate": 0.0,
+          "local_share": 0.0,
+          "share": {
+            "local-default": 0.0,
+            "cheap": 0.0,
+            "strong": 1.0
+          }
+        },
+        "baseline: inherited per-tier weights (old lineup)": {
+          "n": 169,
+          "quality": 0.6168639053254438,
+          "cost_usd": 0.00010403964497041422,
+          "latency_p50_s": 1.7271999999999998,
+          "latency_p95_s": 4.746599999999999,
+          "reward": 0.7606421972386588,
+          "regret": 0.07307085798816568,
+          "failure_rate": 0.0,
+          "local_share": 0.5502958579881657,
+          "share": {
+            "local-default": 0.5502958579881657,
+            "cheap": 0.44970414201183434,
+            "strong": 0.0
+          }
+        },
+        "baseline: full retrain on the new model": {
+          "n": 169,
+          "quality": 0.6834319526627219,
+          "cost_usd": 0.0001843923076923077,
+          "latency_p50_s": 1.4812333333333334,
+          "latency_p95_s": 3.7666799999999987,
+          "reward": 0.7925513964497042,
+          "regret": 0.04116165877712033,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.21301775147928995,
+          "share": {
+            "local-default": 0.21301775147928995,
+            "cheap": 0.7869822485207101,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": 0.031909199211045354,
+            "reward_ci": [
+              -0.0009024434320175543,
+              0.06080868046244568
+            ],
+            "quality_diff": 0.06656804733727811,
+            "quality_ci": [
+              0.023916188607085345,
+              0.11135295492314082
+            ]
+          }
+        },
+        "v2: old model's card": {
+          "n": 169,
+          "quality": 0.6205621301775148,
+          "cost_usd": 0.00011524556213017751,
+          "latency_p50_s": 1.5733,
+          "latency_p95_s": 4.8303999999999965,
+          "reward": 0.7564414280078896,
+          "regret": 0.07727162721893491,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.4970414201183432,
+          "share": {
+            "local-default": 0.4970414201183432,
+            "cheap": 0.5029585798816568,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0042007692307692345,
+            "reward_ci": [
+              -0.03235459014930484,
+              0.015758614602949708
+            ],
+            "quality_diff": 0.0036982248520710057,
+            "quality_ci": [
+              -0.02178232489752272,
+              0.027777777777777776
+            ]
+          }
+        },
+        "v2: cold start (prior)": {
+          "n": 169,
+          "quality": 0.6316568047337278,
+          "cost_usd": 0.0001638639053254438,
+          "latency_p50_s": 1.5811333333333333,
+          "latency_p95_s": 4.8303999999999965,
+          "reward": 0.7602870216962525,
+          "regret": 0.07342603353057199,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.4437869822485207,
+          "share": {
+            "local-default": 0.4437869822485207,
+            "cheap": 0.5502958579881657,
+            "strong": 0.005917159763313609
+          },
+          "vs_inherited": {
+            "reward_diff": -0.00035517554240631854,
+            "reward_ci": [
+              -0.02953666726459511,
+              0.023377182774509783
+            ],
+            "quality_diff": 0.014792899408284023,
+            "quality_ci": [
+              -0.015720713744923943,
+              0.04617834394904458
+            ]
+          }
+        },
+        "v2: calibrated, 20 questions": {
+          "n": 169,
+          "quality": 0.625,
+          "cost_usd": 0.00012327396449704142,
+          "latency_p50_s": 1.5427,
+          "latency_p95_s": 4.8303999999999965,
+          "reward": 0.7584485601577909,
+          "regret": 0.07526449506903352,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.46153846153846156,
+          "share": {
+            "local-default": 0.46153846153846156,
+            "cheap": 0.5384615384615384,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0021936370808678554,
+            "reward_ci": [
+              -0.030800088224491415,
+              0.02075421553075662
+            ],
+            "quality_diff": 0.008136094674556213,
+            "quality_ci": [
+              -0.021383849289635132,
+              0.039858061134407395
+            ]
+          }
+        },
+        "v2: calibrated, 40 questions": {
+          "n": 169,
+          "quality": 0.6553254437869822,
+          "cost_usd": 0.00021297869822485207,
+          "latency_p50_s": 1.4846,
+          "latency_p95_s": 3.979759999999999,
+          "reward": 0.7761336923076924,
+          "regret": 0.057579362919132154,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.2958579881656805,
+          "share": {
+            "local-default": 0.2958579881656805,
+            "cheap": 0.6982248520710059,
+            "strong": 0.005917159763313609
+          },
+          "vs_inherited": {
+            "reward_diff": 0.01549149506903352,
+            "reward_ci": [
+              -0.014933681695230442,
+              0.039627872718125734
+            ],
+            "quality_diff": 0.038461538461538464,
+            "quality_ci": [
+              0.006682820855614973,
+              0.0717035750343551
+            ]
+          }
+        },
+        "v2: calibrated, 60 questions": {
+          "n": 169,
+          "quality": 0.6752958579881657,
+          "cost_usd": 0.00041582189349112427,
+          "latency_p50_s": 1.5252,
+          "latency_p95_s": 4.02102,
+          "reward": 0.7781355759368838,
+          "regret": 0.055577479289940834,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.1952662721893491,
+          "share": {
+            "local-default": 0.1952662721893491,
+            "cheap": 0.757396449704142,
+            "strong": 0.047337278106508875
+          },
+          "vs_inherited": {
+            "reward_diff": 0.01749337869822484,
+            "reward_ci": [
+              -0.01285555841638302,
+              0.043641547024631654
+            ],
+            "quality_diff": 0.058431952662721894,
+            "quality_ci": [
+              0.024320497984172018,
+              0.09524381868131865
+            ]
+          }
+        },
+        "v2: full refit": {
+          "n": 169,
+          "quality": 0.6752958579881657,
+          "cost_usd": 0.0004079893491124261,
+          "latency_p50_s": 1.5211833333333333,
+          "latency_p95_s": 4.02102,
+          "reward": 0.7786195187376727,
+          "regret": 0.05509353648915188,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.1952662721893491,
+          "share": {
+            "local-default": 0.1952662721893491,
+            "cheap": 0.7633136094674556,
+            "strong": 0.04142011834319527
+          },
+          "vs_inherited": {
+            "reward_diff": 0.01797732149901379,
+            "reward_ci": [
+              -0.012636490558301964,
+              0.04382958051247362
+            ],
+            "quality_diff": 0.058431952662721894,
+            "quality_ci": [
+              0.024320497984172018,
+              0.09524381868131865
+            ]
+          }
+        }
+      }
+    },
+    {
+      "lineup": {
+        "local": "ollama:gpt-oss:20b",
+        "cheap": "ollama:llama3.2:3b",
+        "strong": "ollama:phi4:14b"
+      },
+      "tier": "cheap",
+      "incoming": "ollama:llama3.2:3b",
+      "outgoing": "ollama:qwen3.5:9b",
+      "calibration_pool": 79,
+      "n_test": 169,
+      "policies": {
+        "oracle (upper bound)": {
+          "n": 169,
+          "quality": 0.746301775147929,
+          "cost_usd": 0.0001512698224852071,
+          "latency_p50_s": 1.5335,
+          "latency_p95_s": 6.8953,
+          "reward": 0.8222549950690335,
+          "regret": 0.0,
+          "failure_rate": 0.0,
+          "local_share": 0.31952662721893493,
+          "share": {
+            "local-default": 0.31952662721893493,
+            "cheap": 0.6686390532544378,
+            "strong": 0.011834319526627219
+          }
+        },
+        "only local": {
+          "n": 169,
+          "quality": 0.6782544378698225,
+          "cost_usd": 0.0,
+          "latency_p50_s": 4.199199999999999,
+          "latency_p95_s": 10.950979999999998,
+          "reward": 0.7461819644970414,
+          "regret": 0.07607303057199209,
+          "failure_rate": 0.0,
+          "local_share": 1.0,
+          "share": {
+            "local-default": 1.0,
+            "cheap": 0.0,
+            "strong": 0.0
+          }
+        },
+        "only cheap": {
+          "n": 169,
+          "quality": 0.5636094674556213,
+          "cost_usd": 0.0001926733727810651,
+          "latency_p50_s": 1.1594666666666666,
+          "latency_p95_s": 2.2849633333333337,
+          "reward": 0.7482252564102565,
+          "regret": 0.07402973865877714,
+          "failure_rate": 0.0,
+          "local_share": 0.0,
+          "share": {
+            "local-default": 0.0,
+            "cheap": 1.0,
+            "strong": 0.0
+          }
+        },
+        "only strong": {
+          "n": 169,
+          "quality": 0.6619822485207101,
+          "cost_usd": 0.008222319526627218,
+          "latency_p50_s": 3.309625,
+          "latency_p95_s": 6.057325,
+          "reward": 0.5254016370808678,
+          "regret": 0.29685335798816564,
+          "failure_rate": 0.0,
+          "local_share": 0.0,
+          "share": {
+            "local-default": 0.0,
+            "cheap": 0.0,
+            "strong": 1.0
+          }
+        },
+        "baseline: inherited per-tier weights (old lineup)": {
+          "n": 169,
+          "quality": 0.6109467455621301,
+          "cost_usd": 0.0001625810650887574,
+          "latency_p50_s": 1.4851,
+          "latency_p95_s": 3.43218,
+          "reward": 0.7645786331360946,
+          "regret": 0.05767636193293886,
+          "failure_rate": 0.0,
+          "local_share": 0.28402366863905326,
+          "share": {
+            "local-default": 0.28402366863905326,
+            "cheap": 0.7159763313609467,
+            "strong": 0.0
+          }
+        },
+        "baseline: full retrain on the new model": {
+          "n": 169,
+          "quality": 0.6427514792899408,
+          "cost_usd": 7.07207100591716e-05,
+          "latency_p50_s": 1.69,
+          "latency_p95_s": 8.9216,
+          "reward": 0.7554300650887574,
+          "regret": 0.06682492998027613,
+          "failure_rate": 0.0,
+          "local_share": 0.5680473372781065,
+          "share": {
+            "local-default": 0.5680473372781065,
+            "cheap": 0.4319526627218935,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.009148568047337267,
+            "reward_ci": [
+              -0.03031159363486567,
+              0.012635200167887667
+            ],
+            "quality_diff": 0.031804733727810654,
+            "quality_ci": [
+              -0.007585063058328954,
+              0.07072446002979145
+            ]
+          }
+        },
+        "v2: old model's card": {
+          "n": 169,
+          "quality": 0.6227810650887574,
+          "cost_usd": 0.00012837100591715976,
+          "latency_p50_s": 1.5297,
+          "latency_p95_s": 7.141799999999999,
+          "reward": 0.7618539940828402,
+          "regret": 0.0604010009861933,
+          "failure_rate": 0.0,
+          "local_share": 0.3727810650887574,
+          "share": {
+            "local-default": 0.3727810650887574,
+            "cheap": 0.6272189349112426,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0027246390532544356,
+            "reward_ci": [
+              -0.015993941196227282,
+              0.009949426693816123
+            ],
+            "quality_diff": 0.011834319526627219,
+            "quality_ci": [
+              -0.012075047348484849,
+              0.034027777777777775
+            ]
+          }
+        },
+        "v2: cold start (prior)": {
+          "n": 169,
+          "quality": 0.6020710059171598,
+          "cost_usd": 0.00014999881656804735,
+          "latency_p50_s": 1.2129166666666666,
+          "latency_p95_s": 3.5862599999999984,
+          "reward": 0.7617436173570019,
+          "regret": 0.060511377712031564,
+          "failure_rate": 0.0,
+          "local_share": 0.16568047337278108,
+          "share": {
+            "local-default": 0.16568047337278108,
+            "cheap": 0.834319526627219,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0028350157790927068,
+            "reward_ci": [
+              -0.020920017179619187,
+              0.01402598716938167
+            ],
+            "quality_diff": -0.008875739644970414,
+            "quality_ci": [
+              -0.046168741644385024,
+              0.02327307901820045
+            ]
+          }
+        },
+        "v2: calibrated, 20 questions": {
+          "n": 169,
+          "quality": 0.5739644970414202,
+          "cost_usd": 0.00016509644970414203,
+          "latency_p50_s": 1.1616833333333334,
+          "latency_p95_s": 2.87381333333333,
+          "reward": 0.7486978382642998,
+          "regret": 0.07355715680473375,
+          "failure_rate": 0.0,
+          "local_share": 0.04142011834319527,
+          "share": {
+            "local-default": 0.04142011834319527,
+            "cheap": 0.9585798816568047,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.015880794871794883,
+            "reward_ci": [
+              -0.040117242199185235,
+              0.003981582029273138
+            ],
+            "quality_diff": -0.03698224852071006,
+            "quality_ci": [
+              -0.08583823529411765,
+              0.0037890407138873334
+            ]
+          }
+        },
+        "v2: calibrated, 40 questions": {
+          "n": 169,
+          "quality": 0.591715976331361,
+          "cost_usd": 0.00031596390532544384,
+          "latency_p50_s": 1.60005,
+          "latency_p95_s": 8.540219999999998,
+          "reward": 0.7265126360946745,
+          "regret": 0.09574235897435897,
+          "failure_rate": 0.0,
+          "local_share": 0.31952662721893493,
+          "share": {
+            "local-default": 0.31952662721893493,
+            "cheap": 0.650887573964497,
+            "strong": 0.029585798816568046
+          },
+          "vs_inherited": {
+            "reward_diff": -0.038065997041420115,
+            "reward_ci": [
+              -0.06356319363384484,
+              -0.013165659443392281
+            ],
+            "quality_diff": -0.019230769230769232,
+            "quality_ci": [
+              -0.07449075457387148,
+              0.030325978212538903
+            ]
+          }
+        },
+        "v2: calibrated, 60 questions": {
+          "n": 169,
+          "quality": 0.6945266272189349,
+          "cost_usd": 0.00028918047337278107,
+          "latency_p50_s": 4.0012,
+          "latency_p95_s": 10.950979999999998,
+          "reward": 0.7475203550295858,
+          "regret": 0.07473464003944771,
+          "failure_rate": 0.0,
+          "local_share": 0.8816568047337278,
+          "share": {
+            "local-default": 0.8816568047337278,
+            "cheap": 0.08284023668639054,
+            "strong": 0.03550295857988166
+          },
+          "vs_inherited": {
+            "reward_diff": -0.017058278106508857,
+            "reward_ci": [
+              -0.04741803085585583,
+              0.013549256931721734
+            ],
+            "quality_diff": 0.08357988165680473,
+            "quality_ci": [
+              0.026611117113223857,
+              0.13727569018404906
+            ]
+          }
+        },
+        "v2: full refit": {
+          "n": 169,
+          "quality": 0.6568047337278107,
+          "cost_usd": 0.0002325526627218935,
+          "latency_p50_s": 2.2965999999999998,
+          "latency_p95_s": 9.534239999999997,
+          "reward": 0.748404818540434,
+          "regret": 0.07385017652859958,
+          "failure_rate": 0.0,
+          "local_share": 0.6686390532544378,
+          "share": {
+            "local-default": 0.6686390532544378,
+            "cheap": 0.3076923076923077,
+            "strong": 0.023668639053254437
+          },
+          "vs_inherited": {
+            "reward_diff": -0.016173814595660738,
+            "reward_ci": [
+              -0.03465152298038725,
+              0.0034121480496515804
+            ],
+            "quality_diff": 0.04585798816568047,
+            "quality_ci": [
+              0.01041512573964497,
+              0.08284584367245655
+            ]
+          }
+        }
+      }
+    },
+    {
+      "lineup": {
+        "local": "ollama:gpt-oss:20b",
+        "cheap": "ollama:qwen3.5:9b",
+        "strong": "ollama:llama3.2:3b"
+      },
+      "tier": "strong",
+      "incoming": "ollama:llama3.2:3b",
+      "outgoing": "ollama:phi4:14b",
+      "calibration_pool": 79,
+      "n_test": 169,
+      "policies": {
+        "oracle (upper bound)": {
+          "n": 169,
+          "quality": 0.772189349112426,
+          "cost_usd": 0.00023193905325443788,
+          "latency_p50_s": 1.4846,
+          "latency_p95_s": 6.451373333333333,
+          "reward": 0.8381619822485208,
+          "regret": 0.0,
+          "failure_rate": 0.0,
+          "local_share": 0.1893491124260355,
+          "share": {
+            "local-default": 0.1893491124260355,
+            "cheap": 0.7869822485207101,
+            "strong": 0.023668639053254437
+          }
+        },
+        "only local": {
+          "n": 169,
+          "quality": 0.6782544378698225,
+          "cost_usd": 0.0,
+          "latency_p50_s": 4.199199999999999,
+          "latency_p95_s": 10.950979999999998,
+          "reward": 0.7461819644970414,
+          "regret": 0.09198001775147926,
+          "failure_rate": 0.0,
+          "local_share": 1.0,
+          "share": {
+            "local-default": 1.0,
+            "cheap": 0.0,
+            "strong": 0.0
+          }
+        },
+        "only cheap": {
+          "n": 169,
+          "quality": 0.6279585798816568,
+          "cost_usd": 0.00020180946745562134,
+          "latency_p50_s": 1.3596166666666667,
+          "latency_p95_s": 2.527803333333333,
+          "reward": 0.7700052859960553,
+          "regret": 0.0681566962524655,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.0,
+          "share": {
+            "local-default": 0.0,
+            "cheap": 1.0,
+            "strong": 0.0
+          }
+        },
+        "only strong": {
+          "n": 169,
+          "quality": 0.5636094674556213,
+          "cost_usd": 0.007706934911242604,
+          "latency_p50_s": 2.8486666666666665,
+          "latency_p95_s": 5.6624083333333335,
+          "reward": 0.49327982741617354,
+          "regret": 0.3448821548323472,
+          "failure_rate": 0.0,
+          "local_share": 0.0,
+          "share": {
+            "local-default": 0.0,
+            "cheap": 0.0,
+            "strong": 1.0
+          }
+        },
+        "baseline: inherited per-tier weights (old lineup)": {
+          "n": 169,
+          "quality": 0.7034023668639053,
+          "cost_usd": 0.00017575917159763315,
+          "latency_p50_s": 1.5606333333333333,
+          "latency_p95_s": 3.5877799999999986,
+          "reward": 0.7990950631163708,
+          "regret": 0.039066919132149894,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.28402366863905326,
+          "share": {
+            "local-default": 0.28402366863905326,
+            "cheap": 0.7159763313609467,
+            "strong": 0.0
+          }
+        },
+        "baseline: full retrain on the new model": {
+          "n": 169,
+          "quality": 0.7034023668639053,
+          "cost_usd": 0.00017575917159763315,
+          "latency_p50_s": 1.5606333333333333,
+          "latency_p95_s": 3.5877799999999986,
+          "reward": 0.7990950631163708,
+          "regret": 0.039066919132149894,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.28402366863905326,
+          "share": {
+            "local-default": 0.28402366863905326,
+            "cheap": 0.7159763313609467,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": 0.0,
+            "reward_ci": [
+              0.0,
+              0.0
+            ],
+            "quality_diff": 0.0,
+            "quality_ci": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v2: old model's card": {
+          "n": 169,
+          "quality": 0.6997041420118343,
+          "cost_usd": 0.0001384449704142012,
+          "latency_p50_s": 1.5991666666666666,
+          "latency_p95_s": 7.141799999999999,
+          "reward": 0.7894511439842208,
+          "regret": 0.0487108382642998,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.3727810650887574,
+          "share": {
+            "local-default": 0.3727810650887574,
+            "cheap": 0.6272189349112426,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0096439191321499,
+            "reward_ci": [
+              -0.015938052728477134,
+              -0.003688326034992051
+            ],
+            "quality_diff": -0.0036982248520710057,
+            "quality_ci": [
+              -0.01129044403420132,
+              0.004056869369369354
+            ]
+          }
+        },
+        "v2: cold start (prior)": {
+          "n": 169,
+          "quality": 0.6997041420118343,
+          "cost_usd": 0.0001384449704142012,
+          "latency_p50_s": 1.5991666666666666,
+          "latency_p95_s": 7.141799999999999,
+          "reward": 0.7894511439842208,
+          "regret": 0.0487108382642998,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.3727810650887574,
+          "share": {
+            "local-default": 0.3727810650887574,
+            "cheap": 0.6272189349112426,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0096439191321499,
+            "reward_ci": [
+              -0.015938052728477134,
+              -0.003688326034992051
+            ],
+            "quality_diff": -0.0036982248520710057,
+            "quality_ci": [
+              -0.01129044403420132,
+              0.004056869369369354
+            ]
+          }
+        },
+        "v2: calibrated, 20 questions": {
+          "n": 169,
+          "quality": 0.6997041420118343,
+          "cost_usd": 0.0001384449704142012,
+          "latency_p50_s": 1.5991666666666666,
+          "latency_p95_s": 7.141799999999999,
+          "reward": 0.7894511439842208,
+          "regret": 0.0487108382642998,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.3727810650887574,
+          "share": {
+            "local-default": 0.3727810650887574,
+            "cheap": 0.6272189349112426,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0096439191321499,
+            "reward_ci": [
+              -0.015938052728477134,
+              -0.003688326034992051
+            ],
+            "quality_diff": -0.0036982248520710057,
+            "quality_ci": [
+              -0.01129044403420132,
+              0.004056869369369354
+            ]
+          }
+        },
+        "v2: calibrated, 40 questions": {
+          "n": 169,
+          "quality": 0.6997041420118343,
+          "cost_usd": 0.0001384449704142012,
+          "latency_p50_s": 1.5991666666666666,
+          "latency_p95_s": 7.141799999999999,
+          "reward": 0.7894511439842208,
+          "regret": 0.0487108382642998,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.3727810650887574,
+          "share": {
+            "local-default": 0.3727810650887574,
+            "cheap": 0.6272189349112426,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0096439191321499,
+            "reward_ci": [
+              -0.015938052728477134,
+              -0.003688326034992051
+            ],
+            "quality_diff": -0.0036982248520710057,
+            "quality_ci": [
+              -0.01129044403420132,
+              0.004056869369369354
+            ]
+          }
+        },
+        "v2: calibrated, 60 questions": {
+          "n": 169,
+          "quality": 0.6997041420118343,
+          "cost_usd": 0.0001384449704142012,
+          "latency_p50_s": 1.5991666666666666,
+          "latency_p95_s": 7.141799999999999,
+          "reward": 0.7894511439842208,
+          "regret": 0.0487108382642998,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.3727810650887574,
+          "share": {
+            "local-default": 0.3727810650887574,
+            "cheap": 0.6272189349112426,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0096439191321499,
+            "reward_ci": [
+              -0.015938052728477134,
+              -0.003688326034992051
+            ],
+            "quality_diff": -0.0036982248520710057,
+            "quality_ci": [
+              -0.01129044403420132,
+              0.004056869369369354
+            ]
+          }
+        },
+        "v2: full refit": {
+          "n": 169,
+          "quality": 0.6997041420118343,
+          "cost_usd": 0.0001384449704142012,
+          "latency_p50_s": 1.5991666666666666,
+          "latency_p95_s": 7.141799999999999,
+          "reward": 0.7894511439842208,
+          "regret": 0.0487108382642998,
+          "failure_rate": 0.005917159763313609,
+          "local_share": 0.3727810650887574,
+          "share": {
+            "local-default": 0.3727810650887574,
+            "cheap": 0.6272189349112426,
+            "strong": 0.0
+          },
+          "vs_inherited": {
+            "reward_diff": -0.0096439191321499,
+            "reward_ci": [
+              -0.015938052728477134,
+              -0.003688326034992051
+            ],
+            "quality_diff": -0.0036982248520710057,
+            "quality_ci": [
+              -0.01129044403420132,
+              0.004056869369369354
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "e3": {
+    "ollama:gpt-oss:20b": {
+      "pool": 79,
+      "prior": 0.13671291194118187,
+      "full_refit": 0.12159833826668154,
+      "n": {
+        "5": {
+          "informative": 0.12177518407847243,
+          "random": 0.13840375934923616
+        },
+        "10": {
+          "informative": 0.1245716578032767,
+          "random": 0.12827117568373433
+        },
+        "20": {
+          "informative": 0.12256489461210159,
+          "random": 0.12789115466610637
+        },
+        "40": {
+          "informative": 0.1195782036067033,
+          "random": 0.12915975775840022
+        },
+        "60": {
+          "informative": 0.12306166668425163,
+          "random": 0.1300718464072182
+        }
+      }
+    },
+    "ollama:llama3.2:3b": {
+      "pool": 79,
+      "prior": 0.16579874024073127,
+      "full_refit": 0.15558095094848795,
+      "n": {
+        "5": {
+          "informative": 0.16093680229690138,
+          "random": 0.16198044238004
+        },
+        "10": {
+          "informative": 0.1615235618232847,
+          "random": 0.16128824783403942
+        },
+        "20": {
+          "informative": 0.16928106063580095,
+          "random": 0.15999363064172867
+        },
+        "40": {
+          "informative": 0.16050005847261034,
+          "random": 0.1587418488090413
+        },
+        "60": {
+          "informative": 0.15716523175646527,
+          "random": 0.16169782893169454
+        }
+      }
+    },
+    "ollama:phi4:14b": {
+      "pool": 79,
+      "prior": 0.14266687940142886,
+      "full_refit": 0.13445371035080866,
+      "n": {
+        "5": {
+          "informative": 0.138060619902101,
+          "random": 0.1446259086640404
+        },
+        "10": {
+          "informative": 0.13586626190484036,
+          "random": 0.1434037323678743
+        },
+        "20": {
+          "informative": 0.13719546285099404,
+          "random": 0.144465390836603
+        },
+        "40": {
+          "informative": 0.13625513245200116,
+          "random": 0.14521740516794845
+        },
+        "60": {
+          "informative": 0.13894190424985162,
+          "random": 0.14765558642320792
+        }
+      }
+    },
+    "ollama:qwen3.5:9b": {
+      "pool": 79,
+      "prior": 0.1789470313221594,
+      "full_refit": 0.18393162838463514,
+      "n": {
+        "5": {
+          "informative": 0.18676014374304248,
+          "random": 0.18493080558317201
+        },
+        "10": {
+          "informative": 0.18215575476340418,
+          "random": 0.18785967592636837
+        },
+        "20": {
+          "informative": 0.1810617604862608,
+          "random": 0.1977492270811462
+        },
+        "40": {
+          "informative": 0.1794874344807087,
+          "random": 0.19761171955733683
+        },
+        "60": {
+          "informative": 0.18518217192951011,
+          "random": 0.19811334937707162
+        }
+      }
+    }
+  }
+}

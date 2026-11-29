@@ -20,3 +20,4 @@ Do not edit a folder after it is committed. A rerun gets a new folder.
 | Folder | Router | What it is |
 |---|---|---|
 | [2026-11-26_baseline_per_tier_ridge](2026-11-26_baseline_per_tier_ridge/README.md) | One ridge model per tier (frozen v3), epsilon-greedy and LinUCB warm-started from it | **Baseline** before separating query difficulty from model ability |
+| [2026-11-29_router_v2](2026-11-29_router_v2/README.md) | Router v2: query difficulty × model ability cards, calibration of new models | Matches the baseline on known models; after calibration, higher quality when a weaker model enters a tier |
