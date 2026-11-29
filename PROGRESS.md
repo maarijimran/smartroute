@@ -1,6 +1,6 @@
 # SmartRoute: work log and remaining work
 
-Last updated: 27 November 2026 (server session of 26 November; documentation aligned on 27 November). Written for the three team members, including whoever was not in the build session.
+Last updated: 29 November 2026 (Router v2 trained on Kaggle and evaluated). Written for the three team members, including whoever was not in the build session.
 
 ## Where things stand
 
@@ -123,10 +123,14 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
 - **Two judges** from families outside the graded models. gemma4:26b grades every free-form answer; mistral-small:24b grades a fixed 30% sample, which is enough to measure agreement and is averaged in where present. Answers that can be scored exactly are not judged.
 - **The committed features.json is reused.** Its embedding projection was fitted on the old workload's train split without labels, so overlap with the new test split is a minor, label-free leak; it is reported.
 
-**Next:**
-1. Run the Kaggle training notebook.
-2. Write and freeze `results/PROTOCOL_v2.md` before any test run.
-3. Write the evaluation script for E1–E5.
+**Trained and evaluated (29 November):** results in [`results/2026-11-29_router_v2/`](results/2026-11-29_router_v2/README.md).
+- **Training:** Kaggle notebook `notebookf49838a6fa` (T4 ×2, 7 h 55 min). It collected 3,392 answers from 4 models and graded them with two judges (66% identical grades, correlation 0.78). Weights are in `backend/artifacts/router_v2.json` and the calibration bank in `calibration_bank.json`.
+- **E1, same models:** Router v2 routes about as well as the baseline. Its reward is 0.792, against 0.799 for the baseline retrained on the same data and 0.788 for the server's weights.
+- **E2, a weaker model enters a tier:** after 60 calibration questions, answer quality rises significantly compared with keeping the old weights, +5.8 points in the local tier and +8.4 in the cheap tier. The reward gain is not significant.
+- **E3, calibration:** questions chosen by information beat random ones for 3 of 4 models.
+- **Limits:** the training models are close in quality, and the simulated strong tier is priced out of use. See the results README.
+- **Protocol:** `results/PROTOCOL_v2.md` was not written before the test run. The evaluation design instead lives in code committed before the data existed (commit `11081ba`). Any later change to the evaluation must be reported as made after seeing test results.
+- **Still open:** E4, E5 and the ablations; the cost estimate that halves the output cap; recalibration with real cloud models.
 
 ## Tier slots (27 November)
 
