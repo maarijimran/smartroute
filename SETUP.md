@@ -250,12 +250,16 @@ Router v2 (`docs/plan_router_v2.md`) needs answers from several models of differ
 
 | Stage | What it runs |
 |---|---|
-| `data` | `build_workload.py --papers 120` (QASPER, same size as the baseline) and `build_general_set.py` (MMLU, ARC, GSM8K, Dolly; about 260 items) |
-| `collect_r1` | `set_tiers.py` (gpt-oss:20b, qwen3.5:9b, phi4:14b), then `collect_outcomes.py --max-minutes …` on both workloads into `data/outcomes_r1.jsonl` |
+| `data` | `build_workload.py --papers 120` (QASPER, same size as the baseline), `build_general_set.py` (MMLU, ARC, GSM8K, Dolly; about 260 items) and `build_hard_set.py` (MATH-500, MMLU-Pro, HumanEval, MBPP; about 440 items, graded without judges) |
+| `collect_r1` | `set_tiers.py` (gpt-oss:20b, qwen3.5:9b, phi4:14b), then `collect_outcomes.py --max-minutes …` on all three workloads into `data/outcomes_r1.jsonl` |
 | `collect_r2` | the same for llama3.2:3b into `data/outcomes_r2.jsonl` |
 | `judge` | `judge_outcomes.py --skip-auto` with gemma4:26b on every free-form answer and mistral-small:24b on a fixed 30% sample (enough to measure agreement); answers scored exactly are not judged |
+| `grade_code` | `grade_code.py`: runs each code answer against the item's unit tests, only in the Kaggle container (`SMARTROUTE_ALLOW_CODE_EXEC=1` is set for this script alone); never run it on the server |
 | `train` | `train_router_v2.py` (artifacts/router_v2.json and data/router_v2_training_report.json), then `build_calibration_bank.py` (artifacts/calibration_bank.json) |
-| `snapshot` | `snapshot_results.py --name router_v2_training` |
+| `evaluate` | `evaluate_router_v2.py`: E1–E3 on the test split, with a breakdown by question type (CPU) |
+| `snapshot` | `snapshot_results.py --name router_v2_hard` |
+
+**Adding the hard set to the 29 November run:** import the notebook, attach the private dataset `smartroute-router-v2-run1` as input, GPU T4 ×2, Save & Run All. It keeps every earlier answer and grade, collects only the hard items from the four models, grades them by answer or unit tests (no judge models are downloaded), then retrains and evaluates.
 
 Each run: **Save Version → Save & Run All (Commit)**. From the second run on, attach the previous version's output as input, so its `state/` is restored. Expect about two runs (~15 h of collection, ~4 h of judging). The committed `artifacts/features.json` is reused, not refitted, so the baseline and Router v2 share the same embedding projection.
 
