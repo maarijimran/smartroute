@@ -87,7 +87,8 @@ def test_code_extraction_and_programs():
     answer = "Sure:\n```python\ndef add(a, b):\n    return a + b\n```\nDone."
     assert code_grading.extract_code(answer) == "def add(a, b):\n    return a + b"
     program = code_grading.program_for(HUMANEVAL, "```python\n    return a + b\n```")  # body only
-    assert "def add(a, b):" in program and program.rstrip().endswith("check(add)")
+    assert "def add(a, b):" in program and "check(add)" in program
+    assert program.rstrip().endswith(f"print({code_grading.PASS_MARKER!r})")
 
 
 @pytest.fixture
@@ -102,6 +103,20 @@ def test_passing_and_failing_code(sandbox):
     assert code_grading.grade(MBPP, "```python\nimport math\ndef area(r):\n    return math.pi * r * r\n```")[0]
     assert code_grading.grade(HUMANEVAL, "I cannot write code.")[0] is False
     assert code_grading.grade(HUMANEVAL, "") == (False, "no code")
+
+
+def test_code_that_exits_before_the_tests_does_not_pass(sandbox):
+    sneaky = "```python\nimport sys\ndef add(a, b):\n    return 0\nsys.exit(0)\n```"
+    assert code_grading.grade(HUMANEVAL, sneaky) == (False, "exited before the tests finished")
+
+
+def test_full_functions_keep_the_prompt_imports(sandbox):
+    item = {"kind": "code", "tests": {
+        "style": "humaneval", "entry_point": "first",
+        "prompt": 'from typing import List\n\n\ndef first(xs: List[int]) -> int:\n    """First item."""\n',
+        "test": "def check(candidate):\n    assert candidate([4, 5]) == 4\n"}}
+    # a complete function without the import line, as chat models often reply
+    assert code_grading.grade(item, "```python\ndef first(xs: List[int]) -> int:\n    return xs[0]\n```")[0]
 
 
 def test_runaway_code_is_stopped(sandbox):

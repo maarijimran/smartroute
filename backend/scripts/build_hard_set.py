@@ -135,7 +135,9 @@ def quality_rows() -> list[dict]:
         for name in z.namelist():
             if not name.endswith(("htmlstripped.train", "htmlstripped.dev")):
                 continue
-            for line in z.read(name).decode("utf-8").splitlines():
+            # split("\n"), not splitlines(): articles contain characters such as U+2028 that
+            # splitlines() treats as line breaks, which cuts JSON records in half.
+            for line in z.read(name).decode("utf-8").split("\n"):
                 if not line.strip():
                     continue
                 a = json.loads(line)
