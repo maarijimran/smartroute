@@ -27,10 +27,12 @@ continues where the last one stopped and saves its state in the notebook output.
 1. Settings: Accelerator **GPU T4 ×2**, Internet **On**. Secret `GITHUB_TOKEN` attached (as for the backend notebook).
 2. From the second run on: *Add Input → Your Work →* this notebook's previous version, so its `state/` is restored.
 3. **Save Version → Save & Run All (Commit)**. It runs in the background for up to ~11 hours and saves `/kaggle/working`.
-4. Read the last cell's log: it says which stages are done. Repeat until `train` and `snapshot` are done.
+4. Read the last cell's log: it says which stages are done. Repeat until `train`, `evaluate` and `snapshot` are done.
+   A run that only has `evaluate` left needs no GPU (Accelerator **None** is fine).
 
 **Outputs** (in the final version's output): `state/backend/artifacts/router_v2.json`,
-`state/backend/artifacts/calibration_bank.json`, `state/backend/data/router_v2_training_report.json`
+`state/backend/artifacts/calibration_bank.json`, `state/backend/data/router_v2_training_report.json`,
+`state/backend/data/router_v2_eval.md` (the E1–E3 results)
 and a `results/` snapshot. Download those and give them to Claude to commit.
 
 Measured on T4 ×2: collection of all four models took under 5 hours. Grading runs 4 answers in parallel, so collection, grading and training should fit in one run; if not, the next run continues.
@@ -40,7 +42,7 @@ Measured on T4 ×2: collection of all four models took under 5 hours. Grading ru
 
 code(r'''
 # 1. Configuration: change only this cell
-STAGES = ["data", "collect_r1", "collect_r2", "judge", "train", "snapshot"]  # run in this order, done stages are skipped
+STAGES = ["data", "collect_r1", "collect_r2", "judge", "train", "evaluate", "snapshot"]  # run in this order, done stages are skipped
 SESSION_MINUTES = 650            # stop starting new work after this (a commit run may last 12 h)
 PAPERS = 120                     # QASPER papers (60/20/20 by paper), same size as the baseline
 GENERAL = dict(mmlu=80, arc=40, gsm8k=80, open=60)
@@ -263,6 +265,14 @@ def stage_train():
     assert run("scripts/build_calibration_bank.py", "--workload", "data/workload.jsonl", "data/general.jsonl") == 0
     return True
 
+def stage_evaluate():
+    # E1-E3 on the test split, from the collected answers (CPU only, a few minutes).
+    runs = sum((["--run", f"data/outcomes_{n}.jsonl", f"data/judgements_{n}.jsonl"] for n in ROUNDS), [])
+    assert run("scripts/evaluate_router_v2.py", *runs, "--workload", "data/workload.jsonl", "data/general.jsonl") == 0
+    if "snapshot" in done:  # an earlier run snapshotted before this stage existed
+        run("scripts/snapshot_results.py", "--name", "router_v2_eval", "--note", "Router v2 evaluation E1-E3")
+    return True
+
 def stage_snapshot():
     return run("scripts/snapshot_results.py", "--name", "router_v2_training", "--note",
                "Router v2 data collection and training on Kaggle T4x2") == 0
@@ -277,7 +287,7 @@ def save_state():
     open(DONE_FILE, "w").write("\n".join(s for s in STAGES if s in done))
 
 STAGE_FN = {"data": stage_data, "collect_r1": lambda: stage_collect("r1"), "collect_r2": lambda: stage_collect("r2"),
-            "judge": stage_judge, "train": stage_train, "snapshot": stage_snapshot}
+            "judge": stage_judge, "train": stage_train, "evaluate": stage_evaluate, "snapshot": stage_snapshot}
 for name in ROUNDS:  # a crashed run may have finished collecting without recording it
     if f"collect_{name}" not in done and collect_complete(name):
         done.add(f"collect_{name}")

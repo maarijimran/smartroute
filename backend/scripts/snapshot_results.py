@@ -41,6 +41,7 @@ REPO = os.path.dirname(_common.BACKEND_DIR)  # backend/ -> repo root
 SMALL = [  # copied as they are when present
     "evaluation_report.json", "evaluation_report_judge.json", "evaluation_report_wordoverlap.json",
     "privacy_report.json", "policy.json", "pilot_summary.json",
+    "router_v2_training_report.json", "router_v2_eval.json", "router_v2_eval.md",
 ]
 RAW = ["workload.jsonl", "outcomes.jsonl", "judgements.jsonl", "privacy_suite.jsonl", "ratings_sheet.csv"]
 NEVER = {"ratings_key.json", "smartroute.db"}
