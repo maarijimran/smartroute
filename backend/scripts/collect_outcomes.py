@@ -101,6 +101,7 @@ def main() -> int:
         doc_map = ensure_documents(db, user, {i["doc_id"] for i in items if i.get("doc_id")}, args.docs_dir)
         total = len(items) * len(args.models)
         n = len(done)
+        start = n  # rows already in the file (possibly from another workload)
         print(f"{total} model calls planned, {n} already done, ${spent:.4f} spent so far")
         if args.by_model:
             pairs = [(item, model) for model in args.models for item in items]
@@ -147,7 +148,7 @@ def main() -> int:
             spent += outcome.cost_usd
             n += 1
             if n % 25 == 0:
-                print(f"  {n}/{total} calls, ${spent:.4f} spent")
+                print(f"  {n - start} new calls this run ({n} in the file), ${spent:.4f} spent")
     print(f"Finished: {n} calls, ${spent:.4f} measured API spend. Output: {args.out}")
     return 0
 
