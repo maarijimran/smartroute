@@ -98,6 +98,47 @@ def test_untrained_router_falls_back_to_rules(client, root):
     assert any("Router v2 has not been trained" in n for n in meta["notices"])
 
 
+def test_router_v2_is_the_default_router(client, root):
+    from app.core.policy_config import PolicyConfig
+
+    assert PolicyConfig().routing_policy == "calibrated"
+    assert client.get("/api/policy", headers=root).json()["routing_policy"] == "calibrated"
+    meta = ask(client, root)  # no policy change: a fresh install routes with Router v2
+    assert meta["policy"] == "calibrated" and meta["explanation"].startswith("calibrated router")
+
+
+def test_a_router_that_does_not_match_the_features_says_why(client, root):
+    r = make_router()
+    r.embedding_dim = 16  # trained with embeddings; the test gateway has them off
+    r.qm.names = r.qm.names + [f"emb_{i}" for i in range(16)]
+    set_router_v2(r)
+    meta = ask(client, root)
+    assert meta["policy"] == "rules"
+    assert any("Router v2 cannot be used: embeddings are off" in n for n in meta["notices"])
+    assert not any("has not been trained" in n for n in meta["notices"])
+
+
+def test_the_committed_router_loads_and_names_its_requirements():
+    import os
+
+    from app.core.routing.irt import ModelCard as Card
+
+    path = os.path.join(os.path.dirname(__file__), "..", "artifacts", "router_v2.json")
+    with open(path, encoding="utf-8") as fh:
+        r = RouterV2.from_json(json.load(fh))
+    assert r.embedding_dim == 16 and len(r.qm.names) == len(qfeatures.NAMES) + 16
+    assert all(isinstance(c, Card) for c in r.cards.values()) and len(r.cards) == 4
+
+    class Extractor:
+        embedding_dim, version = 16, r.feature_version
+
+    assert r.incompatibility(Extractor()) is None
+    Extractor.embedding_dim = 0
+    assert "embeddings are off" in r.incompatibility(Extractor())
+    Extractor.embedding_dim, Extractor.version = 16, "other"
+    assert "features.json" in r.incompatibility(Extractor())
+
+
 def test_ratings_update_the_answering_models_card(client, root, db):
     set_policy(client, root, routing_policy="calibrated", quality_floor=0.0, update_batch_size=1)
     meta = ask(client, root)

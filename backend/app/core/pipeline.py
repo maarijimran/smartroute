@@ -526,8 +526,13 @@ def _make_selector(
         return (lambda cands: rules.select(info, cands)), "rules", 0
 
     if name in ("calibrated", "calibrated_ucb"):
-        if router is None or xq is None:
+        if router is None:
             notices.append("Router v2 has not been trained yet; fixed rules were used.")
+            return (lambda cands: rules.select(info, cands)), "rules", 0
+        if xq is None:
+            why = router.incompatibility(extractor) or "its features could not be built"
+            log.warning("Router v2 %s not used: %s", router.version, why)
+            notices.append(f"Router v2 cannot be used: {why}. Fixed rules were used.")
             return (lambda cands: rules.select(info, cands)), "rules", 0
         # Cards are read now, while the database session is open; retries reuse them.
         cards = {}

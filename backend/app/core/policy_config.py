@@ -43,7 +43,9 @@ class PolicyConfig(BaseModel):
     users_may_pin_model: bool = True
 
     # ---- Routing ----
-    routing_policy: Literal["rules", "frozen", "bandit", "linucb", "calibrated", "calibrated_ucb"] = "rules"
+    # Router v2 (difficulty × model ability); falls back to the fixed rules, with a notice,
+    # while artifacts/router_v2.json is missing or does not match the gateway's features.
+    routing_policy: Literal["rules", "frozen", "bandit", "linucb", "calibrated", "calibrated_ucb"] = "calibrated"
     reward_mode: Literal["split", "full"] = Field(
         "split",
         description="split = learn quality, calculate cost and latency (research guide). "

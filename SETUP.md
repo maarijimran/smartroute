@@ -259,7 +259,15 @@ Router v2 (`docs/plan_router_v2.md`) needs answers from several models of differ
 
 Each run: **Save Version → Save & Run All (Commit)**. From the second run on, attach the previous version's output as input, so its `state/` is restored. Expect about two runs (~15 h of collection, ~4 h of judging). The committed `artifacts/features.json` is reused, not refitted, so the baseline and Router v2 share the same embedding projection.
 
-To use the result, copy `router_v2.json` and `calibration_bank.json` into `backend/artifacts/` wherever the backend runs. Then choose **Calibrated** or **Calibrated UCB** in Settings → Policy, and press **Calibrate** on any tier whose model was not part of training.
+The trained router from 29 November is committed (`backend/artifacts/router_v2.json` and `calibration_bank.json`), so a pull is enough. **Router v2 (`calibrated`) is the default router of a fresh install.** An existing database keeps the router it saved, so on the server switch it once (embeddings must be on):
+
+```powershell
+cd "<existing checkout>\backend"
+.venv\Scripts\python.exe scripts\activate_router_v2.py --check   # features match? which tiers have a card?
+.venv\Scripts\python.exe scripts\activate_router_v2.py           # switch to calibrated (--rules switches back)
+```
+
+Then press **Calibrate** in Settings → Models on any tier whose model was not part of training (on the server, the strong tier's `qwen3.6:27b`). If the router cannot run (embeddings off, a different `features.json`), requests fall back to the fixed rules, and the route details say why.
 
 ### 5b. Router v2 on the GPU server instead (one command, about 12–18 hours)
 

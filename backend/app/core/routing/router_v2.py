@@ -52,11 +52,20 @@ class RouterV2:
 
     def compatible(self, extractor) -> bool:
         """The live feature extractor produces what this query model was trained on."""
+        return self.incompatibility(extractor) is None
+
+    def incompatibility(self, extractor) -> str | None:
+        """Why the live features do not match this router, or None if they do."""
         if self.embedding_dim != extractor.embedding_dim:
-            return False
+            if not extractor.embedding_dim:
+                return "embeddings are off (set SMARTROUTE_EMBEDDINGS_ENABLED=true)"
+            return f"it expects {self.embedding_dim} embedding dimensions, the gateway gives {extractor.embedding_dim}"
         if self.embedding_dim and self.feature_version != extractor.version:
-            return False
-        return len(self.qm.names) == len(qfeatures.NAMES) + self.embedding_dim
+            return (f"it was trained with features v{self.feature_version}, the gateway has v{extractor.version} "
+                    "(use the artifacts/features.json committed with it)")
+        if len(self.qm.names) != len(qfeatures.NAMES) + self.embedding_dim:
+            return f"it has {len(self.qm.names)} features, this code makes {len(qfeatures.NAMES) + self.embedding_dim}"
+        return None
 
     def vector(self, base: list[float], baseline_x) -> list[float]:
         """v2 features: qfeatures values plus the embedding dimensions of the baseline vector."""
