@@ -168,3 +168,126 @@ def test_code_grades_flow_into_training_rows(tmp_path, monkeypatch):
     assert {b.model_key: b.y for b in built} == {"ollama:good": 1.0, "ollama:bad": 0.0}
     # The LLM judges skip code answers.
     assert "code" in T.NO_JUDGE_KINDS and "code" not in T.AUTO_KINDS
+
+
+# --------------------------------------------------------- hard documents
+
+
+@pytest.mark.parametrize("answer,gold,expected", [
+    (r"so the change is \boxed{14.1\%}", 0.14136, 1.0),       # ratio given as a percentage
+    (r"\boxed{0.1414}", 0.14136, 1.0),
+    (r"The total is $1,234.5 million, so \boxed{1234.5}", 1234.5, 1.0),
+    (r"\boxed{1240}", 1234.5, 1.0),                              # within 1% (reports round)
+    (r"\boxed{1300}", 1234.5, 0.0),
+    (r"\boxed{-3.2}", -3.2, 1.0),
+    (r"Revenue was 120 in 2019; the answer is \boxed{0.2} after 3 steps", 0.2, 1.0),  # the box wins
+    ("no number here", 5.0, 0.0),
+])
+def test_finance_answers(answer, gold, expected):
+    assert score_item({"kind": "finance", "golds": [gold]}, answer) == expected
+
+
+def _quality_rows():
+    rows = []
+    for a in range(4):
+        for q in range(5):
+            rows.append({"article_id": f"art{a}", "title": f"Story {a}", "article": f"Long article {a}. " * 50,
+                         "question": f"Q{a}.{q}?", "options": ["w", "x", "y", "z"], "gold": q % 4, "hard": q != 4})
+    return rows
+
+
+def test_quality_items_are_hard_document_questions(tmp_path, monkeypatch):
+    import random
+
+    import build_hard_set as B
+
+    monkeypatch.setattr(B, "DOCS_DIR", str(tmp_path))
+    items = B.quality_items(7, random.Random(0), rows=_quality_rows())
+    assert len(items) == 7
+    per_doc = {}
+    for it in items:
+        per_doc[it["doc_id"]] = per_doc.get(it["doc_id"], 0) + 1
+        assert it["task"] == "doc_qa" and it["kind"] == "mc" and it["n_options"] == 4
+        assert it["golds"][0] in "ABCD" and "(D) z" in it["prompt"] and "The answer is (X)" in it["prompt"]
+    assert max(per_doc.values()) <= B.QUALITY_PER_ARTICLE
+    for doc_id in per_doc:
+        text = (tmp_path / f"{doc_id}.txt").read_text(encoding="utf-8")
+        assert text.startswith("Story") and "Long article" in text
+    # Only the hard questions (q != 4 here) are used.
+    assert not any(it["prompt"].startswith("Q0.4") for it in items)
+
+
+def test_finqa_items_keep_numeric_answers_and_the_table(tmp_path, monkeypatch):
+    import random
+
+    import build_hard_set as B
+
+    monkeypatch.setattr(B, "DOCS_DIR", str(tmp_path))
+    rows = [{"filename": "ABC/2019/page_3.pdf", "pre_text": ["revenue grew ."], "post_text": ["end ."],
+             "table": [["", "2019", "2018"], ["revenue", "$ 120", "$ 100"]],
+             "qa": {"question": "what was the growth?", "exe_ans": 0.2}},
+            {"filename": "ABC/2019/page_3.pdf", "pre_text": ["revenue grew ."], "post_text": [], "table": [],
+             "qa": {"question": "did revenue grow?", "exe_ans": "yes"}},  # not numeric: left out
+            {"filename": "XYZ/2017/page_9.pdf", "pre_text": ["costs ."], "post_text": [], "table": [["a", "1"]],
+             "qa": {"question": "what were costs?", "exe_ans": "1,500"}}]
+    items = B.finqa_items(10, random.Random(0), rows=rows)
+    assert sorted(it["golds"][0] for it in items) == [0.2, 1500.0]
+    assert all(it["kind"] == "finance" and it["task"] == "doc_qa" for it in items)
+    doc = (tmp_path / "finqa-ABC_2019_page_3_pdf.txt").read_text(encoding="utf-8")
+    assert "Table:" in doc and "revenue | $ 120 | $ 100" in doc
+
+
+def test_questions_on_one_document_share_a_split():
+    import random
+
+    import build_hard_set as B
+
+    items = [{"source": "quality", "doc_id": f"d{i % 10}"} for i in range(60)] + \
+            [{"source": "math500"} for _ in range(50)]
+    out = B.split_hard(items, random.Random(1))
+    by_doc = {}
+    for it in out:
+        if it.get("doc_id"):
+            by_doc.setdefault(it["doc_id"], set()).add(it["split"])
+    assert all(len(s) == 1 for s in by_doc.values())
+    assert {it["split"] for it in out if it["source"] == "math500"} == {"train", "validation", "test"}
+
+
+def test_question_types_for_the_report():
+    from app.evaluation.router_v2_eval import group_of
+
+    assert group_of({"category": "doc_qa"}) == "documents"
+    assert group_of({"category": "hard_doc_quality"}) == "hard documents"
+    assert group_of({"category": "hard_code"}) == "hard"
+    assert group_of({"category": "general_math"}) == "general"
+
+
+def test_a_quality_question_goes_through_the_document_path(tmp_path, monkeypatch, db):
+    """Build the set with fake downloads, then prepare a QuALITY question like collection does:
+    the article is ingested, retrieved and shown to the model as evidence."""
+    import build_hard_set as B
+
+    from app.core import pipeline
+    from app.evaluation.workload import ensure_documents, ensure_eval_user, request_for
+
+    rows = _quality_rows()
+    rows[0]["article"] = ("The lighthouse keeper, Mara, kept a red notebook of every passing ship. " * 30
+                          + "In the end Mara burned the notebook to keep warm. " * 5)
+    monkeypatch.setattr(B, "DOCS_DIR", str(tmp_path / "docs"))
+    monkeypatch.setattr(B, "quality_rows", lambda: rows)
+    monkeypatch.setattr(B, "finqa_rows", lambda: [])
+    out = tmp_path / "hard.jsonl"
+    monkeypatch.setattr(sys, "argv", ["build_hard_set.py", "--finqa", "0", "--math", "0", "--mmlu-pro", "0",
+                                      "--humaneval", "0", "--mbpp", "0", "--quality", "6", "--out", str(out)])
+    B.main()
+    items = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert len(items) == 6 and all(it["task"] == "doc_qa" and it["doc_id"] and it["max_tokens"] == 2048
+                                   for it in items)
+    item = next(it for it in items if it["doc_id"] == "quality-art0") if any(
+        it["doc_id"] == "quality-art0" for it in items) else items[0]
+    user = ensure_eval_user(db)
+    doc_map = ensure_documents(db, user, {item["doc_id"]}, str(tmp_path / "docs"))
+    plan = pipeline.prepare(db, request_for(item, user, doc_map, str(tmp_path / "docs")))
+    assert plan.draft.evidence, "the article must be retrieved as evidence"
+    assert plan.out_cap == 2048
+    assert plan.qf is not None

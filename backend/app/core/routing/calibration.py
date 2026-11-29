@@ -142,6 +142,32 @@ def _math_value(s: str) -> float | None:
         return None
 
 
+def _final_number(answer: str) -> float | None:
+    """The answer's final number: the last \\boxed{} if any, else the last number in the text."""
+    boxed = _last_boxed(answer or "")
+    text = boxed if boxed is not None else (answer or "")
+    numbers = _NUMBER.findall(text.replace("\\%", "%").replace("$", ""))
+    if not numbers:
+        return None
+    try:
+        return float(numbers[-1].replace(",", ""))
+    except ValueError:
+        return None
+
+
+def score_finance(answer: str, gold: float) -> float:
+    """FinQA-style numeric answers. Reports round, and a ratio may be written as 14.1% or
+    0.141, so the answer counts if it is within 1% (or 0.01) of the gold value, of the gold
+    value x 100 (given as a percentage) or of the gold value / 100."""
+    got = _final_number(answer)
+    if got is None:
+        return 0.0
+    for target in (gold, gold * 100, gold / 100):
+        if abs(got - target) <= max(0.01 * abs(target), 0.01):
+            return 1.0
+    return 0.0
+
+
 def score_math(answer: str, gold: str) -> float:
     """1 if the final answer (the last \\boxed{}, else the last number) equals the gold answer."""
     got = _last_boxed(answer or "")
@@ -174,6 +200,8 @@ def score_item(item: dict, answer: str) -> float:
         return float(_long_choice(answer, n_options) == gold)
     if kind == "math":
         return score_math(answer, str(item["golds"][0]))
+    if kind == "finance":
+        return score_finance(answer, float(item["golds"][0]))
     if kind == "code":
         raise ValueError("code answers are graded by running tests (scripts/grade_code.py), not here")
     if kind == "numeric":

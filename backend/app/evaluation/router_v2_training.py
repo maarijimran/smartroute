@@ -28,7 +28,7 @@ from ..core.routing.calibration import score_item
 from ..core.routing.irt import ModelCard, auc, fit_query_model, sigmoid
 from .judge import JUDGE_VERSION
 
-AUTO_KINDS = {"mc", "numeric", "yes_no", "unanswerable", "math"}  # scored from the answer text
+AUTO_KINDS = {"mc", "numeric", "yes_no", "unanswerable", "math", "finance"}  # scored from the answer text
 # Not sent to the judge models: automatic kinds, and code (graded by unit tests, scripts/grade_code.py).
 NO_JUDGE_KINDS = AUTO_KINDS | {"code"}
 SHORT_EXTRACTIVE_WORDS = 6

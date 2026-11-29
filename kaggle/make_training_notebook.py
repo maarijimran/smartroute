@@ -29,7 +29,9 @@ continues where the last one stopped and saves its state in the notebook output.
 3. **Save Version → Save & Run All (Commit)**. It runs in the background for up to ~11 hours and saves `/kaggle/working`.
 4. Read the last cell's log: it says which stages are done. Repeat until `train`, `evaluate` and `snapshot` are done.
    Attaching the 29 November output (the private dataset) reuses its answers: only the hard set
-   (maths, reasoning, code) is collected, graded by answer or unit tests, then training reruns.
+   (about 600 items: QuALITY and FinQA documents, MATH-500, MMLU-Pro, HumanEval, MBPP) is collected
+   from the four models, graded by answer or unit tests (no judge models), then training reruns.
+   Expect about 6–8 hours; if the session ends first, the next run continues.
    A run that only has `evaluate` left needs no GPU (Accelerator **None** is fine).
 
 **Outputs** (in the final version's output): `state/backend/artifacts/router_v2.json`,
@@ -48,7 +50,9 @@ STAGES = ["data", "collect_r1", "collect_r2", "judge", "grade_code", "train", "e
 SESSION_MINUTES = 650            # stop starting new work after this (a commit run may last 12 h)
 PAPERS = 120                     # QASPER papers (60/20/20 by paper), same size as the baseline
 GENERAL = dict(mmlu=80, arc=40, gsm8k=80, open=60)
-HARD = {"math": 120, "mmlu-pro": 120, "humaneval": 100, "mbpp": 100}  # graded without judges (answer / unit tests)
+# The hard set, graded without judges: hard documents (QuALITY, FinQA: through the document
+# path like QASPER), maths (MATH-500), reasoning (MMLU-Pro) and code (HumanEval, MBPP).
+HARD = {"quality": 120, "finqa": 120, "math": 100, "mmlu-pro": 100, "humaneval": 80, "mbpp": 80}
 WORKLOADS = ["data/workload.jsonl", "data/general.jsonl", "data/hard.jsonl"]
 ROUNDS = {                       # a tier holds one model at a time, so models are collected in rounds
     "r1": {"local": "gpt-oss:20b", "cheap": "qwen3.5:9b", "strong": "phi4:14b"},

@@ -36,7 +36,7 @@ from . import router_v2_training as T
 
 SLOT = {"local": "local-default", "cheap": "cheap", "strong": "strong"}
 TIER_ORDER = ("local", "cheap", "strong")
-BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric", "math"}  # as scripts/build_calibration_bank.py
+BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric", "math", "finance"}  # as scripts/build_calibration_bank.py
 # (USD per million input tokens, per million output tokens, simulated latency or None = measured);
 # the same values as scripts/set_tiers.py
 TIER_PRICES = {
@@ -72,12 +72,21 @@ class Collected:
     complexity: np.ndarray
     has_document: np.ndarray
     dropped: int = 0
-    groups: np.ndarray | None = None  # (n,) documents | general | hard
+    groups: np.ndarray | None = None  # (n,) one of GROUPS
+
+
+GROUPS = ("documents", "hard documents", "general", "hard")
 
 
 def group_of(item: dict) -> str:
+    """documents: QASPER; hard documents: QuALITY, FinQA; general: MMLU, ARC, GSM8K, Dolly;
+    hard: MATH-500, MMLU-Pro, HumanEval, MBPP."""
     category = item.get("category") or ""
-    return "hard" if category.startswith("hard_") else "general" if category.startswith("general_") else "documents"
+    if category.startswith("hard_doc_"):
+        return "hard documents"
+    if category.startswith("hard_"):
+        return "hard"
+    return "general" if category.startswith("general_") else "documents"
 
 
 def load_collected(runs, items: dict[str, dict], embedding_dim: int, judges=None,
@@ -279,12 +288,12 @@ def e1(col: Collected, lineup: dict[str, str], qm: QueryModel, cards: dict[str, 
 
 
 def by_group(t: A.OutcomeTable, choices: np.ndarray, groups) -> dict:
-    """Quality and tier shares per question type (documents, general, hard)."""
+    """Quality and tier shares per question type (GROUPS)."""
     if groups is None:
         return {}
     q = np.where(A._take(t.failed, choices), 0.0, A._take(t.quality, choices))
     out = {}
-    for g in ("documents", "general", "hard"):
+    for g in GROUPS:
         m = groups == g
         if m.any():
             out[g] = {"n": int(m.sum()), "quality": float(q[m].mean()),
@@ -429,8 +438,7 @@ def markdown(report: dict) -> str:
         lines.append(f"| {name} | {p['quality']:.3f} | {p['cost_usd']:.5f} | "
                      f"{'' if saving != saving else f'{saving:.0%}'} | {p['local_share']:.0%} | {p['reward']:.3f} | "
                      f"{p['regret']:.3f} | {_ci(vb)} | {_ci(vb, 'quality')} |")
-    groups = [g for g in ("documents", "general", "hard")
-              if any(g in p.get("by_group", {}) for p in e["policies"].values())]
+    groups = [g for g in GROUPS if any(g in p.get("by_group", {}) for p in e["policies"].values())]
     if groups:
         lines += ["", "### E1 by question type (quality; share sent to the strong tier)", "",
                   "| Policy | " + " | ".join(f"{g} (n={next(p['by_group'][g]['n'] for p in e['policies'].values() if g in p.get('by_group', {}))})"
