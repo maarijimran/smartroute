@@ -28,7 +28,8 @@ from app.db import SessionLocal, create_all
 from app.evaluation import router_v2_training as T
 from app.evaluation.workload import ensure_documents, ensure_eval_user, request_for
 
-BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric"}
+# Code is never in the bank: grading it means running model code, which the gateway must not do.
+BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric", "math"}
 
 
 def main() -> None:
@@ -56,6 +57,7 @@ def main() -> None:
             bank_items.append({
                 "id": item["item_id"], "kind": T.item_kind(item), "golds": item.get("golds", []),
                 "unanswerable": bool(item.get("unanswerable")), "source": item.get("source", "qasper"),
+                "n_options": item.get("n_options"),
                 "messages": plan.draft.render(), "xq": xq, "reference": n % 3 == 0,
             })
     bank = {"names": names, "feature_version": extractor.version, "items": bank_items}

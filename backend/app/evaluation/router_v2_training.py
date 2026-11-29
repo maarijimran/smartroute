@@ -28,7 +28,9 @@ from ..core.routing.calibration import score_item
 from ..core.routing.irt import ModelCard, auc, fit_query_model, sigmoid
 from .judge import JUDGE_VERSION
 
-AUTO_KINDS = {"mc", "numeric", "yes_no", "unanswerable"}
+AUTO_KINDS = {"mc", "numeric", "yes_no", "unanswerable", "math"}  # scored from the answer text
+# Not sent to the judge models: automatic kinds, and code (graded by unit tests, scripts/grade_code.py).
+NO_JUDGE_KINDS = AUTO_KINDS | {"code"}
 SHORT_EXTRACTIVE_WORDS = 6
 FAILED = {"failed", "empty", "truncated", "refused", "attempt_failed"}
 
@@ -91,6 +93,12 @@ def judge_scores(paths: list[str], judges: list[str] | None) -> dict[tuple[str, 
     return out
 
 
+def scoring_item(item: dict, kind: str) -> dict:
+    """What the automatic scorer needs from a workload item."""
+    return {"kind": kind, "golds": item.get("golds", []), "unanswerable": item.get("unanswerable", False),
+            "n_options": item.get("n_options")}
+
+
 def build_rows(
     runs: list[tuple[str, list[str]]],
     items: dict[str, dict],
@@ -122,8 +130,7 @@ def build_rows(
             if r.get("status") in FAILED:
                 y, source = 0.0, "failure"
             elif kind in AUTO_KINDS:
-                y, source = score_item({"kind": kind, "golds": item.get("golds", []),
-                                        "unanswerable": item.get("unanswerable", False)}, r.get("answer", "")), "auto"
+                y, source = score_item(scoring_item(item, kind), r.get("answer", "")), "auto"
             else:
                 g = grades.get((r["item_id"], r["model"]))
                 if not g:

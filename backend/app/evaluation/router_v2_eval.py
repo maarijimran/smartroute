@@ -36,7 +36,7 @@ from . import router_v2_training as T
 
 SLOT = {"local": "local-default", "cheap": "cheap", "strong": "strong"}
 TIER_ORDER = ("local", "cheap", "strong")
-BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric"}  # as scripts/build_calibration_bank.py
+BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric", "math"}  # as scripts/build_calibration_bank.py
 # (USD per million input tokens, per million output tokens, simulated latency or None = measured);
 # the same values as scripts/set_tiers.py
 TIER_PRICES = {
@@ -72,6 +72,12 @@ class Collected:
     complexity: np.ndarray
     has_document: np.ndarray
     dropped: int = 0
+    groups: np.ndarray | None = None  # (n,) documents | general | hard
+
+
+def group_of(item: dict) -> str:
+    category = item.get("category") or ""
+    return "hard" if category.startswith("hard_") else "general" if category.startswith("general_") else "documents"
 
 
 def load_collected(runs, items: dict[str, dict], embedding_dim: int, judges=None,
@@ -96,9 +102,7 @@ def load_collected(runs, items: dict[str, dict], embedding_dim: int, judges=None
             failed = r.get("status") in T.FAILED
             auto = None
             if kind in BANK_KINDS:
-                auto = 0.0 if failed else score_item(
-                    {"kind": kind, "golds": item.get("golds", []), "unanswerable": item.get("unanswerable", False)},
-                    r.get("answer", ""))
+                auto = 0.0 if failed else score_item(T.scoring_item(item, kind), r.get("answer", ""))
             if failed:
                 y = 0.0
             elif kind in T.AUTO_KINDS:
@@ -149,6 +153,7 @@ def load_collected(runs, items: dict[str, dict], embedding_dim: int, judges=None
         complexity=np.array([f["complexity"] for f in first], dtype=float),
         has_document=np.array([f["has_document"] for f in first], dtype=bool),
         dropped=len(per_item) - n,
+        groups=np.array([group_of(items[i]) for i in ids]),
     )
 
 
@@ -268,7 +273,22 @@ def e1(col: Collected, lineup: dict[str, str], qm: QueryModel, cards: dict[str, 
             row["vs_baseline"] = {"baseline": retrained, **paired(test, ch, choices[retrained], cfg, n_boot)}
             if server in choices:
                 row["vs_server_baseline"] = paired(test, ch, choices[server], cfg, n_boot)
+        row["by_group"] = by_group(test, ch, col.groups[col.splits == "test"] if col.groups is not None else None)
         out["policies"][name] = row
+    return out
+
+
+def by_group(t: A.OutcomeTable, choices: np.ndarray, groups) -> dict:
+    """Quality and tier shares per question type (documents, general, hard)."""
+    if groups is None:
+        return {}
+    q = np.where(A._take(t.failed, choices), 0.0, A._take(t.quality, choices))
+    out = {}
+    for g in ("documents", "general", "hard"):
+        m = groups == g
+        if m.any():
+            out[g] = {"n": int(m.sum()), "quality": float(q[m].mean()),
+                      "share": {name: float((choices[m] == i).mean()) for i, name in enumerate(t.models)}}
     return out
 
 
@@ -409,6 +429,19 @@ def markdown(report: dict) -> str:
         lines.append(f"| {name} | {p['quality']:.3f} | {p['cost_usd']:.5f} | "
                      f"{'' if saving != saving else f'{saving:.0%}'} | {p['local_share']:.0%} | {p['reward']:.3f} | "
                      f"{p['regret']:.3f} | {_ci(vb)} | {_ci(vb, 'quality')} |")
+    groups = [g for g in ("documents", "general", "hard")
+              if any(g in p.get("by_group", {}) for p in e["policies"].values())]
+    if groups:
+        lines += ["", "### E1 by question type (quality; share sent to the strong tier)", "",
+                  "| Policy | " + " | ".join(f"{g} (n={next(p['by_group'][g]['n'] for p in e['policies'].values() if g in p.get('by_group', {}))})"
+                                       for g in groups) + " |",
+                  "|---|" + "---|" * len(groups)]
+        for name, p in e["policies"].items():
+            cells = []
+            for g in groups:
+                b = p.get("by_group", {}).get(g)
+                cells.append(f"{b['quality']:.3f} ({b['share'].get('strong', 0):.0%})" if b else "")
+            lines.append(f"| {name} | " + " | ".join(cells) + " |")
     for sc in report["e2"]:
         lines += ["", f"## E2: {sc['tier']} tier gets {sc['incoming']} (replacing {sc['outgoing']})", "",
                   f"The router never saw {sc['incoming']}. Calibration bank: {sc['calibration_pool']} questions.", "",

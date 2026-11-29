@@ -81,6 +81,8 @@ def request_for(item: dict, user: User, doc_map: dict[str, str], docs_dir: str, 
     else:
         prompt = item["prompt"]
         document_ids = [doc_map[item["doc_id"]]] if item.get("doc_id") in doc_map else []
+    if item.get("max_tokens") and "max_tokens" not in kwargs:
+        kwargs["max_tokens"] = int(item["max_tokens"])  # hard items: room for step-by-step working
     return pipeline.RouteRequest.for_user(
         user,
         [{"role": "user", "content": prompt}],

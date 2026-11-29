@@ -76,6 +76,85 @@ def bank_compatible(bank: dict, router: RouterV2) -> bool:
 
 _CHOICE = re.compile(r"\b(?:answer|option|choice)?\s*(?:is|:)?\s*\(?([A-E])\)?(?:[.)\s]|$)")
 _NUMBER = re.compile(r"-?\d[\d,]*\.?\d*")
+_LETTERS = "ABCDEFGHIJ"
+
+
+def _long_choice(answer: str, n_options: int) -> str | None:
+    """The letter chosen among more than 5 options (MMLU-Pro has 10). Only an explicit
+    "answer is (X)" or a boxed letter counts: a bare "I" at the start of an answer is a
+    pronoun, not option I. The last explicit statement wins (models restate at the end)."""
+    letters = _LETTERS[:n_options]
+    explicit = re.findall(rf"answer\s*(?:is|:)\s*\**\s*\(?([{letters}])\)?(?![A-Za-z])", answer, re.I)
+    if explicit:
+        return explicit[-1].upper()
+    boxed = _last_boxed(answer)
+    if boxed is not None:
+        letter = re.sub(r"[^A-Za-z]", "", boxed.replace("\\text", "")).upper()
+        return letter if len(letter) == 1 and letter in letters else None
+    return None
+
+
+def _last_boxed(text: str) -> str | None:
+    """Content of the last \\boxed{...}, nested braces included."""
+    start = text.rfind("\\boxed")
+    i = text.find("{", start) if start >= 0 else -1
+    if i < 0:
+        return None
+    depth = 0
+    for j in range(i, len(text)):
+        if text[j] == "{":
+            depth += 1
+        elif text[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i + 1 : j]
+    return None
+
+
+_MATH_REPLACE = (
+    ("\\left", ""), ("\\right", ""), ("\\dfrac", "\\frac"), ("\\tfrac", "\\frac"), ("\\!", ""), ("\\,", ""),
+    ("\\;", ""), ("^\\circ", ""), ("^{\\circ}", ""), ("\\%", ""), ("%", ""), ("\\$", ""), ("\\displaystyle", ""),
+)
+
+
+def normalize_math(s: str) -> str:
+    """A competition-maths answer (MATH-500 style LaTeX) in a canonical form."""
+    s = s.strip().strip("$").strip()
+    s = re.sub(r"\\text\{([^}]*)\}", r"\1", s)
+    for a, b in _MATH_REPLACE:
+        s = s.replace(a, b)
+    s = re.sub(r"\s+", "", s).rstrip(".")
+    s = re.sub(r"\\frac(\d)(\d)", r"\\frac{\1}{\2}", s)  # \frac12 -> \frac{1}{2}
+    return s
+
+
+def _math_value(s: str) -> float | None:
+    """A number or a (negative) fraction as a float; None for anything else."""
+    m = re.fullmatch(r"(-?)\\frac\{(-?\d+)\}\{(\d+)\}", s)
+    if m:
+        return (-1 if m.group(1) else 1) * int(m.group(2)) / int(m.group(3))
+    m = re.fullmatch(r"(-?\d+)/(\d+)", s)
+    if m:
+        return int(m.group(1)) / int(m.group(2))
+    try:
+        return float(s.replace(",", ""))
+    except ValueError:
+        return None
+
+
+def score_math(answer: str, gold: str) -> float:
+    """1 if the final answer (the last \\boxed{}, else the last number) equals the gold answer."""
+    got = _last_boxed(answer or "")
+    if got is None:
+        numbers = _NUMBER.findall(answer or "")
+        if not numbers:
+            return 0.0
+        got = numbers[-1]
+    a, b = normalize_math(got), normalize_math(gold)
+    if a == b:
+        return 1.0
+    va, vb = _math_value(a), _math_value(b)
+    return float(va is not None and vb is not None and abs(va - vb) <= 1e-6 + 1e-6 * abs(vb))
 
 
 def score_item(item: dict, answer: str) -> float:
@@ -84,12 +163,19 @@ def score_item(item: dict, answer: str) -> float:
     answer = answer or ""
     if kind == "mc":
         gold = str(item["golds"][0]).strip().upper()
-        explicit = re.search(r"answer\s*(?:is|:)\s*\(?([A-E])\)?", answer, re.I)
-        found = explicit.group(1).upper() if explicit else None
-        if found is None:
-            m = _CHOICE.search(answer.strip()[:40])
-            found = m.group(1).upper() if m else None
-        return float(found == gold)
+        n_options = int(item.get("n_options") or 5)
+        if n_options <= 5:  # the original rule, unchanged for the existing items
+            explicit = re.search(r"answer\s*(?:is|:)\s*\(?([A-E])\)?", answer, re.I)
+            found = explicit.group(1).upper() if explicit else None
+            if found is None:
+                m = _CHOICE.search(answer.strip()[:40])
+                found = m.group(1).upper() if m else None
+            return float(found == gold)
+        return float(_long_choice(answer, n_options) == gold)
+    if kind == "math":
+        return score_math(answer, str(item["golds"][0]))
+    if kind == "code":
+        raise ValueError("code answers are graded by running tests (scripts/grade_code.py), not here")
     if kind == "numeric":
         numbers = [n.replace(",", "") for n in _NUMBER.findall(answer)]
         if not numbers:

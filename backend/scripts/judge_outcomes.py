@@ -114,9 +114,9 @@ def main() -> None:
         wanted = {tuple(pair.split(":", 1)) for pair in args.only.split(",")}
         todo = [r for r in todo if (r["item_id"], r["model"]) in wanted]
     if args.skip_auto:
-        from app.evaluation.router_v2_training import AUTO_KINDS, item_kind
+        from app.evaluation.router_v2_training import NO_JUDGE_KINDS, item_kind
 
-        todo = [r for r in todo if r["item_id"] in items and item_kind(items[r["item_id"]]) not in AUTO_KINDS]
+        todo = [r for r in todo if r["item_id"] in items and item_kind(items[r["item_id"]]) not in NO_JUDGE_KINDS]
     if args.sample < 1.0:
         import hashlib
 

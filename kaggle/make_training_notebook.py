@@ -28,6 +28,8 @@ continues where the last one stopped and saves its state in the notebook output.
 2. From the second run on: *Add Input → Your Work →* this notebook's previous version, so its `state/` is restored.
 3. **Save Version → Save & Run All (Commit)**. It runs in the background for up to ~11 hours and saves `/kaggle/working`.
 4. Read the last cell's log: it says which stages are done. Repeat until `train`, `evaluate` and `snapshot` are done.
+   Attaching the 29 November output (the private dataset) reuses its answers: only the hard set
+   (maths, reasoning, code) is collected, graded by answer or unit tests, then training reruns.
    A run that only has `evaluate` left needs no GPU (Accelerator **None** is fine).
 
 **Outputs** (in the final version's output): `state/backend/artifacts/router_v2.json`,
@@ -42,10 +44,12 @@ Measured on T4 ×2: collection of all four models took under 5 hours. Grading ru
 
 code(r'''
 # 1. Configuration: change only this cell
-STAGES = ["data", "collect_r1", "collect_r2", "judge", "train", "evaluate", "snapshot"]  # run in this order, done stages are skipped
+STAGES = ["data", "collect_r1", "collect_r2", "judge", "grade_code", "train", "evaluate", "snapshot"]  # run in this order, done stages are skipped
 SESSION_MINUTES = 650            # stop starting new work after this (a commit run may last 12 h)
 PAPERS = 120                     # QASPER papers (60/20/20 by paper), same size as the baseline
 GENERAL = dict(mmlu=80, arc=40, gsm8k=80, open=60)
+HARD = {"math": 120, "mmlu-pro": 120, "humaneval": 100, "mbpp": 100}  # graded without judges (answer / unit tests)
+WORKLOADS = ["data/workload.jsonl", "data/general.jsonl", "data/hard.jsonl"]
 ROUNDS = {                       # a tier holds one model at a time, so models are collected in rounds
     "r1": {"local": "gpt-oss:20b", "cheap": "qwen3.5:9b", "strong": "phi4:14b"},
     "r2": {"local": "llama3.2:3b"},
@@ -201,17 +205,26 @@ code(r'''
 def minutes_left():
     return SESSION_MINUTES - (time.time() - START) / 60
 
-def run(*args):
+def run(*args, env=None):
     """Runs a backend script; returns its exit code (3 = stopped at the time limit)."""
     print("$", " ".join(args), flush=True)
     # -u: unbuffered, so progress lines reach the log as they happen (not only when a script ends)
-    return subprocess.run(["python", "-u", *args], cwd=BACKEND).returncode
+    return subprocess.run(["python", "-u", *args], cwd=BACKEND, env=dict(os.environ, **(env or {}))).returncode
+
+def round_files(n):
+    """The outcome file of a round and its grade files (judges, and unit tests if any)."""
+    files = [f"data/outcomes_{n}.jsonl", f"data/judgements_{n}.jsonl"]
+    if os.path.exists(f"{BACKEND}/data/code_grades_{n}.jsonl"):
+        files.append(f"data/code_grades_{n}.jsonl")
+    return ["--run", *files]
 
 def stage_data():
     if not os.path.exists(f"{BACKEND}/data/workload.jsonl"):
         assert run("scripts/build_workload.py", "--papers", str(PAPERS)) == 0
     if not os.path.exists(f"{BACKEND}/data/general.jsonl"):
         assert run("scripts/build_general_set.py", *sum(([f"--{k}", str(v)] for k, v in GENERAL.items()), [])) == 0
+    if not os.path.exists(f"{BACKEND}/data/hard.jsonl"):
+        assert run("scripts/build_hard_set.py", *sum(([f"--{k}", str(v)] for k, v in HARD.items()), [])) == 0
     return True
 
 def jsonl_pairs(path):
@@ -222,8 +235,9 @@ def jsonl_pairs(path):
 def collect_complete(name):
     """Every question of both workloads has an answer row from every model of the round."""
     out = f"{BACKEND}/data/outcomes_{name}.jsonl"
-    items = [json.loads(l)["item_id"] for f in ("workload.jsonl", "general.jsonl")
-             for l in open(f"{BACKEND}/data/{f}") if l.strip()] if os.path.exists(f"{BACKEND}/data/general.jsonl") else []
+    if not all(os.path.exists(f"{BACKEND}/{w}") for w in WORKLOADS):
+        return False
+    items = [json.loads(l)["item_id"] for w in WORKLOADS for l in open(f"{BACKEND}/{w}") if l.strip()]
     rows = {}
     for item_id, model in jsonl_pairs(out):
         rows.setdefault(model, set()).add(item_id)
@@ -236,7 +250,7 @@ def stage_collect(name):
     tiers = {tier: pull(tag) for tier, tag in ROUNDS[name].items()}
     assert run("scripts/set_tiers.py", *sum(([f"--{t}", tag] for t, tag in tiers.items()), [])) == 0
     out = f"data/outcomes_{name}.jsonl"
-    for workload in ("data/workload.jsonl", "data/general.jsonl"):
+    for workload in WORKLOADS:
         code = run("scripts/collect_outcomes.py", "--workload", workload, "--models", *tiers.keys(), "--by-model",
                    "--budget-usd", "1000000", "--out", out, "--max-minutes", str(max(minutes_left(), 1)))
         if code != 0:
@@ -251,7 +265,7 @@ def stage_judge():
             name = pull(judge)
             for rnd in ROUNDS:
                 run("scripts/judge_outcomes.py", "--judge", name, "--outcomes", f"data/outcomes_{rnd}.jsonl",
-                    "--workload", "data/workload.jsonl", "data/general.jsonl", "--out", f"data/judgements_{rnd}.jsonl",
+                    "--workload", *WORKLOADS, "--out", f"data/judgements_{rnd}.jsonl",
                     "--skip-auto", "--sample", str(share), "--workers", "4", "--max-minutes", str(max(minutes_left(), 1)))
                 if minutes_left() < 5:
                     return False
@@ -260,23 +274,32 @@ def stage_judge():
         start_ollama(parallel=1)
     return True
 
+def stage_grade_code():
+    # Runs the models' code against the unit tests. Only here, in the disposable Kaggle
+    # container (the flag is set for this script alone); CPU only, a few minutes.
+    for n in ROUNDS:
+        open(f"{BACKEND}/data/code_grades_{n}.jsonl", "a").close()
+        assert run("scripts/grade_code.py", "--outcomes", f"data/outcomes_{n}.jsonl", "--workload", *WORKLOADS,
+                   "--out", f"data/code_grades_{n}.jsonl", env={"SMARTROUTE_ALLOW_CODE_EXEC": "1"}) == 0
+    return True
+
 def stage_train():
-    runs = sum((["--run", f"data/outcomes_{n}.jsonl", f"data/judgements_{n}.jsonl"] for n in ROUNDS), [])
-    assert run("scripts/train_router_v2.py", *runs, "--workload", "data/workload.jsonl", "data/general.jsonl") == 0
-    assert run("scripts/build_calibration_bank.py", "--workload", "data/workload.jsonl", "data/general.jsonl") == 0
+    runs = sum((round_files(n) for n in ROUNDS), [])
+    assert run("scripts/train_router_v2.py", *runs, "--workload", *WORKLOADS) == 0
+    assert run("scripts/build_calibration_bank.py", "--workload", *WORKLOADS) == 0
     return True
 
 def stage_evaluate():
     # E1-E3 on the test split, from the collected answers (CPU only, a few minutes).
-    runs = sum((["--run", f"data/outcomes_{n}.jsonl", f"data/judgements_{n}.jsonl"] for n in ROUNDS), [])
-    assert run("scripts/evaluate_router_v2.py", *runs, "--workload", "data/workload.jsonl", "data/general.jsonl") == 0
+    runs = sum((round_files(n) for n in ROUNDS), [])
+    assert run("scripts/evaluate_router_v2.py", *runs, "--workload", *WORKLOADS) == 0
     if "snapshot" in done:  # an earlier run snapshotted before this stage existed
         run("scripts/snapshot_results.py", "--name", "router_v2_eval", "--note", "Router v2 evaluation E1-E3")
     return True
 
 def stage_snapshot():
-    return run("scripts/snapshot_results.py", "--name", "router_v2_training", "--note",
-               "Router v2 data collection and training on Kaggle T4x2") == 0
+    return run("scripts/snapshot_results.py", "--name", "router_v2_hard", "--note",
+               "Router v2 with the hard set (maths, reasoning, code) on Kaggle T4x2") == 0
 
 def save_state():
     """Saved after every stage, so a later failure never loses finished work."""
@@ -288,12 +311,24 @@ def save_state():
     open(DONE_FILE, "w").write("\n".join(s for s in STAGES if s in done))
 
 STAGE_FN = {"data": stage_data, "collect_r1": lambda: stage_collect("r1"), "collect_r2": lambda: stage_collect("r2"),
-            "judge": stage_judge, "train": stage_train, "evaluate": stage_evaluate, "snapshot": stage_snapshot}
-for name in ROUNDS:  # a crashed run may have finished collecting without recording it
-    if f"collect_{name}" not in done and collect_complete(name):
-        done.add(f"collect_{name}")
-if os.path.exists(f"{BACKEND}/data/workload.jsonl") and os.path.exists(f"{BACKEND}/data/general.jsonl"):
+            "judge": stage_judge, "grade_code": stage_grade_code, "train": stage_train,
+            "evaluate": stage_evaluate, "snapshot": stage_snapshot}
+# Re-check the data instead of trusting the restored list: a workload added since the last
+# run (hard.jsonl) re-opens collection, and everything after it, for the new items only
+# (collection and grading skip answers they already have). Judging stays done: the new
+# items are graded without judges.
+if all(os.path.exists(f"{BACKEND}/{w}") for w in WORKLOADS):
     done.add("data")
+else:
+    done.discard("data")
+for name in ROUNDS:
+    if collect_complete(name):
+        done.add(f"collect_{name}")
+    else:
+        done.discard(f"collect_{name}")
+if any(f"collect_{n}" not in done for n in ROUNDS) or "grade_code" not in done:
+    done -= {"grade_code", "train", "evaluate", "snapshot"}
+print("stages to run:", [s for s in STAGES if s not in done])
 # Preflight: download every model the remaining stages need, before any long work.
 needed = [t for rnd, tags in ROUNDS.items() if f"collect_{rnd}" not in done for t in tags.values()]
 needed += list(JUDGES) if "judge" not in done else []
