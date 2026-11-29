@@ -89,7 +89,17 @@ DONE_FILE = f"{WORK}/state/stages_done.txt"
 done = set()
 # The previous run saves state/ at the end; if it crashed before that, its working copy
 # of the repository (smartroute/backend/data) still holds everything collected so far.
-sources = sorted(glob.glob("/kaggle/input/*/state")) + sorted(glob.glob("/kaggle/input/*/smartroute"))
+# Kaggle mounts inputs at different depths, so search the whole input tree.
+print("inputs attached:")
+for root, dirs, files in os.walk("/kaggle/input"):
+    depth = root[len("/kaggle/input"):].count(os.sep)
+    if depth <= 3:
+        print("  ", root)
+    if depth >= 3:
+        dirs[:] = []
+sources = sorted({os.path.dirname(os.path.dirname(os.path.dirname(p)))
+                  for p in glob.glob("/kaggle/input/**/backend/data/workload.jsonl", recursive=True)})
+sources = [p for p in sources if os.path.basename(p) in ("smartroute", "state")] +           sorted({os.path.dirname(p) for p in glob.glob("/kaggle/input/**/state/stages_done.txt", recursive=True)})
 for src in sources:
     base = os.path.dirname(src)
     db = f"{base}/state/smartroute_train.db"
