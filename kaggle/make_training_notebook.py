@@ -85,21 +85,25 @@ print(subprocess.run(["git", "-C", REPO, "log", "--oneline", "-1"], capture_outp
 
 code(r'''
 # 3. Restore the previous run's state (attach the previous version's output as input)
-prev = sorted(glob.glob("/kaggle/input/*/state"))
-if prev:
-    src = prev[-1]
-    for name in ("smartroute_train.db",):
-        if os.path.exists(f"{src}/{name}") and not os.path.exists(f"{WORK}/state/{name}"):
-            shutil.copy(f"{src}/{name}", f"{WORK}/state/{name}")
+DONE_FILE = f"{WORK}/state/stages_done.txt"
+done = set()
+# The previous run saves state/ at the end; if it crashed before that, its working copy
+# of the repository (smartroute/backend/data) still holds everything collected so far.
+sources = sorted(glob.glob("/kaggle/input/*/state")) + sorted(glob.glob("/kaggle/input/*/smartroute"))
+for src in sources:
+    base = os.path.dirname(src)
+    db = f"{base}/state/smartroute_train.db"
+    if os.path.exists(db) and not os.path.exists(f"{WORK}/state/smartroute_train.db"):
+        shutil.copy(db, f"{WORK}/state/smartroute_train.db")
     for sub in ("backend/data", "backend/artifacts"):
         if os.path.isdir(f"{src}/{sub}"):
             shutil.copytree(f"{src}/{sub}", f"{REPO}/{sub}", dirs_exist_ok=True)
+    if os.path.exists(f"{src}/stages_done.txt"):
+        done |= set(open(f"{src}/stages_done.txt").read().split())
     print("restored from", src)
-    print(open(f"{src}/stages_done.txt").read() if os.path.exists(f"{src}/stages_done.txt") else "")
-else:
+if not sources:
     print("first run: nothing to restore")
-DONE_FILE = f"{WORK}/state/stages_done.txt"
-done = set(open(f"{prev[-1]}/stages_done.txt").read().split()) if prev and os.path.exists(f"{prev[-1]}/stages_done.txt") else set()
+print("stages recorded as done:", sorted(done))
 ''')
 
 code(r'''
@@ -114,10 +118,25 @@ for _ in range(60):
     except Exception:
         time.sleep(1)
 pulled = set()
+def disk_free_gb(path="/tmp"):
+    return shutil.disk_usage(path).free / 1e9
+
 def pull(tag):
-    if tag not in pulled:
-        subprocess.run(["ollama", "pull", tag], check=True, stdout=subprocess.DEVNULL)
-        pulled.add(tag)
+    if tag in pulled:
+        return
+    print(f"$ ollama pull {tag}   ({disk_free_gb():.0f} GB free on /tmp)", flush=True)
+    r = subprocess.run(["ollama", "pull", tag], capture_output=True, text=True)
+    if r.returncode:
+        tail = (r.stderr or r.stdout or "").strip().splitlines()[-5:]
+        raise RuntimeError(f"ollama pull {tag} failed: " + " | ".join(tail))
+    pulled.add(tag)
+
+def remove_models(tags):
+    """Frees disk for the next models (the collection models are not needed for judging)."""
+    for tag in tags:
+        subprocess.run(["ollama", "rm", tag], capture_output=True)
+        pulled.discard(tag)
+    print(f"removed {', '.join(tags)}; {disk_free_gb():.0f} GB free on /tmp", flush=True)
 ''')
 
 code(r'''
@@ -137,8 +156,26 @@ def stage_data():
         assert run("scripts/build_general_set.py", *sum(([f"--{k}", str(v)] for k, v in GENERAL.items()), [])) == 0
     return True
 
+def jsonl_pairs(path):
+    if not os.path.exists(path):
+        return set()
+    return {(r["item_id"], r["model"]) for r in map(json.loads, filter(str.strip, open(path)))}
+
+def collect_complete(name):
+    """Every question of both workloads has an answer row from every model of the round."""
+    out = f"{BACKEND}/data/outcomes_{name}.jsonl"
+    items = [json.loads(l)["item_id"] for f in ("workload.jsonl", "general.jsonl")
+             for l in open(f"{BACKEND}/data/{f}") if l.strip()] if os.path.exists(f"{BACKEND}/data/general.jsonl") else []
+    rows = {}
+    for item_id, model in jsonl_pairs(out):
+        rows.setdefault(model, set()).add(item_id)
+    return bool(items) and len(rows) >= len(ROUNDS[name]) and all(len(v) >= len(items) for v in rows.values())
+
 def stage_collect(name):
     tiers = ROUNDS[name]
+    if collect_complete(name):
+        print(f"outcomes_{name}.jsonl already has every answer")
+        return True
     for tag in tiers.values():
         pull(tag)
     assert run("scripts/set_tiers.py", *sum(([f"--{t}", tag] for t, tag in tiers.items()), [])) == 0
@@ -151,6 +188,7 @@ def stage_collect(name):
     return True
 
 def stage_judge():
+    remove_models(sorted({t for r in ROUNDS.values() for t in r.values()}))
     for judge, share in JUDGES.items():
         pull(judge)
         for name in ROUNDS:
@@ -160,6 +198,7 @@ def stage_judge():
             if minutes_left() < 5:
                 return False
         subprocess.run(["ollama", "stop", judge])
+        remove_models([judge])
     return True
 
 def stage_train():
@@ -173,29 +212,49 @@ def stage_snapshot():
     return run("scripts/snapshot_results.py", "--name", "router_v2_training", "--note",
                "Router v2 data collection and training on Kaggle T4x2") == 0
 
+def save_state():
+    """Saved after every stage, so a later failure never loses finished work."""
+    for sub in ("backend/data", "backend/artifacts"):
+        if os.path.isdir(f"{REPO}/{sub}"):
+            shutil.copytree(f"{REPO}/{sub}", f"{WORK}/state/{sub}", dirs_exist_ok=True)
+    if os.path.isdir(f"{REPO}/results"):
+        shutil.copytree(f"{REPO}/results", f"{WORK}/state/results", dirs_exist_ok=True)
+    open(DONE_FILE, "w").write("\n".join(s for s in STAGES if s in done))
+
 STAGE_FN = {"data": stage_data, "collect_r1": lambda: stage_collect("r1"), "collect_r2": lambda: stage_collect("r2"),
             "judge": stage_judge, "train": stage_train, "snapshot": stage_snapshot}
+for name in ROUNDS:  # a crashed run may have finished collecting without recording it
+    if f"collect_{name}" not in done and collect_complete(name):
+        done.add(f"collect_{name}")
+if os.path.exists(f"{BACKEND}/data/workload.jsonl") and os.path.exists(f"{BACKEND}/data/general.jsonl"):
+    done.add("data")
 for stage in STAGES:
     if stage in done:
         print(f"[{stage}] already done"); continue
     if minutes_left() < 20:
         print(f"[{stage}] not started: session time used up"); break
     print(f"\n===== {stage} ({minutes_left():.0f} min left) =====", flush=True)
-    if STAGE_FN[stage]():
+    try:
+        finished = STAGE_FN[stage]()
+    except Exception as exc:  # report, keep what was done, stop this run
+        print(f"[{stage}] FAILED: {type(exc).__name__}: {exc}")
+        save_state()
+        break
+    if finished:
         done.add(stage)
         print(f"[{stage}] done")
+        save_state()
     else:
-        print(f"[{stage}] stopped at the time limit; the next run continues it"); break
-open(DONE_FILE, "w").write("\n".join(s for s in STAGES if s in done))
+        print(f"[{stage}] stopped at the time limit; the next run continues it")
+        save_state()
+        break
+save_state()
 ''')
 
 code(r'''
-# 6. Save state for the next run (and the results)
-for sub in ("backend/data", "backend/artifacts"):
-    shutil.copytree(f"{REPO}/{sub}", f"{WORK}/state/{sub}", dirs_exist_ok=True)
-if os.path.isdir(f"{REPO}/results"):
-    shutil.copytree(f"{REPO}/results", f"{WORK}/state/results", dirs_exist_ok=True)
-print("stages done:", sorted(done))
+# 6. Summary (state is already saved after every stage)
+save_state()
+print("stages done:", [s for s in STAGES if s in done])
 print("remaining:", [s for s in STAGES if s not in done])
 for f in sorted(glob.glob(f"{WORK}/state/backend/data/outcomes_*.jsonl")):
     print(f, sum(1 for _ in open(f)), "answers")
