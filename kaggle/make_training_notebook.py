@@ -204,7 +204,8 @@ def minutes_left():
 def run(*args):
     """Runs a backend script; returns its exit code (3 = stopped at the time limit)."""
     print("$", " ".join(args), flush=True)
-    return subprocess.run(["python", *args], cwd=BACKEND).returncode
+    # -u: unbuffered, so progress lines reach the log as they happen (not only when a script ends)
+    return subprocess.run(["python", "-u", *args], cwd=BACKEND).returncode
 
 def stage_data():
     if not os.path.exists(f"{BACKEND}/data/workload.jsonl"):
