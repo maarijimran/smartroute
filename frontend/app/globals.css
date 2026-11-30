@@ -3,59 +3,60 @@
 @tailwind utilities;
 
 /*
- * Light: Navy and Yellow (2colors.colorion.co): Yellow (#F5D042) surfaces with Navy (#0A174E)
- *        text, buttons and accents; cards a lighter yellow, the sidebar a deeper one.
+ * Light: Burgundy and Peach cream (2colors.colorion.co): Peach cream (#FFDFB9) surfaces, a
+ *        lighter peach for cards and dialogs, a deeper one for the sidebar; Burgundy (#A4193D)
+ *        for buttons, links and accents; body text a deeper shade of the same burgundy.
  * Dark:  Ink (#101820) surfaces with Signal yellow (#FEE715) accents and off-white text.
  * Every Tailwind colour reads one of these variables (see tailwind.config.ts).
  *   white    card, composer, menu and dialog surface
  *   slate-50 page background, slate-900 primary text
- *   brand    buttons, links, focus and the active state (navy in light, yellow in dark)
+ *   brand    buttons, links, focus and the active state (burgundy in light, yellow in dark)
  * Text pairs meet WCAG AA (4.5:1) on the page, card and sidebar backgrounds.
  */
 :root {
   color-scheme: light;
-  --white: 250 230 154;
-  --sidebar: 237 197 46;
-  --sidebar-active: 225 184 30;
-  --bubble: 251 234 171;
-  --onbrand: 245 208 66;
-  --slate-50: 245 208 66;
-  --slate-100: 238 201 58;
-  --slate-200: 211 174 38;
-  --slate-300: 190 156 34;
-  --slate-400: 94 101 133;
-  --slate-500: 62 74 122;
-  --slate-600: 48 60 112;
-  --slate-700: 34 47 102;
-  --slate-800: 20 33 89;
-  --slate-900: 10 23 78;
-  --brand-50: 238 214 120;
-  --brand-100: 228 204 110;
-  --brand-500: 28 43 107;
-  --brand-600: 10 23 78;
-  --brand-700: 5 12 46;
-  --emerald-50: 228 237 200;
-  --emerald-100: 214 230 182;
-  --emerald-200: 179 207 142;
+  --white: 255 235 211;
+  --sidebar: 247 208 166;
+  --sidebar-active: 239 194 146;
+  --bubble: 252 227 198;
+  --onbrand: 255 223 185;
+  --slate-50: 255 223 185;
+  --slate-100: 246 212 172;
+  --slate-200: 228 180 140;
+  --slate-300: 212 160 120;
+  --slate-400: 156 94 104;
+  --slate-500: 135 56 72;
+  --slate-600: 122 38 56;
+  --slate-700: 107 26 47;
+  --slate-800: 90 20 38;
+  --slate-900: 74 14 31;
+  --brand-50: 248 206 178;
+  --brand-100: 242 192 166;
+  --brand-500: 184 38 75;
+  --brand-600: 164 25 61;
+  --brand-700: 130 18 47;
+  --emerald-50: 230 236 204;
+  --emerald-100: 216 228 186;
+  --emerald-200: 182 206 148;
   --emerald-700: 37 96 58;
   --emerald-800: 30 80 48;
   --emerald-900: 24 66 39;
-  --amber-50: 251 239 196;
-  --amber-100: 248 230 170;
-  --amber-200: 217 167 42;
-  --amber-800: 107 74 0;
-  --amber-900: 90 62 0;
-  --red-50: 249 222 198;
-  --red-100: 245 208 182;
-  --red-200: 227 162 127;
-  --red-600: 170 52 40;
-  --red-700: 156 46 36;
-  --red-800: 130 38 30;
-  --red-900: 108 30 24;
-  --chart-main: #0a174e;
-  --chart-muted: #5e6585;
-  --chart-grid: #d3ae26;
-  --chart-axis: #3e4a7a;
+  --amber-50: 255 236 196;
+  --amber-100: 252 226 170;
+  --amber-200: 222 172 92;
+  --amber-800: 107 66 0;
+  --amber-900: 90 54 0;
+  --red-50: 252 214 200;
+  --red-100: 248 200 184;
+  --red-200: 230 150 130;
+  --red-600: 164 25 61;
+  --red-700: 140 20 50;
+  --red-800: 120 16 42;
+  --red-900: 96 12 34;
+  --chart-main: #a4193d;
+  --chart-muted: #9c5e68;
+  --chart-grid: #e4b48c;
+  --chart-axis: #873848;
 }
 
 :root[data-theme="dark"] {
@@ -159,4 +160,19 @@ body {
 .sr-dots span:nth-child(3) { animation-delay: 0.4s; }
 @media (prefers-reduced-motion: reduce) {
   .sr-dots span { animation: none; opacity: 0.7; }
+}
+
+/* Settings dialog: a quick fade of the backdrop and a small lift of the panel. */
+@keyframes sr-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sr-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.sr-fade { animation: sr-fade-in 140ms ease-out; }
+.sr-pop { animation: sr-pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .sr-fade, .sr-pop { animation: none; }
 }

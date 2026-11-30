@@ -137,13 +137,13 @@ docker compose up -d --build
 - **Layout:** a chat-first layout in the style of the Claude chat app.
   - **Sidebar:** collapsible, holding only New chat, Recents and the account menu (Settings, Light/Dark/System, Sign out).
   - **Composer:** chat controls live in the message box: "+" for files, an options menu (Local only, Confidential, Consent, Keep history) and a model picker.
-  - **Settings:** everything else is in a **Settings dialog** over the current page (`components/settings-dialog.tsx`), opened with `?settings=<tab>`: a header with a close button, a left column with search and icon navigation (General, Files, API, Analytics; for admins Users, Audit, Policy, Models) and the page on the right. The pages live in `components/settings/`. Old `/settings/...` and earlier paths redirect to the dialog (`next.config.mjs`). Esc or a click outside closes it.
+  - **Settings:** everything else is in a **Settings dialog** over the current page (`components/settings-dialog.tsx`), opened with `?settings=<tab>`: a header with a close button, a left column with search and icon navigation (General, Files, API, Analytics; for admins Users, Audit, Policy, Models) and the page on the right. The pages live in `components/settings/`. Old `/settings/...` and earlier paths redirect to the dialog (`next.config.mjs`). Esc or a click outside closes it. Shape: 1,040 px wide, up to 94% of the window height, 60 px header, 264 px left column with a filled search field and 40 px rows, groups separated by thin lines.
 - **Answers:**
   - **Rendering:** answers render as Markdown (`components/markdown.tsx`).
   - **Details:** the details panel shows a score table (predicted quality ± uncertainty, cost and latency terms, quality floor, card status).
   - **While generating:** a status line reads Routing → Thinking (with the model; "Still thinking" after 20 s) → Writing, with a seconds counter.
 - **Colours (changed 30 November):** CSS variables in `frontend/app/globals.css`, mapped in `tailwind.config.ts`.
-  - **Light (Navy and Yellow, 30 November):** Yellow `#F5D042` surfaces (cards and dialogs `#FAE69A`, sidebar `#EDC52E`); Navy `#0A174E` for text, buttons and accents (yellow text on navy buttons).
+  - **Light (Burgundy and Peach cream, 30 November):** Peach cream `#FFDFB9` surfaces (cards and dialogs `#FFEBD3`, sidebar `#F7D0A6`); Burgundy `#A4193D` for buttons, links and accents (peach text on burgundy buttons); body text a deeper burgundy `#4A0E1F`, because plain burgundy is only 5.9:1 on peach.
   - **Dark:** Ink `#101820` surfaces (cards `#18222D`, sidebar `#0B1118`); Signal yellow `#FEE715` for buttons and accents; body text off-white `#F3F2E7`.
   - Text pairs meet WCAG AA; code blocks are Ink in both themes. The jury prototype still uses the old ivory/terracotta palette.
   - **Fonts:** serif for answers and headings.

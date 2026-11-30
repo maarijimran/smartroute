@@ -93,7 +93,7 @@ export function SettingsDialog() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:p-6"
+      className="sr-fade fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm sm:px-6 sm:py-[3vh]"
       onMouseDown={(e) => e.target === e.currentTarget && go(null)}
     >
       <div
@@ -102,42 +102,39 @@ export function SettingsDialog() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="flex h-full w-full max-w-6xl flex-col overflow-hidden border-slate-200 bg-slate-50 shadow-2xl outline-none sm:h-[min(88vh,860px)] sm:rounded-2xl sm:border"
+        className="sr-pop flex h-full w-full max-w-[1040px] flex-col overflow-hidden bg-slate-50 outline-none sm:h-[min(94vh,980px)] sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)]"
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5">
-          <h1 id="settings-title" className="text-[17px] font-semibold text-slate-900">
+        <header className="flex h-[60px] shrink-0 items-center justify-between border-b border-slate-200 pl-6 pr-4">
+          <h1 id="settings-title" className="text-[17px] font-semibold tracking-tight text-slate-900">
             Settings
           </h1>
-          <button className="icon-btn" onClick={() => go(null)} aria-label="Close settings" title="Close">
-            <CloseIcon />
+          <button className="icon-btn h-9 w-9 rounded-lg" onClick={() => go(null)} aria-label="Close settings" title="Close">
+            <CloseIcon size={19} />
           </button>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <nav className="flex shrink-0 flex-col gap-1 border-b border-slate-200 p-3 md:w-64 md:border-b-0 md:border-r">
-            <label className="relative mb-2 block">
-              <SearchIcon size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <nav className="flex shrink-0 flex-col border-b border-slate-200 px-3 pb-3 pt-4 md:w-[264px] md:border-b-0 md:border-r md:px-4">
+            <label className="relative mb-3 block">
+              <SearchIcon size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-                className="input pl-9"
+                className="h-10 w-full rounded-xl border border-transparent bg-slate-100 pl-10 pr-3 text-[14.5px] text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-slate-300 focus:bg-white"
                 placeholder="Search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Search settings"
               />
             </label>
-            <div className="thin-scroll flex gap-1 overflow-x-auto md:flex-col md:overflow-y-auto md:overflow-x-visible">
+            <div className="thin-scroll -mx-1 flex gap-0.5 overflow-x-auto px-1 md:flex-col md:overflow-y-auto md:overflow-x-visible">
               {shown.map((t, i) => (
                 <div key={t.id} className="contents md:block">
                   {t.group && (i === 0 || shown[i - 1].group !== t.group) && (
-                    <div className="hidden md:block">
-                      <div className="mx-2 my-2 border-t border-slate-200" />
-                      <div className="px-3 pb-1 pt-1 text-xs font-medium text-slate-500">{t.group}</div>
-                    </div>
+                    <div className="mx-3 my-2.5 hidden border-t border-slate-200 md:block" aria-hidden />
                   )}
                   <button
                     onClick={() => go(t.id)}
-                    className={`flex w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-left text-[14.5px] transition ${
-                      t.id === active.id ? "bg-slate-100 font-medium text-slate-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    className={`flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 text-left text-[14.5px] transition-colors ${
+                      t.id === active.id ? "bg-slate-100 font-medium text-slate-900" : "text-slate-700 hover:bg-slate-100/70 hover:text-slate-900"
                     }`}
                     aria-current={t.id === active.id ? "page" : undefined}
                   >
@@ -150,7 +147,7 @@ export function SettingsDialog() {
             </div>
           </nav>
 
-          <section className="thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8" aria-label={active.label}>
+          <section className="thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pb-10 pt-6 sm:px-9" aria-label={active.label}>
             <Page key={active.id} />
           </section>
         </div>
