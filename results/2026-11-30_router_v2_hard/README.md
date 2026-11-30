@@ -9,7 +9,7 @@ The 29 November Router v2 ([2026-11-29_router_v2](../2026-11-29_router_v2/README
 | Run | Kaggle, T4 ×2, code commit `25cebe4`, continuing from the 29 November output; snapshot [manifest](manifest.json) |
 | Router | `backend/artifacts/router_v2.json`, version `v2-2026-11-30-83c41eca`, k = 2 skills, L2 = 0.01 (chosen on validation); now the active Router v2 (the 29 November file is in git history and its results folder) |
 | Calibration bank | `backend/artifacts/calibration_bank.json`: 165 validation questions scored automatically (code is never in the bank) |
-| Training rows | 5,792 answers (train 3,476, validation 1,152 for model selection); 2,839 scored automatically, 2,865 by judges or unit tests, 88 failures |
+| Graded answers | 5,792 in all: train 3,476 and validation 1,152 (settings chosen on validation, then refitted on both), test 1,164 held out; 2,839 scored automatically, 2,865 by judges or unit tests, 88 failures |
 | Reward | R = 0.5·Q + 0.3·c + 0.2·l, C_ref = $0.0075, L_ref = 10 s, as for the baseline |
 
 | File | SHA-256 |
