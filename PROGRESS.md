@@ -1,10 +1,14 @@
 # SmartRoute: work log and remaining work
 
-Last updated: 29 November 2026 (Router v2 trained on Kaggle and evaluated). Written for the three team members, including whoever was not in the build session.
+Last updated: 30 November 2026 (Router v2.1 trained with the hard set and active; new interface colours). Written for the three team members, including whoever was not in the build session.
 
 ## Where things stand
 
-The gateway, both phases of the product (chat interface and router API), role-based access control, the confidential audit log, the web interface and the evaluation scripts are written. On 26 November the first real run happened on the GPU server: real local models, the QASPER workload, 1,764 collected outcomes, a local correctness judge, a trained frozen router and a first evaluation. See "Server session, 26 November" below. Still not run: any cloud API (there are no keys yet), Docker, PostgreSQL, the OCR model (needs Linux for vLLM) and the human ratings.
+The gateway, both phases of the product (chat interface and router API), role-based access control, the confidential audit log, the web interface and the evaluation scripts are written and covered by 234 tests.
+
+- **26 November, GPU server:** the first real run, with real local models, the QASPER workload, 1,764 collected outcomes, a local correctness judge, Router v1 (frozen ridge) and a first evaluation. See "Server session, 26 November" below.
+- **28–30 November, Kaggle:** Router v2 was trained twice, v2.0 and then v2.1 with a hard set. **Router v2.1 is the default router.** See "Router v2" below and [docs/SmartRoute_Project_Record.md](docs/SmartRoute_Project_Record.md) for every result.
+- **Still not run:** any cloud API (there are no keys yet), Docker, PostgreSQL, the OCR model (needs Linux for vLLM) and the human ratings.
 
 ## Server session, 26 November
 
@@ -80,7 +84,7 @@ All 14 over-blocks are "lookalikes": academic text with numbers. GLiNER labels t
 - Routing policy: **frozen** (ridge v3). All three tiers are the local Ollama models until cloud keys exist.
 - Ollama: `OLLAMA_MODELS=D:\SmartRoute\ollama-models`, `OLLAMA_KEEP_ALIVE=30m`. Only one tier model fits in VRAM next to the backend's detectors, so switching tier reloads a model from D: (30-70 s). A loaded model answers in seconds.
 - Human ratings: `backend/data/ratings_sheet.csv` (108 blinded answers) is ready for two raters; `ratings_key.json` must not be shown to them.
-- **Trained weights are in git** (`backend/artifacts/`: `features.json` and `frozen_router_v1-3.json`; data stays out). On another machine: pull the three Ollama models, set `SMARTROUTE_EMBEDDINGS_ENABLED=true`, run `scripts/register_ollama_tiers.py --ctx-strong 8192`, `scripts/set_reward_calibration.py --c-ref 0.0075 --l-ref 10`, then `scripts/import_frozen_router.py artifacts/frozen_router_v3.json --warm-start`, and choose Frozen in Settings → Policy.
+- **Trained weights are in git** (`backend/artifacts/`: `features.json` and `frozen_router_v1-3.json`; data stays out). On another machine: pull the three Ollama models, set `SMARTROUTE_EMBEDDINGS_ENABLED=true`, run `scripts/register_ollama_tiers.py --ctx-strong 8192`, `scripts/set_reward_calibration.py --c-ref 0.0075 --l-ref 10`, then `scripts/import_frozen_router.py artifacts/frozen_router_v3.json --warm-start`, and choose Frozen in Settings → Policy to use Router v1. (Since 30 November the default is Router v2.1: `scripts/activate_router_v2.py` switches an existing database.)
 
 ### Fixed during the session
 
@@ -139,6 +143,23 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
 - **Limits:** the strong stand-in (phi4) is not the strongest model and is priced above C_ref, so no router uses it. qwen truncates 66 of 600 hard answers.
 - **Active router:** `backend/artifacts/router_v2.json` is now `v2-2026-11-30-83c41eca`.
 - **Still open:** E4, E5 and the ablations; the cost estimate that halves the output cap; calibration that mixes in random questions for unusual models; a real strong cloud model.
+
+## Interface, demo and documents (30 November)
+
+- **Router v2 wired as the default:**
+  - **Default policy:** `calibrated` in `PolicyConfig`.
+  - **Switching:** `scripts/activate_router_v2.py` switches an existing database after checking the features and listing each tier's card.
+  - **Fallback:** if the router cannot run, the route details say why (e.g. "embeddings are off").
+- **Kaggle backend demo** (`kaggle/smartroute_backend.ipynb`):
+  - activates Router v2.1;
+  - `STAND_IN_TIERS` runs qwen3.5:9b and phi4:14b as cheap and strong, models with trained cards.
+  - The full stack ran on Kaggle with the laptop frontend through a Cloudflare tunnel.
+- **Interface colours:** Buttercream with Deep teal (light), Ink with Signal yellow (dark), all text pairs checked against WCAG AA; the layout is unchanged.
+- **Generating status:** Routing → Thinking (with the model; "Still thinking" after 20 s) → Writing, with a seconds counter, because gpt-oss reasons silently before its first word.
+- **Documents for the reports and slides:**
+  - [docs/SmartRoute_Project_Record.md](docs/SmartRoute_Project_Record.md): approach, stack, every result, chart-ready CSV, Mermaid diagrams.
+  - [docs/SmartRoute_Report_Content.md](docs/SmartRoute_Report_Content.md): SRS, SDS and Final Report content in the FAST template order.
+- **Verified:** 234 backend tests; frontend type-check; the hard-set builders, scorers and code grader checked against the real datasets on the laptop (data deleted afterwards).
 
 ## Tier slots (27 November)
 
@@ -233,7 +254,7 @@ Next.js pages: login, chat (privacy mode switch, document picker, per-message co
 Restyled on 17 November: short labels, no AI wording, and the mock provider replies "Demo response (model)."
 
 Redesigned later on 17 November as a chat-first layout:
-- **Theme:** warm ivory light theme and charcoal dark theme with a terracotta accent. Light / Dark / System is chosen from the account menu or Settings → General.
+- **Theme:** originally warm ivory and charcoal with a terracotta accent; since 30 November Buttercream with Deep teal (light) and Ink with Signal yellow (dark), see CLAUDE.md. Light / Dark / System is chosen from the account menu or Settings → General.
 - **Sidebar:** collapsible, with a toggle button. It holds only New chat, the recent chats (rename and delete from each chat's menu) and the account menu (Settings, theme, Sign out).
 - **Chat:** a new chat opens on a greeting with the composer centred. The composer has "+" (upload or attach files), an options menu (Local only, Confidential, Consent, Keep history) and a model picker beside the send button. Answers show copy, rate and details buttons.
 - **Settings:** every other page moved under `/settings` (General, Files, API, Analytics, and for admins Users, Audit, Policy, Models). The old addresses redirect.
@@ -254,7 +275,7 @@ The jury prototype (`FYP Prototypes/SmartRoute_Prototype.html`), its screenshots
 
 ## What was verified on the laptop (before the server run)
 
-- 108 automated tests passed at the time (126 now).
+- 108 automated tests passed at the time (234 now).
 - The server was started for real and called over HTTP: login, model list, router API with and without a CNIC, streaming, audit log.
 - Privacy suite with regex detectors only: 0 enforcement failures in 150 cases that must be blocked; all 80 structured identifiers detected; 3 of 50 harmless lookalikes wrongly blocked.
 - The evaluation script runs end to end on synthetic outcomes.

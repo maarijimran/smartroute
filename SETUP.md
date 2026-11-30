@@ -100,7 +100,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Sign in with the email and password from `backend/.env`. Run the tests with `.venv/Scripts/python -m pytest -q` (126 tests).
+Sign in with the email and password from `backend/.env`. Run the tests with `.venv/Scripts/python -m pytest -q` (234 tests).
 
 ## 3. Run on the GPU server with Docker
 
@@ -261,9 +261,9 @@ Router v2 (`docs/plan_router_v2.md`) needs answers from several models of differ
 
 **Adding the hard set to the 29 November run:** import the notebook, attach the private dataset `smartroute-router-v2-run1` as input, GPU T4 ×2, Save & Run All. It keeps every earlier answer and grade, collects only the hard items (about 600, roughly 6–8 hours) from the four models, grades them by answer or unit tests (no judge models are downloaded), then retrains and evaluates.
 
-Each run: **Save Version → Save & Run All (Commit)**. From the second run on, attach the previous version's output as input, so its `state/` is restored. Expect about two runs (~15 h of collection, ~4 h of judging). The committed `artifacts/features.json` is reused, not refitted, so the baseline and Router v2 share the same embedding projection.
+Each run: **Save Version → Save & Run All (Commit)**. From the second run on, attach the previous version's output (or the private dataset made from it) as input, so its `state/` is restored. Measured: the 29 November run took 7 h 55 min (collection, two judges, training); the 30 November hard-set run about 7 h. The committed `artifacts/features.json` is reused, not refitted, so the baseline and Router v2 share the same embedding projection.
 
-The trained router from 29 November is committed (`backend/artifacts/router_v2.json` and `calibration_bank.json`), so a pull is enough. **Router v2 (`calibrated`) is the default router of a fresh install.** An existing database keeps the router it saved, so on the server switch it once (embeddings must be on):
+The trained router (Router v2.1, 30 November) is committed (`backend/artifacts/router_v2.json` and `calibration_bank.json`), so a pull is enough. **Router v2 (`calibrated`) is the default router of a fresh install.** An existing database keeps the router it saved, so on the server switch it once (embeddings must be on):
 
 ```powershell
 cd "<existing checkout>\backend"
@@ -316,7 +316,7 @@ git commit -m "Router v2 trained on the GPU server"; git push
 
 Full results and their interpretation are in [PROGRESS.md](PROGRESS.md) under "Server session, 26 November". In short:
 
-- **Tests:** 126 pass with mock models (privacy gate, router maths, conversation context, OCR, pipeline, RBAC, both APIs, evaluation code, judge, latency simulation).
+- **Tests:** 234 pass with mock models (privacy gate, Router v1 and v2 maths, calibration, conversation context, OCR, pipeline, RBAC, tiers, both APIs, evaluation code, judge, code-grading sandbox, hard-set builders, latency simulation).
 - **Privacy suite, 200 cases:**
 
   | | Regex only (laptop) | Presidio + GLiNER (server) |
