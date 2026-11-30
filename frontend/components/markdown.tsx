@@ -36,9 +36,9 @@ function CodeBlock({ children }: { children: ReactNode }) {
 
   return (
     <div className="group/code relative my-4">
-      <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-[#3e3e38] bg-[#2a2926] px-3 py-1.5 font-sans text-xs text-[#a8a69c]">
+      <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-[#2a3441] bg-[#0b1118] px-3 py-1.5 font-sans text-xs text-[#949aa0]">
         <span>{language || "code"}</span>
-        <button onClick={() => void copy()} className="inline-flex items-center gap-1 hover:text-[#e8e6dc]" aria-label="Copy code">
+        <button onClick={() => void copy()} className="inline-flex items-center gap-1 hover:text-[#fee715]" aria-label="Copy code">
           {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
           {copied ? "Copied" : "Copy"}
         </button>

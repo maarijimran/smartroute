@@ -101,10 +101,10 @@ Development login is set by `SMARTROUTE_BOOTSTRAP_ADMIN_EMAIL` and `SMARTROUTE_B
   - **Sidebar:** collapsible, holding only New chat, Recents and the account menu (Settings, Light/Dark/System, Sign out).
   - **Composer:** chat controls live in the message box: "+" for files, an options menu (Local only, Confidential, Consent, Keep history) and a model picker.
   - **Settings:** everything else is under `/settings` (General, Files, API, Analytics; for admins Users, Audit, Policy, Models). Old paths redirect (`next.config.mjs`).
-- **Colours:** CSS variables in `frontend/app/globals.css`, mapped in `tailwind.config.ts`.
-  - **Light:** ivory `#faf9f5`, text `#141413`.
-  - **Dark:** charcoal `#262624`, sidebar `#1f1e1d`, cards `#30302e`.
-  - **Accent:** terracotta `#c96442` / `#d97757`.
+- **Colours (changed 30 November):** CSS variables in `frontend/app/globals.css`, mapped in `tailwind.config.ts`.
+  - **Light:** Buttercream `#F0EDCC` surfaces (cards `#F8F6E7`, sidebar `#E7E3C0`); Deep teal `#02343F` for text, buttons and accents.
+  - **Dark:** Ink `#101820` surfaces (cards `#18222D`, sidebar `#0B1118`); Signal yellow `#FEE715` for buttons and accents; body text off-white `#F3F2E7`.
+  - Text pairs meet WCAG AA; code blocks are Ink in both themes. The jury prototype still uses the old ivory/terracotta palette.
   - **Fonts:** serif for answers and headings.
 - **Branding:** keep the SmartRoute name and its own route-mark logo. Do not use Anthropic's name or logo.
 - **Wording:** short labels, one or two words. No "AI" wording in the interface. The mock model answers `Demo response (<model>).`

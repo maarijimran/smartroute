@@ -12,9 +12,9 @@ export default function GeneralSettings() {
   if (!user) return null;
 
   const modes: [ThemeChoice, string, React.ReactNode, string][] = [
-    ["light", "Light", <SunIcon key="l" />, "bg-[#faf9f5] border-[#e5e2d8]"],
-    ["dark", "Dark", <MoonIcon key="d" />, "bg-[#262624] border-[#3e3e38]"],
-    ["system", "System", <SettingsIcon key="s" />, "bg-[linear-gradient(135deg,#faf9f5_50%,#262624_50%)] border-[#9c9a92]"],
+    ["light", "Light", <SunIcon key="l" />, "bg-[#f0edcc] border-[#d8d3ae]"],
+    ["dark", "Dark", <MoonIcon key="d" />, "bg-[#101820] border-[#2a3441]"],
+    ["system", "System", <SettingsIcon key="s" />, "bg-[linear-gradient(135deg,#f0edcc_50%,#101820_50%)] border-[#6e8683]"],
   ];
 
   const access: [string, string][] = permissions
@@ -53,7 +53,7 @@ export default function GeneralSettings() {
                   theme.choice === value ? "ring-2 ring-brand-600 ring-offset-2 ring-offset-white" : "group-hover:opacity-90"
                 }`}
               >
-                <span className="rounded-full bg-[#d97757] p-1.5 text-[#fff]">{icon}</span>
+                <span className="rounded-full bg-[#02343f] p-1.5 text-[#fee715]">{icon}</span>
               </span>
               <span className={`mt-2 block text-center text-sm ${theme.choice === value ? "font-medium text-slate-900" : "text-slate-600"}`}>{label}</span>
             </button>

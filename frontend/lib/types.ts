@@ -140,6 +140,9 @@ export interface Source {
 export interface RouteMeta {
   event_id: string;
   status: string;
+  /** While an answer is generating (client only): routing → thinking → writing, and when it started. */
+  phase?: "routing" | "thinking" | "writing";
+  started?: number;
   model: string | null;
   served_model: string | null;
   tier: string | null;

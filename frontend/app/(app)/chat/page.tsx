@@ -170,7 +170,7 @@ function ChatView() {
       setMessages((prev) => [
         ...prev,
         { id: `${pendingId}-u`, role: "user", content, event_id: null, meta: {}, created_at: stamp },
-        { id: pendingId, role: "assistant", content: "", event_id: null, meta: { status: "streaming" }, created_at: stamp },
+        { id: pendingId, role: "assistant", content: "", event_id: null, meta: { status: "streaming", phase: "routing", started: Date.now() }, created_at: stamp },
       ]);
       const update = (fn: (m: Message) => Message) => setMessages((prev) => prev.map((m) => (m.id === pendingId ? fn(m) : m)));
       await streamChat(
@@ -178,9 +178,9 @@ function ChatView() {
         { content, consent, confidential, model: pinned || null },
         (event) => {
           if (event.type === "route") {
-            update((m) => ({ ...m, event_id: event.event_id, meta: { ...m.meta, model: event.model, explanation: event.explanation, sensitive: event.sensitive } }));
+            update((m) => ({ ...m, event_id: event.event_id, meta: { ...m.meta, phase: "thinking", model: event.model, explanation: event.explanation, sensitive: event.sensitive } }));
           } else if (event.type === "delta") {
-            update((m) => ({ ...m, content: m.content + event.text }));
+            update((m) => ({ ...m, content: m.content + event.text, meta: m.meta.phase === "writing" ? m.meta : { ...m.meta, phase: "writing" } }));
           } else {
             update((m) => ({ ...m, content: event.text, event_id: event.meta.event_id, meta: event.meta }));
           }
@@ -675,7 +675,7 @@ function MessageView({ message }: { message: Message }) {
   if (status === "streaming" && !message.content) {
     return (
       <div className="py-4">
-        <RouteMark size={24} className="animate-pulse text-brand-600" />
+        <GeneratingStatus phase={meta.phase ?? "routing"} model={meta.model} started={meta.started} />
       </div>
     );
   }
@@ -692,7 +692,40 @@ function MessageView({ message }: { message: Message }) {
           {status === "streaming" && <span className="ml-0.5 inline-block h-4 w-2 animate-pulse rounded-sm bg-brand-600 align-middle" />}
         </div>
       )}
+      {status === "streaming" && message.content && (
+        <div className="mt-2">
+          <GeneratingStatus phase="writing" model={meta.model} started={meta.started} />
+        </div>
+      )}
       {status !== "streaming" && <MessageActions message={message} meta={meta} />}
+    </div>
+  );
+}
+
+/** What the answer is doing while it generates: Routing (privacy check and model choice),
+ *  Thinking (model chosen, no text yet: reasoning models think before writing) and Writing,
+ *  with the model and a seconds counter so a long wait is visibly progress, not a hang. */
+function GeneratingStatus({ phase, model, started }: { phase: "routing" | "thinking" | "writing"; model?: string | null; started?: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const secs = started ? Math.max(0, Math.floor((now - started) / 1000)) : 0;
+  const word = phase === "routing" ? "Routing" : phase === "writing" ? "Writing" : secs >= 20 ? "Still thinking" : "Thinking";
+  return (
+    <div className="flex items-center gap-2 text-sm text-slate-500" role="status" aria-live="polite">
+      <RouteMark size={phase === "writing" ? 16 : 22} className="animate-pulse text-brand-600" />
+      <span className="font-medium text-slate-700">
+        {word}
+        <span className="sr-dots" aria-hidden>
+          <span>.</span>
+          <span>.</span>
+          <span>.</span>
+        </span>
+      </span>
+      {model && phase !== "routing" && <span className="truncate">{model}</span>}
+      <span className="tabular-nums text-slate-400">{secs}s</span>
     </div>
   );
 }
