@@ -130,7 +130,15 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
 - **E3, calibration:** questions chosen by information beat random ones for 3 of 4 models.
 - **Limits:** the training models are close in quality, and the simulated strong tier is priced out of use. See the results README.
 - **Protocol:** `results/PROTOCOL_v2.md` was not written before the test run. The evaluation design instead lives in code committed before the data existed (commit `11081ba`). Any later change to the evaluation must be reported as made after seeing test results.
-- **Still open:** E4, E5 and the ablations; the cost estimate that halves the output cap; recalibration with real cloud models.
+**Retrained with the hard set (30 November):** [`results/2026-11-30_router_v2_hard/`](results/2026-11-30_router_v2_hard/README.md).
+- **New data:** about 600 hard items graded without judges: QuALITY and FinQA documents through the document path, MATH-500, MMLU-Pro, and HumanEval and MBPP graded by unit tests in a sandbox. That adds 2,400 answers, for 5,792 training rows in all.
+- **The models now differ and specialise:** qwen3.5:9b is best on FinQA and QuALITY, phi4:14b on MMLU-Pro, gpt-oss:20b on maths and code, and llama3.2:3b is far behind.
+- **E1:** Router v2 has the highest quality of any router (0.706). It beats the server's frozen v3 weights significantly (reward +0.041), but is 0.029 below the per-tier ridge retrained on the same data, because it sends hard questions to qwen, which often runs out of tokens.
+- **E2:** 60 calibration questions recover most of a full retrain when llama3.2:3b enters a tier (quality +0.098 local, +0.047 cheap). With 20–40 questions, the cheap-tier swap got worse.
+- **E3:** choosing questions by information beats random for models like the training ones, but not for a very different model (llama3.2:3b).
+- **Limits:** the strong stand-in (phi4) is not the strongest model and is priced above C_ref, so no router uses it. qwen truncates 66 of 600 hard answers.
+- **Active router:** `backend/artifacts/router_v2.json` is now `v2-2026-11-30-83c41eca`.
+- **Still open:** E4, E5 and the ablations; the cost estimate that halves the output cap; calibration that mixes in random questions for unusual models; a real strong cloud model.
 
 ## Tier slots (27 November)
 

@@ -1,0 +1,151 @@
+{
+  "name": "router_v2_hard",
+  "date": "2026-11-30",
+  "note": "Router v2 with the hard set (maths, reasoning, code) on Kaggle T4x2",
+  "snapshot_created": "2026-11-30T02:41:35",
+  "git": {
+    "commit": "25cebe4c6e7d68d6ae2ef2c8231e509acbe69b2a",
+    "describe": "25cebe4-dirty"
+  },
+  "machine": {
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.16"
+  },
+  "packages": {
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "sentence-transformers": "5.7.0",
+    "torch": "2.11.0+cu130",
+    "gliner": "0.2.30",
+    "presidio-analyzer": "2.2.366",
+    "spacy": "3.8.16",
+    "fastapi": "0.141.1"
+  },
+  "settings": {
+    "embeddings_enabled": true,
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "pii_presidio": false,
+    "pii_gliner": false,
+    "pii_gliner_model": "nvidia/gliner-pii",
+    "pii_gliner_threshold": 0.5,
+    "ocr_backend": "off"
+  },
+  "policy": {
+    "routing_policy": "rules",
+    "reward_mode": "split",
+    "weights": {
+      "quality": 0.5,
+      "cost": 0.3,
+      "latency": 0.2
+    },
+    "c_ref_usd": 0.002,
+    "l_ref_s": 10.0,
+    "ridge_lambda": 1.0,
+    "linucb_alpha": 0.5,
+    "linucb_gamma": 0.995,
+    "eps_start": 0.1,
+    "eps_end": 0.02,
+    "eps_decay_steps": 1000,
+    "update_batch_size": 50
+  },
+  "tiers": {
+    "local": {
+      "slot": "local-default",
+      "vendor": "ollama",
+      "model_id": "llama3.2:3b",
+      "enabled": true,
+      "is_local": true,
+      "context_window": 16384,
+      "price_in_per_mtok": 0.0,
+      "price_out_per_mtok": 0.0,
+      "price_updated_at": "2026-11-30T01:54:10.891905",
+      "params": {
+        "options": {
+          "num_ctx": 16384
+        }
+      }
+    },
+    "cheap": {
+      "slot": "cheap",
+      "vendor": "ollama",
+      "model_id": "qwen3.5:9b",
+      "enabled": true,
+      "is_local": true,
+      "context_window": 16384,
+      "price_in_per_mtok": 0.1,
+      "price_out_per_mtok": 0.5,
+      "price_updated_at": "2026-11-29T04:15:01.685914",
+      "params": {
+        "options": {
+          "num_ctx": 16384
+        },
+        "think": false,
+        "simulated_latency": {
+          "base_s": 0.5,
+          "prefill_tps": 20000,
+          "decode_tps": 150
+        }
+      }
+    },
+    "strong": {
+      "slot": "strong",
+      "vendor": "ollama",
+      "model_id": "phi4:14b",
+      "enabled": true,
+      "is_local": true,
+      "context_window": 16384,
+      "price_in_per_mtok": 4.0,
+      "price_out_per_mtok": 20.0,
+      "price_updated_at": "2026-11-29T04:15:01.702546",
+      "params": {
+        "options": {
+          "num_ctx": 16384
+        },
+        "simulated_latency": {
+          "base_s": 1.2,
+          "prefill_tps": 8000,
+          "decode_tps": 60
+        }
+      }
+    }
+  },
+  "active_learners": [],
+  "artifacts_sha256": {
+    "calibration_bank.json": "3a5ac4f3ea6d252fe5cbdbf4086e294a6c1d1e6db3d1d78fe5f9092aa86aeff4",
+    "features.json": "f1536d47ca22fe9503917807160e2c10ff0231221d11d07e1266864fc6ff644d",
+    "frozen_router_v1.json": "e1e9a51f8acecda6a46622ea3b9f5955b2b9764ad7a4fad723caaf47ef0fafcb",
+    "frozen_router_v2.json": "02fa43fd481b9e4367c989aed6ea4fe0104dbbc2d0c9e42e2b8249649f12bd18",
+    "frozen_router_v3.json": "72c502374b5e7e29eb439d2b671557b6e1102ee6a2b1178d5fe4a62f95b02fba",
+    "router_v2.json": "5fcd45b13692bd991a19030368eca914286abcd81d8d29d0248a1653826573b7"
+  },
+  "files": {
+    "router_v2_training_report.json": {
+      "sha256": "3b4ca8939d9cac35bb354af24b379ca4ca1f4a44044eac6adf8799e6bb430b7f",
+      "bytes": 2634,
+      "stored": "router_v2_training_report.json"
+    },
+    "router_v2_eval.json": {
+      "sha256": "42bf11d41a7a4ee8321a367e89c99cf39c6d49ed0620001050d99f06e26f7a42",
+      "bytes": 53760,
+      "stored": "router_v2_eval.json"
+    },
+    "router_v2_eval.md": {
+      "sha256": "c9d371d58e8785cf98883a61cc86b9dbbf9ce1c4008907b39f83403b665bf3ff",
+      "bytes": 8136,
+      "stored": "router_v2_eval.md"
+    },
+    "workload.jsonl": {
+      "sha256": "809322521df4da441bb3fd1294bb84d3965753436c7fcffa3424b42c39918f3e",
+      "bytes": 313716,
+      "summary": {
+        "rows": 588,
+        "per_model": {},
+        "per_split": {
+          "test": 117,
+          "train": 353,
+          "validation": 118
+        }
+      }
+    }
+  }
+}

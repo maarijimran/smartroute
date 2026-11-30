@@ -21,3 +21,4 @@ Do not edit a folder after it is committed. A rerun gets a new folder.
 |---|---|---|
 | [2026-11-26_baseline_per_tier_ridge](2026-11-26_baseline_per_tier_ridge/README.md) | One ridge model per tier (frozen v3), epsilon-greedy and LinUCB warm-started from it | **Baseline** before separating query difficulty from model ability |
 | [2026-11-29_router_v2](2026-11-29_router_v2/README.md) | Router v2: query difficulty × model ability cards, calibration of new models | Matches the baseline on known models; after calibration, higher quality when a weaker model enters a tier |
+| [2026-11-30_router_v2_hard](2026-11-30_router_v2_hard/README.md) | Router v2 retrained with the hard set (QuALITY, FinQA, MATH-500, MMLU-Pro, HumanEval, MBPP) | Models now differ and specialise; highest quality of any router, beats the server weights; 60 calibration questions recover most of a full retrain after a model swap |
