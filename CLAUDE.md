@@ -101,7 +101,7 @@ kaggle/                     router_v2_training.ipynb (generator make_training_no
                             smartroute_backend.ipynb: backend on Kaggle (T4 x2) + Cloudflare tunnel for the laptop frontend
 docs/                       SmartRoute_Project_Record.md (approach, stack, all results, charts, Mermaid diagrams),
                             SmartRoute_Report_Content.md (SRS/SDS/Final Report content), plan_router_v2.md, next_steps.md
-frontend/                   Next.js 15 + Tailwind; app/(app)/chat, app/(app)/settings/*
+frontend/                   Next.js 15 + Tailwind; app/(app)/chat, components/settings-dialog.tsx + components/settings/*
 FYP Prototypes/             offline jury prototype (HTML), deck (pptx), screenshots, presenter README
 ```
 
@@ -137,7 +137,7 @@ docker compose up -d --build
 - **Layout:** a chat-first layout in the style of the Claude chat app.
   - **Sidebar:** collapsible, holding only New chat, Recents and the account menu (Settings, Light/Dark/System, Sign out).
   - **Composer:** chat controls live in the message box: "+" for files, an options menu (Local only, Confidential, Consent, Keep history) and a model picker.
-  - **Settings:** everything else is under `/settings` (General, Files, API, Analytics; for admins Users, Audit, Policy, Models). Old paths redirect (`next.config.mjs`).
+  - **Settings:** everything else is in a **Settings dialog** over the current page (`components/settings-dialog.tsx`), opened with `?settings=<tab>`: a header with a close button, a left column with search and icon navigation (General, Files, API, Analytics; for admins Users, Audit, Policy, Models) and the page on the right. The pages live in `components/settings/`. Old `/settings/...` and earlier paths redirect to the dialog (`next.config.mjs`). Esc or a click outside closes it.
 - **Answers:**
   - **Rendering:** answers render as Markdown (`components/markdown.tsx`).
   - **Details:** the details panel shows a score table (predicted quality ± uncertainty, cost and latency terms, quality floor, card status).

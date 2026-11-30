@@ -54,6 +54,7 @@ function ChatView() {
   const params = useSearchParams();
   const router = useRouter();
   const requested = params.get("c");
+  const settingsOpen = params.get("settings") !== null;
 
   const [active, setActive] = useState<Session | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -71,7 +72,10 @@ function ChatView() {
   const abort = useRef<AbortController | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
+  // Files and models, loaded on open and again whenever the settings dialog closes
+  // (a tier or file may have changed there while this page stayed mounted).
   useEffect(() => {
+    if (settingsOpen) return;
     void (async () => {
       try {
         const [documents, registry] = await Promise.all([api<Doc[]>("/api/documents"), api<Model[]>("/api/models")]);
@@ -81,7 +85,7 @@ function ChatView() {
         setError(errorText(e));
       }
     })();
-  }, []);
+  }, [settingsOpen]);
 
   // Follow the ?c= parameter (sidebar links, back/forward).
   useEffect(() => {

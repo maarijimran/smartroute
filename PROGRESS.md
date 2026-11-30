@@ -155,6 +155,7 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
   - `STAND_IN_TIERS` runs qwen3.5:9b and phi4:14b as cheap and strong, models with trained cards.
   - The full stack ran on Kaggle with the laptop frontend through a Cloudflare tunnel.
 - **Interface colours:** Buttercream with Deep teal (light), Ink with Signal yellow (dark), all text pairs checked against WCAG AA; the layout is unchanged.
+- **Settings as a dialog:** Settings opens over the chat (`?settings=<tab>`) with search and icon navigation, instead of a separate page; old addresses redirect; the chat refreshes its files and models when the dialog closes.
 - **Generating status:** Routing → Thinking (with the model; "Still thinking" after 20 s) → Writing, with a seconds counter, because gpt-oss reasons silently before its first word.
 - **Documents for the reports and slides:**
   - [docs/SmartRoute_Project_Record.md](docs/SmartRoute_Project_Record.md): approach, stack, every result, chart-ready CSV, Mermaid diagrams.

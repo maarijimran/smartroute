@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useSettingsHref } from "@/components/settings-dialog";
 import { Avatar, usePopover } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useChats } from "@/lib/chats";
@@ -195,6 +196,7 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { user, logout } = useAuth();
   const theme = useTheme();
   const menu = usePopover();
+  const settingsHref = useSettingsHref();
   if (!user) return null;
   const name = user.name || user.email;
   const themes: [ThemeChoice, string, React.ReactNode][] = [
@@ -222,7 +224,7 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
       {menu.open && (
         <div className={`menu bottom-full mb-2 w-60 ${compact ? "left-0" : "left-0 right-0"}`}>
           <div className="truncate px-2.5 pb-1.5 pt-1 text-xs text-slate-500">{user.email}</div>
-          <Link href="/settings" className="menu-item" onClick={() => menu.setOpen(false)}>
+          <Link href={settingsHref("general")} scroll={false} className="menu-item" onClick={() => menu.setOpen(false)}>
             <SettingsIcon size={15} /> Settings
           </Link>
           <div className="my-1 border-t border-slate-200" />

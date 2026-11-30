@@ -4,12 +4,14 @@ const nextConfig = {
   output: "standalone", // small production image, see frontend/Dockerfile
   devIndicators: false,
   async redirects() {
-    // Pages that moved into Settings.
+    // Settings is a dialog over the chat (?settings=<tab>); older page addresses open it.
     return [
-      { source: "/documents", destination: "/settings/files", permanent: false },
-      { source: "/keys", destination: "/settings/api", permanent: false },
-      { source: "/analytics", destination: "/settings/analytics", permanent: false },
-      { source: "/admin/:page(users|audit|policy|models)", destination: "/settings/:page", permanent: false },
+      { source: "/settings", destination: "/chat?settings=general", permanent: false },
+      { source: "/settings/:tab(files|api|analytics|users|audit|policy|models)", destination: "/chat?settings=:tab", permanent: false },
+      { source: "/documents", destination: "/chat?settings=files", permanent: false },
+      { source: "/keys", destination: "/chat?settings=api", permanent: false },
+      { source: "/analytics", destination: "/chat?settings=analytics", permanent: false },
+      { source: "/admin/:tab(users|audit|policy|models)", destination: "/chat?settings=:tab", permanent: false },
     ];
   },
 };

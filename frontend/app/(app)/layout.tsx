@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect } from "react";
+import { SettingsDialog } from "@/components/settings-dialog";
 import { Sidebar } from "@/components/sidebar";
 import { Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -25,6 +26,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </Suspense>
         <main className="relative min-w-0 flex-1 overflow-hidden">{children}</main>
       </div>
+      <Suspense fallback={null}>
+        <SettingsDialog />
+      </Suspense>
     </ChatsProvider>
   );
 }
