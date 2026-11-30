@@ -143,7 +143,7 @@ docker compose up -d --build
   - **Details:** the details panel shows a score table (predicted quality ± uncertainty, cost and latency terms, quality floor, card status).
   - **While generating:** a status line reads Routing → Thinking (with the model; "Still thinking" after 20 s) → Writing, with a seconds counter.
 - **Colours (changed 30 November):** CSS variables in `frontend/app/globals.css`, mapped in `tailwind.config.ts`.
-  - **Light:** Buttercream `#F0EDCC` surfaces (cards `#F8F6E7`, sidebar `#E7E3C0`); Deep teal `#02343F` for text, buttons and accents.
+  - **Light (Navy and Yellow, 30 November):** Yellow `#F5D042` surfaces (cards and dialogs `#FAE69A`, sidebar `#EDC52E`); Navy `#0A174E` for text, buttons and accents (yellow text on navy buttons).
   - **Dark:** Ink `#101820` surfaces (cards `#18222D`, sidebar `#0B1118`); Signal yellow `#FEE715` for buttons and accents; body text off-white `#F3F2E7`.
   - Text pairs meet WCAG AA; code blocks are Ink in both themes. The jury prototype still uses the old ivory/terracotta palette.
   - **Fonts:** serif for answers and headings.

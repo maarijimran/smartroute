@@ -3,58 +3,59 @@
 @tailwind utilities;
 
 /*
- * Light: Buttercream (#F0EDCC) surfaces with Deep teal (#02343F) text and accents.
+ * Light: Navy and Yellow (2colors.colorion.co): Yellow (#F5D042) surfaces with Navy (#0A174E)
+ *        text, buttons and accents; cards a lighter yellow, the sidebar a deeper one.
  * Dark:  Ink (#101820) surfaces with Signal yellow (#FEE715) accents and off-white text.
  * Every Tailwind colour reads one of these variables (see tailwind.config.ts).
- *   white    card, composer and menu surface
+ *   white    card, composer, menu and dialog surface
  *   slate-50 page background, slate-900 primary text
- *   brand    buttons, links, focus and the active state (teal in light, yellow in dark)
+ *   brand    buttons, links, focus and the active state (navy in light, yellow in dark)
  * Text pairs meet WCAG AA (4.5:1) on the page, card and sidebar backgrounds.
  */
 :root {
   color-scheme: light;
-  --white: 248 246 231;
-  --sidebar: 231 227 192;
-  --sidebar-active: 220 215 176;
-  --bubble: 228 223 184;
-  --onbrand: 240 237 204;
-  --slate-50: 240 237 204;
-  --slate-100: 231 227 194;
-  --slate-200: 216 211 174;
-  --slate-300: 196 194 160;
-  --slate-400: 110 134 131;
-  --slate-500: 70 104 111;
-  --slate-600: 54 95 104;
-  --slate-700: 31 77 87;
-  --slate-800: 13 64 75;
-  --slate-900: 2 52 63;
-  --brand-50: 221 229 214;
-  --brand-100: 201 215 200;
-  --brand-500: 11 85 99;
-  --brand-600: 2 52 63;
-  --brand-700: 1 38 46;
-  --emerald-50: 226 238 220;
-  --emerald-100: 210 230 204;
-  --emerald-200: 176 210 172;
-  --emerald-700: 36 100 62;
-  --emerald-800: 30 84 52;
-  --emerald-900: 24 68 42;
-  --amber-50: 246 236 196;
-  --amber-100: 240 226 176;
-  --amber-200: 226 204 136;
-  --amber-800: 120 78 14;
-  --amber-900: 100 64 10;
-  --red-50: 245 226 210;
-  --red-100: 240 212 196;
-  --red-200: 228 180 164;
-  --red-600: 176 56 44;
+  --white: 250 230 154;
+  --sidebar: 237 197 46;
+  --sidebar-active: 225 184 30;
+  --bubble: 251 234 171;
+  --onbrand: 245 208 66;
+  --slate-50: 245 208 66;
+  --slate-100: 238 201 58;
+  --slate-200: 211 174 38;
+  --slate-300: 190 156 34;
+  --slate-400: 94 101 133;
+  --slate-500: 62 74 122;
+  --slate-600: 48 60 112;
+  --slate-700: 34 47 102;
+  --slate-800: 20 33 89;
+  --slate-900: 10 23 78;
+  --brand-50: 238 214 120;
+  --brand-100: 228 204 110;
+  --brand-500: 28 43 107;
+  --brand-600: 10 23 78;
+  --brand-700: 5 12 46;
+  --emerald-50: 228 237 200;
+  --emerald-100: 214 230 182;
+  --emerald-200: 179 207 142;
+  --emerald-700: 37 96 58;
+  --emerald-800: 30 80 48;
+  --emerald-900: 24 66 39;
+  --amber-50: 251 239 196;
+  --amber-100: 248 230 170;
+  --amber-200: 217 167 42;
+  --amber-800: 107 74 0;
+  --amber-900: 90 62 0;
+  --red-50: 249 222 198;
+  --red-100: 245 208 182;
+  --red-200: 227 162 127;
+  --red-600: 170 52 40;
   --red-700: 156 46 36;
   --red-800: 130 38 30;
   --red-900: 108 30 24;
-  --chart-main: #02343f;
-  --chart-muted: #6e8683;
-  --chart-grid: #d8d3ae;
-  --chart-axis: #46686f;
+  --chart-main: #0a174e;
+  --chart-muted: #5e6585;
+  --chart-grid: #d3ae26;
+  --chart-axis: #3e4a7a;
 }
 
 :root[data-theme="dark"] {
