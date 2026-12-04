@@ -94,7 +94,7 @@ backend/scripts/            build_workload / build_general_set / build_hard_set,
                             evaluate_router_v2, activate_router_v2, run_privacy_suite, snapshot_results, ...
 backend/artifacts/          in git: features.json, frozen_router_v1-3.json (Router v1),
                             router_v2.json (Router v2.1, active), calibration_bank.json (165 questions)
-backend/tests/              234 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
+backend/tests/              236 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
 results/                    one folder per run: 2026-11-26 baseline, 2026-11-29 Router v2.0, 2026-11-30 Router v2.1
                             (README, reports, gzipped raw answers); scripts/snapshot_results.py; never edit a committed run
 kaggle/                     router_v2_training.ipynb (generator make_training_notebook.py): resumable training stages
@@ -111,7 +111,7 @@ FYP Prototypes/             offline jury prototype (HTML), deck (pptx), screensh
 # backend
 cd backend && python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt     # + requirements-ml.txt on the server
-python -m pytest -q                                          # expect 234 passed
+python -m pytest -q                                          # expect 236 passed
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 python scripts/activate_router_v2.py --check                 # an existing database: is Router v2 usable? then without --check to switch
 
@@ -128,8 +128,11 @@ docker compose up -d --build
 - **Development-only switches:** `SMARTROUTE_SEED_MOCK_MODELS=true` and `SMARTROUTE_OCR_BACKEND=mock`.
 
 **Kaggle backend demo** (`kaggle/smartroute_backend.ipynb`):
-- **Secrets:** `GITHUB_TOKEN`, `SMARTROUTE_SECRET_KEY`, `SMARTROUTE_ENCRYPTION_KEY`, `SMARTROUTE_ADMIN_PASSWORD`.
-- **Tiers:** `STAND_IN_TIERS = True` uses qwen3.5:9b and phi4:14b as cheap and strong (models Router v2 has trained cards for); `False` means cloud keys set in the interface, then Calibrate.
+- **Secrets:** `GITHUB_TOKEN`, `SMARTROUTE_SECRET_KEY`, `SMARTROUTE_ENCRYPTION_KEY`, `SMARTROUTE_ADMIN_PASSWORD`; optional `GEMINI_API_KEY`.
+- **Tiers (changed 5 December):** only the local model (gpt-oss:20b) runs on the GPUs.
+  - **With `GEMINI_API_KEY`** (a free key from aistudio.google.com/apikey): cell 6 sets cheap = Gemini Flash-Lite and strong = Gemini Flash (`GEMINI_TIERS`, first model ID that answers), stores the key encrypted, and sets C_ref from the strong model's price ($0.0075 × blended price / $24, about $0.0014). Cell 7 starts Calibrate on both tiers, paced to `GEMINI_RPM` (params `requests_per_minute`).
+  - **Prices:** Gemini's paid list prices, used for routing and cost figures; the free tier bills nothing. Free-tier prompts may be used by Google, so use demo data only.
+  - **Without the key:** set cloud tiers in Settings → Models, then Calibrate. `STAND_IN_TIERS = True` brings back the qwen3.5:9b / phi4:14b stand-ins.
 - **Running it:** Run All in the editor (not Save Version), then put the printed tunnel URL in `frontend/.env.local` as `NEXT_PUBLIC_API_URL` and run `npm run dev` on the laptop. The URL changes every session.
 
 ## Web interface conventions (the user asked for these)

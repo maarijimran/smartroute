@@ -37,8 +37,9 @@ from .router_v2 import STATUS_CALIBRATED, STATUS_CALIBRATING, RouterV2, get_rout
 
 log = logging.getLogger(__name__)
 BANK_NAME = "calibration_bank.json"
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 4
 CALIBRATION_USER = "calibration"
+RATE_LIMIT_WAIT_S = 15.0  # after an HTTP 429: 15 s, 30 s, 45 s (free plans count requests per minute)
 
 
 @dataclass
@@ -289,6 +290,8 @@ def calibrate_tier(db: Session, tier: str, actor_id: str | None = None,
     provider = build_provider(spec, cred)
     card = start_card
     asked: set[int] = set()
+    gap = min_gap_s(spec)
+    last_call = None
     try:
         while len(asked) < settings.max_items:
             picks = select_items(router.qm, card, X, min(settings.batch, settings.max_items - len(asked)), exclude=asked)
@@ -299,7 +302,10 @@ def calibrate_tier(db: Session, tier: str, actor_id: str | None = None,
             for i in picks:
                 if record["cost_usd"] >= settings.budget_usd:
                     raise _BudgetReached()
+                if gap and last_call is not None:
+                    time.sleep(max(0.0, last_call + gap - time.monotonic()))
                 result = _ask(provider, spec, items[i], settings)
+                last_call = time.monotonic()  # after any retries, so the next question also waits
                 record["asked"] += 1
                 if result is None:
                     record["failed"] += 1
@@ -365,6 +371,16 @@ def _dispatch_target(db: Session, tier: str):
     return entry, spec, cred
 
 
+def min_gap_s(spec) -> float:
+    """Seconds between calibration calls for a tier whose params set "requests_per_minute"
+    (free plans allow only a few requests a minute; without pacing most calls would be refused)."""
+    try:
+        rpm = float((spec.params or {}).get("requests_per_minute") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return 60.0 / rpm if rpm > 0 else 0.0
+
+
 def _allowed(item: dict, is_local: bool) -> bool:
     """Cloud models only get items the privacy scanner does not flag."""
     if is_local:
@@ -385,7 +401,7 @@ def _ask(provider, spec, item: dict, settings: CalibrationSettings) -> ChatResul
             if exc.status not in (408, 429, 500, 502, 503, 504) or attempt == MAX_ATTEMPTS - 1:
                 log.warning("calibration call failed: %s", exc)
                 return None
-            time.sleep(2 * (attempt + 1) ** 2)  # rate limits: 2 s, 8 s
+            time.sleep(RATE_LIMIT_WAIT_S * (attempt + 1) if exc.status == 429 else 2 * (attempt + 1) ** 2)
         except Exception as exc:
             log.warning("calibration call failed: %s", exc)
             return None

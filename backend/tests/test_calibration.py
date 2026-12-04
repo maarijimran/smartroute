@@ -164,3 +164,41 @@ def test_automatic_scoring(item, answer, score):
 def test_prior_card_is_the_start_for_an_unknown_model(db, setup):
     card, status = load_card(db, make_router(), "mock:never-seen")
     assert status == "uncalibrated" and card.n == 0 and isinstance(card, ModelCard)
+
+
+def test_free_plan_tiers_are_paced_and_rate_limits_are_waited_out(db, setup, monkeypatch):
+    """A tier with params.requests_per_minute is called at most that often, and an HTTP 429
+    is retried after a longer wait instead of counting as a failed question."""
+    root, use = setup
+    tiers.set_tier(db, "cheap", root, vendor="mock", model_id="hidden-model", price_in_per_mtok=1.0,
+                   price_out_per_mtok=1.0, context_window=128000, params={"requests_per_minute": 6})
+    bank = make_bank()
+    provider = use(HiddenAbilityProvider(0.0, bank))
+    original, state = provider.complete, {"n": 0}
+
+    def limited(req):
+        state["n"] += 1
+        calls.append(clock["t"])
+        if state["n"] % 7 == 0:  # every seventh call is refused once
+            raise ProviderError("quota", status=429)
+        return original(req)
+
+    provider.complete = limited
+    sleeps, calls = [], []
+    clock = {"t": 0.0}
+    monkeypatch.setattr(calibration.time, "sleep", lambda s: (sleeps.append(s), clock.__setitem__("t", clock["t"] + s)))
+    monkeypatch.setattr(calibration.time, "monotonic", lambda: clock["t"])
+    record = calibrate_tier(db, "cheap", root.id, CalibrationSettings(max_items=30), bank=bank)
+    assert record["error"] is None and record["failed"] == 0 and record["scored"] >= 20
+    assert calibration.RATE_LIMIT_WAIT_S in sleeps  # the 429s were waited out
+    assert min(b - a for a, b in zip(calls, calls[1:])) >= 10.0 - 1e-9  # 60 s / 6 rpm between any two calls
+
+
+def test_min_gap_ignores_missing_or_bad_values():
+    class Spec:
+        def __init__(self, params):
+            self.params = params
+
+    assert calibration.min_gap_s(Spec({})) == 0.0
+    assert calibration.min_gap_s(Spec({"requests_per_minute": "x"})) == 0.0
+    assert calibration.min_gap_s(Spec({"requests_per_minute": 15})) == pytest.approx(4.0)
