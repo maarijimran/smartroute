@@ -4,6 +4,7 @@
     python scripts/activate_router_v2.py --check    # report only, change nothing
     python scripts/activate_router_v2.py --ucb      # "calibrated_ucb": also explores uncertain models
     python scripts/activate_router_v2.py --rules    # switch back to the fixed rules
+    python scripts/activate_router_v2.py --llm      # "llm": the router model names the model, Router v2 as fallback
 
 Checks first that artifacts/router_v2.json loads and matches this gateway's features
 (embeddings on, the same features.json); otherwise every request would fall back to the
@@ -39,6 +40,8 @@ def main() -> None:
     mode.add_argument("--check", action="store_true", help="report only")
     mode.add_argument("--ucb", action="store_true", help="activate calibrated_ucb instead of calibrated")
     mode.add_argument("--rules", action="store_true", help="switch back to the fixed rules")
+    mode.add_argument("--llm", action="store_true",
+                      help="activate the LLM router (SMARTROUTE_ROUTER_LLM_MODEL on Ollama; Router v2 is its fallback)")
     args = parser.parse_args()
 
     url = get_settings().database_url
@@ -80,7 +83,7 @@ def main() -> None:
                   "or paid tiers look too expensive to choose.")
         if args.check:
             return
-        _save(db, cfg, "calibrated_ucb" if args.ucb else "calibrated")
+        _save(db, cfg, "llm" if args.llm else ("calibrated_ucb" if args.ucb else "calibrated"))
 
 
 def _save(db, cfg: PolicyConfig, name: str) -> None:

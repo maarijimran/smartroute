@@ -45,7 +45,9 @@ class PolicyConfig(BaseModel):
     # ---- Routing ----
     # Router v2 (difficulty × model ability); falls back to the fixed rules, with a notice,
     # while artifacts/router_v2.json is missing or does not match the gateway's features.
-    routing_policy: Literal["rules", "frozen", "bandit", "linucb", "calibrated", "calibrated_ucb"] = "calibrated"
+    # "llm": a small local model reads the request, the eligible models and the reward equation
+    # and names one model (core/routing/llm_router.py); Router v2 is its fallback.
+    routing_policy: Literal["rules", "frozen", "bandit", "linucb", "calibrated", "calibrated_ucb", "llm"] = "calibrated"
     reward_mode: Literal["split", "full"] = Field(
         "split",
         description="split = learn quality, calculate cost and latency (research guide). "

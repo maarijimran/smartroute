@@ -189,6 +189,10 @@ export interface ScoreParts {
   pacer?: number;
   predicted_quality?: number;
   predicted_reward?: number;
+  /** LLM router: the router model's quality estimate, and Router v2's estimate it started from. */
+  router?: "llm";
+  router_quality?: number;
+  prior_quality?: number;
   quality_sd?: number;
   card?: string;
   below_floor?: boolean;
@@ -219,7 +223,7 @@ export interface Policy {
   audit_preview_chars: number;
   allow_self_registration: boolean;
   users_may_pin_model: boolean;
-  routing_policy: "rules" | "frozen" | "bandit" | "linucb" | "calibrated" | "calibrated_ucb";
+  routing_policy: "rules" | "frozen" | "bandit" | "linucb" | "calibrated" | "calibrated_ucb" | "llm";
   quality_floor: number;
   v2_ucb_alpha: number;
   reward_mode: "split" | "full";

@@ -507,7 +507,7 @@ def _eligibility(
 
 def _make_selector(
     db: Session, req: RouteRequest, cfg: PolicyConfig, x: np.ndarray, info: RequestInfo, notices: list[str],
-    xq: list[float] | None = None, router: RouterV2 | None = None,
+    xq: list[float] | None = None, router: RouterV2 | None = None, question: str = "",
 ) -> tuple[Callable[[list[Candidate]], Decision | None], str, int]:
     """Returns (selector, policy name, policy version). Any error inside a learned
     policy falls back to the fixed rules, so a broken learner never blocks answers."""
@@ -525,6 +525,9 @@ def _make_selector(
     if name == "rules":
         return (lambda cands: rules.select(info, cands)), "rules", 0
 
+    if name == "llm":
+        return _llm_selector(db, cfg, info, notices, xq, router, question, rules), "llm", 0
+
     if name in ("calibrated", "calibrated_ucb"):
         if router is None:
             notices.append("Router v2 has not been trained yet; fixed rules were used.")
@@ -534,10 +537,7 @@ def _make_selector(
             log.warning("Router v2 %s not used: %s", router.version, why)
             notices.append(f"Router v2 cannot be used: {why}. Fixed rules were used.")
             return (lambda cands: rules.select(info, cands)), "rules", 0
-        # Cards are read now, while the database session is open; retries reuse them.
-        cards = {}
-        for m in db.execute(select(ModelEntry).where(ModelEntry.enabled.is_(True))).scalars():
-            cards[m.name] = load_card(db, router, model_key(m.vendor, m.model_id))
+        cards = _v2_cards(db, router)
         calibrated = CalibratedPolicy(ucb=name == "calibrated_ucb")
         xq_arr = np.array(xq, dtype=float)
 
@@ -591,6 +591,59 @@ def _make_selector(
             return decision
 
     return safe, name, version
+
+
+def _v2_cards(db: Session, router: RouterV2) -> dict:
+    """Router v2 cards of every enabled model, read now while the database session is open;
+    retries reuse them."""
+    cards = {}
+    for m in db.execute(select(ModelEntry).where(ModelEntry.enabled.is_(True))).scalars():
+        cards[m.name] = load_card(db, router, model_key(m.vendor, m.model_id))
+    return cards
+
+
+def _llm_selector(
+    db: Session, cfg: PolicyConfig, info: RequestInfo, notices: list[str], xq: list[float] | None,
+    router: RouterV2 | None, question: str, rules: RulesPolicy,
+) -> Callable[[list[Candidate]], Decision | None]:
+    """LLM router: the router model names one model from a structured prompt. Router v2's
+    estimates go into the prompt and Router v2 (or the fixed rules) is the fallback. The
+    router model is asked once per request: a retry after a failed answer, or a single
+    eligible model, uses the fallback directly."""
+    from .routing.llm_router import LlmRoutingPolicy
+
+    v2 = CalibratedPolicy() if router is not None and xq is not None else None
+    cards = _v2_cards(db, router) if v2 is not None else {}
+    xq_arr = np.array(xq, dtype=float) if v2 is not None else None
+    llm = LlmRoutingPolicy()
+    asked = {"done": False}
+
+    def base(cands: list[Candidate]) -> tuple[Decision, str]:
+        if v2 is not None:
+            try:
+                return v2.select(xq_arr, cands, router.qm, cards, cfg), "Router v2"
+            except Exception:
+                log.exception("Router v2 failed inside the LLM router")
+        return rules.select(info, cands), "fixed rules"
+
+    def select_llm(cands: list[Candidate]) -> Decision | None:
+        if not cands:
+            return None
+        prior, label = base(cands)
+        if len(cands) == 1 or asked["done"]:
+            why = "one eligible model" if len(cands) == 1 else "retry"
+            prior.explanation = f"LLM router not asked ({why}); {label}: " + prior.explanation
+            return prior
+        asked["done"] = True
+        try:
+            return llm.select(question, info, cands, cfg, prior.breakdown if label == "Router v2" else {})
+        except Exception as exc:
+            log.warning("LLM router failed: %s", exc)
+            notices.append(f"The router model did not answer ({str(exc)[:120]}); {label} chose the model.")
+            prior.explanation = f"router model unavailable; {label}: " + prior.explanation
+            return prior
+
+    return select_llm
 
 
 # -------------------------------------------------------------------- prepare
@@ -702,7 +755,7 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
     )
     router = get_router_v2()
     xq = router.vector(qf, x) if router is not None and router.compatible(get_extractor()) else None
-    selector, policy_name, policy_version = _make_selector(db, req, cfg, x, info, notices, xq, router)
+    selector, policy_name, policy_version = _make_selector(db, req, cfg, x, info, notices, xq, router, question)
 
     plan = Plan(
         event_id=new_id(),

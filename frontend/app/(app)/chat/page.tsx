@@ -822,6 +822,7 @@ function ScoreTable({ scored, chosen }: { scored: [string, ScoreParts][]; chosen
   const full = scored.some(([, p]) => p.predicted_reward !== undefined);
   const linucb = scored.some(([, p]) => p.bonus !== undefined);
   const floor = scored.some(([, p]) => p.below_floor);
+  const llm = scored.some(([, p]) => p.router === "llm");
   const head = full ? ["Model", "Score"] : ["Model", "Score", "Quality", "Cost", "Speed", ...(linucb ? ["Bonus", "Pacer"] : [])];
   return (
     <div className="overflow-x-auto">
@@ -850,7 +851,11 @@ function ScoreTable({ scored, chosen }: { scored: [string, ScoreParts][]; chosen
                   <>
                     <td
                       className={`py-0.5 pr-3 ${p.below_floor ? "text-amber-700" : ""}`}
-                      title={`predicted quality ${f3(p.predicted_quality)}${p.quality_sd !== undefined ? ` ± ${f3(p.quality_sd)}` : ""}${p.card ? ` · ${p.card}` : ""}${p.below_floor ? " · below quality floor" : ""}`}
+                      title={
+                        p.router === "llm"
+                          ? `router model's estimate ${f3(p.router_quality)} · Router v2 ${f3(p.prior_quality)}${p.card ? ` · ${p.card}` : ""}${p.below_floor ? " · below quality floor" : ""}`
+                          : `predicted quality ${f3(p.predicted_quality)}${p.quality_sd !== undefined ? ` ± ${f3(p.quality_sd)}` : ""}${p.card ? ` · ${p.card}` : ""}${p.below_floor ? " · below quality floor" : ""}`
+                      }
                     >
                       {f3(p.quality)}
                     </td>
@@ -870,8 +875,13 @@ function ScoreTable({ scored, chosen }: { scored: [string, ScoreParts][]; chosen
         </tbody>
       </table>
       <p className="mt-1 text-slate-500">
-        {full ? "Learned reward per model." : `Score = quality + cost + speed${linucb ? " + bonus + pacer" : ""}. Higher wins`}
-        {!full && (floor ? ", among models that clear the quality floor; amber quality = predicted below the floor." : ".")}
+        {full
+          ? "Learned reward per model."
+          : llm
+            ? "Quality here is the router model's estimate; Score = quality + cost + speed. ✓ = the model it named"
+            : `Score = quality + cost + speed${linucb ? " + bonus + pacer" : ""}. Higher wins`}
+        {!full && !llm && (floor ? ", among models that clear the quality floor; amber quality = predicted below the floor." : ".")}
+        {llm && "."}
       </p>
     </div>
   );

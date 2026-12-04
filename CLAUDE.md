@@ -32,6 +32,11 @@ Read this first. It summarises the work on the development laptop (9–17 Novemb
   - **Headline:** v2.1 has the highest quality of any router and beats Router v1's server weights (reward +0.041, CI excludes 0); after a model swap, 60 calibration questions recover most of a full retrain.
 - **Ran for real so far:** Ollama, Presidio, GLiNER, the embedding features, QASPER and ten more datasets, two judges, the code sandbox, Router v1 and v2 training and evaluation, and the full stack on Kaggle with the laptop frontend.
 - **Not run yet:** any cloud API, Docker, PostgreSQL, the OCR model and the human ratings. vLLM needs Linux, so OCR is `off` on the Windows server.
+- **Added 5 December for the demo (written and unit-tested; first real run on Kaggle pending):**
+  - Gemini free-tier cheap/strong tiers;
+  - the **LLM router** (`routing_policy="llm"`);
+  - OCR on Kaggle (vLLM, GPU 1, FP16, with a self-test).
+  - Run-sheet: [docs/demo_runbook.md](docs/demo_runbook.md).
 - **Next:** see "Remaining work" in PROGRESS.md and [docs/next_steps.md](docs/next_steps.md). Open items:
   - the detector over-blocking decision;
   - cloud keys, then recollecting outcomes and recalibrating;
@@ -83,6 +88,7 @@ backend/app/
   core/routing/             Router v1: rules, frozen ridge, epsilon-greedy, LinUCB + budget pacer (policies.py, arms.py, state.py)
                             Router v2: qfeatures.py (19 request features), irt.py (query model, model cards,
                             D-optimal calibration), router_v2.py (artifact, cards by model identity), calibration.py
+                            LLM router: llm_router.py (structured prompt, JSON-schema answer, Router v2 fallback)
   core/tiers.py             the three tier slots, set_tier(), tier keys, weight remapping on import
   core/providers/           ollama, openai-compatible, azure, anthropic, mock
   core/context.py           follow-up detection, history window, rolling local summary
@@ -94,7 +100,7 @@ backend/scripts/            build_workload / build_general_set / build_hard_set,
                             evaluate_router_v2, activate_router_v2, run_privacy_suite, snapshot_results, ...
 backend/artifacts/          in git: features.json, frozen_router_v1-3.json (Router v1),
                             router_v2.json (Router v2.1, active), calibration_bank.json (165 questions)
-backend/tests/              236 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
+backend/tests/              246 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
 results/                    one folder per run: 2026-11-26 baseline, 2026-11-29 Router v2.0, 2026-11-30 Router v2.1
                             (README, reports, gzipped raw answers); scripts/snapshot_results.py; never edit a committed run
 kaggle/                     router_v2_training.ipynb (generator make_training_notebook.py): resumable training stages
@@ -111,7 +117,7 @@ FYP Prototypes/             offline jury prototype (HTML), deck (pptx), screensh
 # backend
 cd backend && python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt     # + requirements-ml.txt on the server
-python -m pytest -q                                          # expect 236 passed
+python -m pytest -q                                          # expect 246 passed
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 python scripts/activate_router_v2.py --check                 # an existing database: is Router v2 usable? then without --check to switch
 
@@ -129,7 +135,7 @@ docker compose up -d --build
 
 **Kaggle backend demo** (`kaggle/smartroute_backend.ipynb`):
 - **Secrets:** `GITHUB_TOKEN`, `SMARTROUTE_SECRET_KEY`, `SMARTROUTE_ENCRYPTION_KEY`, `SMARTROUTE_ADMIN_PASSWORD`; optional `GEMINI_API_KEY`.
-- **Tiers (changed 5 December):** only the local model (gpt-oss:20b) runs on the GPUs.
+- **Tiers (changed 5 December):** only the local model (gpt-oss:20b) and the router model (qwen3:1.7b) run in Ollama; OCR runs on vLLM on GPU 1 (cell 3 installs it in `/tmp/ocr-venv`, cell 5 waits for it before Ollama loads, then reads a test image; on failure OCR stays off). Cell 1: `ROUTING`, `ROUTER_LLM`, `OCR_ON`.
   - **With `GEMINI_API_KEY`** (a free key from aistudio.google.com/apikey): cell 6 sets cheap = Gemini Flash-Lite and strong = Gemini Flash (`GEMINI_TIERS`, first model ID that answers), stores the key encrypted, and sets C_ref from the strong model's price ($0.0075 × blended price / $24, about $0.0014). Cell 7 starts Calibrate on both tiers, paced to `GEMINI_RPM` (params `requests_per_minute`).
   - **Prices:** Gemini's paid list prices, used for routing and cost figures; the free tier bills nothing. Free-tier prompts may be used by Google, so use demo data only.
   - **Without the key:** set cloud tiers in Settings → Models, then Calibrate. `STAND_IN_TIERS = True` brings back the qwen3.5:9b / phi4:14b stand-ins.
@@ -166,6 +172,12 @@ docker compose up -d --build
   - **Fallback:** if the artefact is missing or the features don't match (e.g. embeddings off), the gateway uses the fixed rules and says why in the route details.
   - **Existing databases** keep their saved policy; switch them with `scripts/activate_router_v2.py`.
   - The policies rules, frozen, bandit, linucb and calibrated_ucb stay selectable.
+- **LLM router (`llm`, added 5 December; active in the Kaggle demo):**
+  - **Prompt:** a small Ollama model (`SMARTROUTE_ROUTER_LLM_MODEL`, default `qwen3:1.7b`) gets a structured prompt: the request, the eligible models with Router v2's estimates, the cost and latency terms, the reward equation and the floor.
+  - **Answer:** JSON constrained by a schema: Q per model, one model from an enum of the eligible names, and a reason.
+  - **Calls:** asked once per request. Not asked for a single eligible model or a retry. Any failure falls back to Router v2, then rules.
+  - **Privacy:** the router model reads the request, so its endpoint must be local; production refuses otherwise.
+  - **Evaluation:** not in the offline evaluation.
 - **Reward:** R = 0.5·Q + 0.3·cost term + 0.2·latency term. In "split" mode the router learns quality and calculates cost and latency. This differs from the proposal, so declare it in the protocol.
 - **Calibration of the reward:** `C_ref` = $0.0075 (the strong tier's median request cost in the pilot) and `L_ref` = 10 s. Set them with `scripts/set_reward_calibration.py`. The code default of 0.002 makes the strong model unpickable. Recalibrate when real cloud tiers replace the stand-ins.
 - **Router v1 weights** (`backend/artifacts/`):

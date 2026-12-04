@@ -23,6 +23,7 @@ const ROUTERS: { value: Policy["routing_policy"]; label: string }[] = [
   { value: "linucb", label: "LinUCB" },
   { value: "calibrated", label: "Calibrated" },
   { value: "calibrated_ucb", label: "Calibrated UCB" },
+  { value: "llm", label: "LLM router" },
 ];
 
 function Num({ label, value, onChange, step = "any", disabled }: { label: string; value: number | null; onChange: (v: number) => void; step?: string; disabled: boolean }) {

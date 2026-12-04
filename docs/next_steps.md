@@ -24,7 +24,8 @@ Last updated: 30 November 2026. Tick items off as they are done. Background: [pr
 ## Before 7 December
 
 **Team:**
-- [ ] Decide how the demo runs: the Kaggle backend with the laptop frontend (tested, `kaggle/smartroute_backend.ipynb`), or the GPU server with `scripts/activate_router_v2.py` and Calibrate on the server's strong model (qwen3.6:27b).
+- [ ] **Demo:** Kaggle backend (Gemini tiers, LLM router, OCR) with the laptop frontend. Follow [demo_runbook.md](demo_runbook.md): one rehearsal run on Sunday, save the calibrated database as a dataset.
+- [ ] (superseded by the line above) Decide how the demo runs: the Kaggle backend with the laptop frontend (tested, `kaggle/smartroute_backend.ipynb`), or the GPU server with `scripts/activate_router_v2.py` and Calibrate on the server's strong model (qwen3.6:27b).
 - [ ] Supervisor approval of the OCR scope change (excluded in the proposal, now built).
 - [ ] Optional: two raters fill `backend/data/ratings_sheet.csv` (108 blinded answers, on the server) to check the judge against people.
 - [ ] Build the slides and, if required, the Word reports from the two `docs/` files.

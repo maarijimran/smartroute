@@ -52,6 +52,13 @@ class Settings(BaseSettings):
     ocr_timeout_s: float = 300.0
     ocr_max_pages: int = 20  # scanned pages OCR'd per upload
 
+    # LLM router (routing policy "llm"): a small model on the local Ollama server reads a
+    # structured prompt (request, available models, reward equation) and names one model.
+    # It reads the request, so it must run inside the trusted boundary like OCR.
+    router_llm_model: str = "qwen3:1.7b"
+    router_llm_base_url: str | None = None  # None = ollama_base_url
+    router_llm_timeout_s: float = 20.0
+
     # Router features
     embeddings_enabled: bool = False
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
@@ -102,6 +109,11 @@ class Settings(BaseSettings):
                     "SMARTROUTE_OCR_BASE_URL must be on this host or the private network: "
                     "document images may not leave the trusted boundary"
                 )
+        from .core.ocr import is_local_endpoint as _local
+
+        if not _local(self.router_llm_base_url or self.ollama_base_url):
+            problems.append("SMARTROUTE_ROUTER_LLM_BASE_URL must be on this host or the private network: "
+                            "the router model reads every request")
         if problems:
             raise RuntimeError("Refusing to start in production:\n- " + "\n- ".join(problems))
 
