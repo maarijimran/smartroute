@@ -3,7 +3,7 @@
 The live demo runs the backend on Kaggle and the web interface on the laptop.
 
 **What runs where:**
-- **Kaggle:** gpt-oss:20b is the local tier, qwen3:1.7b is the router model, and Unlimited-OCR reads images. The privacy detectors also run here.
+- **Kaggle:** gpt-oss:20b is the local tier, qwen3:1.7b is the router model, and Tesseract (a small OCR program on the CPU) reads images. The privacy detectors also run here.
 - **Gemini free tier:** the cheap tier (Flash-Lite) and the strong tier (Flash).
 - **Laptop:** the web interface only.
 
@@ -16,7 +16,8 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
    - `SMARTROUTE_ADMIN_PASSWORD`
    - `GEMINI_API_KEY` (free key from https://aistudio.google.com/apikey)
 2. **Start it:** Settings → Accelerator **GPU T4 ×2**, Internet **On**, then **Run All**. It takes about 25 minutes. Check:
-   - **Cell 5** prints `OCR self-test ... passed` and `OCR on`. If it prints `OCR stays OFF`, the rest still works; send the printed log lines to Claude.
+   - **Cell 3** prints a `tesseract 5.x` version line.
+   - **Cell 5** prints `OCR self-test ... passed` and `OCR on (Tesseract)`. If it prints `OCR stays OFF`, the rest still works; send the cell's output to Claude.
    - **Cell 7** prints a `cheap tier:` and a `strong tier:` line with a Gemini model, `C_REF=0.00141`, and `Active router: calibrated -> llm`.
    - **Cell 8** prints `calibrating ...` for cheap and strong.
 3. **Connect the laptop:** cell 9 prints the tunnel URL. Give it to Claude, or put it in `frontend/.env.local` as `NEXT_PUBLIC_API_URL=<url>` and run `npm run dev` in `frontend/`.
@@ -46,7 +47,7 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
 | 3 | **Hard request** | `Find all positive integers n such that n^2 + 12n - 2007 is a perfect square. Show every step.` | The router model raises Q for the stronger models. The status line reads Routing → Thinking → Writing. |
 | 4 | **Router v2.1 vs LLM router** | Settings → Policy → Router: **Calibrated**, then send the hard request again | The same score table, now from Router v2.1's learned difficulty × ability model (the evaluated router). Switch back to **LLM router** afterwards. |
 | 5 | **Privacy** | `My CNIC is 42101-1234567-1, draft a cover letter for a bank job.` | Only the local model was eligible, so the router model was not even asked ("one eligible model"). Settings → Audit: entity types, SHA-256 hash and masked preview; the raw text is never stored. |
-| 6 | **OCR** | "+" → upload a photo of a printed page (or the SPECIMEN card from the prototype), then ask `What does this document say?` | The text was read on Kaggle by Unlimited-OCR (a local model) and EXIF/GPS was stripped. Detected personal data keeps it local. |
+| 6 | **OCR** | "+" → upload a photo of a printed page (or the SPECIMEN card from the prototype), then ask `What does this document say?` | The text was read on Kaggle by Tesseract (local, on the CPU) and EXIF/GPS was stripped. Detected personal data keeps it local. Use a clear, flat, well-lit photo: Tesseract is weaker on angled or handwritten text. |
 | 7 | **Router API** | Settings → API → create an `sr-` key, then show the quick-start `curl` | The OpenAI-compatible `/v1/chat/completions` uses the same routing and privacy gate. |
 | 8 | **Results** | Slides | Router v2.1: highest quality of any router (0.706), +0.041 reward over Router v1 (CI excludes 0). With a swapped-in model, 60 calibration questions recover most of a full retrain. |
 
@@ -64,7 +65,9 @@ The answer is constrained by a JSON schema whose `model` field can only be one o
 
 - **The LLM router is new (5 December):** it is not part of the offline evaluation. The reported results are Router v1 vs Router v2.1. The LLM router can be evaluated the same way on Kaggle in FYP-II.
 - **The evaluation used local stand-ins:** the cheap and strong tiers were local models with simulated cloud prices and latency. Gemini in the demo has real latency; its costs are shown at Gemini's paid list price, although the free tier bills nothing.
-- **OCR is a scope change:** the proposal excluded OCR. On Kaggle it runs in FP16 because the T4 has no BF16.
+- **OCR is a scope change:** the proposal excluded OCR.
+  - **Demo:** uses Tesseract, a light CPU engine.
+  - **GPU server:** the design targets `baidu/Unlimited-OCR` on vLLM, which handles complex layouts and tables better; the backend supports both (`SMARTROUTE_OCR_BACKEND=tesseract|vllm`).
 - **The quality labels came from judges:** two judges graded the free-form answers; human ratings are prepared (108 blinded answers) but not yet collected.
 
 ## If something goes wrong

@@ -41,7 +41,8 @@ class Settings(BaseSettings):
     pii_gliner_device: str = "auto"  # "auto" (GPU when available) | "cuda" | "cpu"
     pii_spacy_model: str = "en_core_web_lg"
 
-    # OCR for photos and scanned PDFs: "off" | "vllm" | "mock" (development only).
+    # OCR for photos and scanned PDFs: "off" | "tesseract" (local program, CPU) |
+    # "vllm" (Unlimited-OCR on the GPU server) | "mock" (development only).
     # The vLLM server must run inside the trusted boundary (localhost, private
     # network or a Docker service name); production refuses anything else.
     ocr_backend: str = "off"
@@ -51,6 +52,8 @@ class Settings(BaseSettings):
     ocr_max_tokens: int = 8192
     ocr_timeout_s: float = 300.0
     ocr_max_pages: int = 20  # scanned pages OCR'd per upload
+    ocr_tesseract_cmd: str = "tesseract"
+    ocr_tesseract_lang: str = "eng"
 
     # LLM router (routing policy "llm"): a small model on the local Ollama server reads a
     # structured prompt (request, available models, reward equation) and names one model.
@@ -97,8 +100,8 @@ class Settings(BaseSettings):
         if self.database_url.startswith("sqlite"):
             problems.append("SMARTROUTE_DATABASE_URL must point to PostgreSQL in production")
         backend = self.ocr_backend.lower()
-        if backend not in ("off", "vllm", "mock"):
-            problems.append("SMARTROUTE_OCR_BACKEND must be off, vllm or mock")
+        if backend not in ("off", "tesseract", "vllm", "mock"):
+            problems.append("SMARTROUTE_OCR_BACKEND must be off, tesseract, vllm or mock")
         if backend == "mock":
             problems.append("SMARTROUTE_OCR_BACKEND=mock is for development only")
         if backend == "vllm":

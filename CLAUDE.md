@@ -35,7 +35,7 @@ Read this first. It summarises the work on the development laptop (9–17 Novemb
 - **Added 5 December for the demo (written and unit-tested; first real run on Kaggle pending):**
   - Gemini free-tier cheap/strong tiers;
   - the **LLM router** (`routing_policy="llm"`);
-  - OCR on Kaggle (vLLM, GPU 1, FP16, with a self-test).
+  - OCR on Kaggle with Tesseract (CPU, `SMARTROUTE_OCR_BACKEND=tesseract`, with a self-test).
   - Run-sheet: [docs/demo_runbook.md](docs/demo_runbook.md).
 - **Next:** see "Remaining work" in PROGRESS.md and [docs/next_steps.md](docs/next_steps.md). Open items:
   - the detector over-blocking decision;
@@ -92,7 +92,7 @@ backend/app/
   core/tiers.py             the three tier slots, set_tier(), tier keys, weight remapping on import
   core/providers/           ollama, openai-compatible, azure, anthropic, mock
   core/context.py           follow-up detection, history window, rolling local summary
-  core/ocr.py, documents.py OCR client (vLLM), PDF/TXT/image extraction, BM25
+  core/ocr.py, documents.py OCR backends (Tesseract program; Unlimited-OCR via vLLM), PDF/TXT/image extraction, BM25
   api/                      auth, chat, documents, registry (tiers, calibrate, keys), policy, analytics, openai_compat
   evaluation/               workload, scoring, judge, code_grading (sandbox), analysis, router_v2_training, router_v2_eval
 backend/scripts/            build_workload / build_general_set / build_hard_set, set_tiers, collect_outcomes,
@@ -100,7 +100,7 @@ backend/scripts/            build_workload / build_general_set / build_hard_set,
                             evaluate_router_v2, activate_router_v2, run_privacy_suite, snapshot_results, ...
 backend/artifacts/          in git: features.json, frozen_router_v1-3.json (Router v1),
                             router_v2.json (Router v2.1, active), calibration_bank.json (165 questions)
-backend/tests/              246 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
+backend/tests/              249 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
 results/                    one folder per run: 2026-11-26 baseline, 2026-11-29 Router v2.0, 2026-11-30 Router v2.1
                             (README, reports, gzipped raw answers); scripts/snapshot_results.py; never edit a committed run
 kaggle/                     router_v2_training.ipynb (generator make_training_notebook.py): resumable training stages
@@ -117,7 +117,7 @@ FYP Prototypes/             offline jury prototype (HTML), deck (pptx), screensh
 # backend
 cd backend && python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt     # + requirements-ml.txt on the server
-python -m pytest -q                                          # expect 246 passed
+python -m pytest -q                                          # expect 249 passed
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 python scripts/activate_router_v2.py --check                 # an existing database: is Router v2 usable? then without --check to switch
 
@@ -135,7 +135,7 @@ docker compose up -d --build
 
 **Kaggle backend demo** (`kaggle/smartroute_backend.ipynb`):
 - **Secrets:** `GITHUB_TOKEN`, `SMARTROUTE_SECRET_KEY`, `SMARTROUTE_ENCRYPTION_KEY`, `SMARTROUTE_ADMIN_PASSWORD`; optional `GEMINI_API_KEY`.
-- **Tiers (changed 5 December):** only the local model (gpt-oss:20b) and the router model (qwen3:1.7b) run in Ollama; OCR runs on vLLM on GPU 1 (cell 3 installs it in `/tmp/ocr-venv`, cell 5 waits for it before Ollama loads, then reads a test image; on failure OCR stays off). Cell 1: `ROUTING`, `ROUTER_LLM`, `OCR_ON`.
+- **Tiers (changed 5 December):** only the local model (gpt-oss:20b) and the router model (qwen3:1.7b) run in Ollama; OCR is Tesseract on the CPU (cell 3 installs it with apt; cell 5 reads a test image through `TesseractOcr` and switches OCR on only if it passes). Cell 1: `ROUTING`, `ROUTER_LLM`, `OCR_ON`.
   - **With `GEMINI_API_KEY`** (a free key from aistudio.google.com/apikey): cell 6 sets cheap = Gemini Flash-Lite and strong = Gemini Flash (`GEMINI_TIERS`, first model ID that answers), stores the key encrypted, and sets C_ref from the strong model's price ($0.0075 × blended price / $24, about $0.0014). Cell 7 starts Calibrate on both tiers, paced to `GEMINI_RPM` (params `requests_per_minute`).
   - **Prices:** Gemini's paid list prices, used for routing and cost figures; the free tier bills nothing. Free-tier prompts may be used by Google, so use demo data only.
   - **Without the key:** set cloud tiers in Settings → Models, then Calibrate. `STAND_IN_TIERS = True` brings back the qwen3.5:9b / phi4:14b stand-ins.

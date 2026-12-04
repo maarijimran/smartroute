@@ -1,5 +1,11 @@
 """Local OCR for photos and scanned PDF pages.
 
+Two real backends (SMARTROUTE_OCR_BACKEND):
+- "tesseract": the Tesseract engine (Apache 2.0), run as a local program on the CPU. No GPU and
+  no model server; used on Kaggle and on machines without a spare GPU. Good on printed text,
+  weaker on complex layouts and handwriting.
+- "vllm": the model below, for the GPU server.
+
 Model: baidu/Unlimited-OCR (3B, MIT licence), served by vLLM as an
 OpenAI-compatible endpoint on our own GPU server. Request format follows the
 model card and the vLLM recipe:
@@ -23,6 +29,8 @@ import io
 import ipaddress
 import logging
 import re
+import shutil
+import subprocess
 from urllib.parse import urlparse
 
 import httpx
@@ -165,6 +173,35 @@ class OcrClient:
         return clean_output(raw)
 
 
+class TesseractOcr:
+    """Runs the local `tesseract` program on one image (PNG on stdin, text on stdout).
+    Nothing leaves the machine. Page segmentation mode 3 (automatic layout)."""
+
+    name = "tesseract"
+
+    def __init__(self, settings: Settings):
+        self.cmd = settings.ocr_tesseract_cmd
+        self.lang = settings.ocr_tesseract_lang
+        self.timeout = settings.ocr_timeout_s
+
+    def available(self) -> bool:
+        return shutil.which(self.cmd) is not None
+
+    def recognise(self, png: bytes) -> str:
+        if not self.available():
+            raise OcrUnavailable(f"the OCR program '{self.cmd}' is not installed")
+        try:
+            r = subprocess.run([self.cmd, "stdin", "stdout", "-l", self.lang, "--psm", "3"], input=png,
+                               capture_output=True, timeout=self.timeout, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise OcrUnavailable(f"OCR failed ({type(exc).__name__})") from exc
+        if r.returncode != 0:
+            raise OcrUnavailable("OCR failed: " + r.stderr.decode("utf-8", "replace")[:200])
+        text = r.stdout.decode("utf-8", "replace").replace("\f", "\n")  # form feed between pages
+        text = re.sub(r"[ \t]+\n", "\n", text)
+        return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 class MockOcr:
     """Development stand-in: returns fixed text for every image, clearly marked.
     Disabled in production."""
@@ -185,11 +222,11 @@ class MockOcr:
         return self.TEXT
 
 
-_ocr: OcrClient | MockOcr | None = None
+_ocr: OcrClient | TesseractOcr | MockOcr | None = None
 _ocr_set = False
 
 
-def get_ocr() -> OcrClient | MockOcr | None:
+def get_ocr() -> OcrClient | TesseractOcr | MockOcr | None:
     """The configured OCR backend, or None when OCR is switched off."""
     global _ocr, _ocr_set
     if not _ocr_set:
@@ -197,6 +234,8 @@ def get_ocr() -> OcrClient | MockOcr | None:
         backend = settings.ocr_backend.lower()
         if backend == "vllm":
             _ocr = OcrClient(settings)
+        elif backend == "tesseract":
+            _ocr = TesseractOcr(settings)
         elif backend == "mock" and not settings.is_production:
             _ocr = MockOcr()
         else:

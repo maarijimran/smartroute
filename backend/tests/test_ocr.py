@@ -168,3 +168,50 @@ def test_ocr_unavailable_returns_503(client, root):
     user = make_user(client, root)
     r = client.post("/api/documents", files={"file": ("a.png", png_bytes(), "image/png")}, headers=user)
     assert r.status_code == 503
+
+
+# ------------------------------------------------------------------ Tesseract (local program)
+
+
+class FakeRun:
+    """Stands in for subprocess.run of the tesseract program."""
+
+    def __init__(self, stdout=b"IDENTITY CARD   \nIdentity Number: 42101-1234567-1\n\n\n\n\x0c", returncode=0):
+        self.stdout, self.returncode, self.calls = stdout, returncode, []
+
+    def __call__(self, cmd, input, capture_output, timeout, check):
+        self.calls.append((cmd, input, timeout))
+        return type("R", (), {"returncode": self.returncode, "stdout": self.stdout, "stderr": b"bad image"})()
+
+
+def test_tesseract_reads_the_image_locally(monkeypatch):
+    run = FakeRun()
+    monkeypatch.setattr(ocr.shutil, "which", lambda cmd: "/usr/bin/" + cmd)
+    monkeypatch.setattr(ocr.subprocess, "run", run)
+    engine = ocr.TesseractOcr(Settings(ocr_tesseract_lang="eng"))
+    png = png_bytes()
+    text = engine.recognise(png)
+    assert text == "IDENTITY CARD\nIdentity Number: 42101-1234567-1"
+    cmd, sent, _ = run.calls[0]
+    assert cmd == ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "3"] and sent == png
+
+
+def test_tesseract_missing_or_failing_is_reported_as_unavailable(monkeypatch):
+    engine = ocr.TesseractOcr(Settings(ocr_tesseract_cmd="no-such-ocr-program"))
+    with pytest.raises(ocr.OcrUnavailable, match="not installed"):
+        engine.recognise(png_bytes())
+    monkeypatch.setattr(ocr.shutil, "which", lambda cmd: "/usr/bin/" + cmd)
+    monkeypatch.setattr(ocr.subprocess, "run", FakeRun(returncode=1))
+    with pytest.raises(ocr.OcrUnavailable, match="bad image"):
+        engine.recognise(png_bytes())
+
+
+def test_tesseract_backend_is_selected_by_setting(monkeypatch):
+    monkeypatch.setattr(ocr, "get_settings", lambda: Settings(ocr_backend="tesseract"))
+    ocr.reset_ocr()
+    try:
+        assert isinstance(ocr.get_ocr(), ocr.TesseractOcr)
+    finally:
+        ocr.reset_ocr()
+    Settings(env="production", secret_key="s" * 40, encryption_key="k", bootstrap_admin_password="p",
+             database_url="postgresql://x/y", ocr_backend="tesseract").validate_for_startup()  # allowed
