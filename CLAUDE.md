@@ -100,7 +100,7 @@ backend/scripts/            build_workload / build_general_set / build_hard_set,
                             evaluate_router_v2, activate_router_v2, run_privacy_suite, snapshot_results, ...
 backend/artifacts/          in git: features.json, frozen_router_v1-3.json (Router v1),
                             router_v2.json (Router v2.1, active), calibration_bank.json (165 questions)
-backend/tests/              249 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
+backend/tests/              252 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
 results/                    one folder per run: 2026-11-26 baseline, 2026-11-29 Router v2.0, 2026-11-30 Router v2.1
                             (README, reports, gzipped raw answers); scripts/snapshot_results.py; never edit a committed run
 kaggle/                     router_v2_training.ipynb (generator make_training_notebook.py): resumable training stages
@@ -117,7 +117,7 @@ FYP Prototypes/             offline jury prototype (HTML), deck (pptx), screensh
 # backend
 cd backend && python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt     # + requirements-ml.txt on the server
-python -m pytest -q                                          # expect 249 passed
+python -m pytest -q                                          # expect 252 passed
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 python scripts/activate_router_v2.py --check                 # an existing database: is Router v2 usable? then without --check to switch
 
@@ -178,6 +178,7 @@ docker compose up -d --build
   - **Calls:** asked once per request. Not asked for a single eligible model or a retry. Any failure falls back to Router v2, then rules.
   - **Privacy:** the router model reads the request, so its endpoint must be local; production refuses otherwise.
   - **Evaluation:** not in the offline evaluation.
+- **Answer length (5 December):** `output_caps` (chat 1,024) stay the typical length used for the cost estimate and Router v2's features. Answers may run to `answer_token_limit` (4,096, Settings → Policy), within the model's own limit and the context window (`pipeline.answer_tokens`). API callers' `max_tokens` and benchmark runs keep exact caps.
 - **Reward:** R = 0.5·Q + 0.3·cost term + 0.2·latency term. In "split" mode the router learns quality and calculates cost and latency. This differs from the proposal, so declare it in the protocol.
 - **Calibration of the reward:** `C_ref` = $0.0075 (the strong tier's median request cost in the pilot) and `L_ref` = 10 s. Set them with `scripts/set_reward_calibration.py`. The code default of 0.002 makes the strong model unpickable. Recalibrate when real cloud tiers replace the stand-ins.
 - **Router v1 weights** (`backend/artifacts/`):

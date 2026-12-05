@@ -239,6 +239,7 @@ export interface Policy {
   linucb_gamma: number;
   max_retries: number;
   output_caps: Record<string, number>;
+  answer_token_limit: number;
   context_safety_margin: number;
   retrieval_top_k: number;
   history_budget_tokens: number;

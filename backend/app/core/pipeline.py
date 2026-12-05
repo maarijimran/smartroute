@@ -259,6 +259,8 @@ class Plan:
     xq: list[float] | None = None  # Router v2 features (None when Router v2 is not trained)
     router_version: str | None = None
     qf: list[float] | None = None  # Router v2 base features (qfeatures.NAMES), always computed
+    # Most tokens the answer may use; out_cap is the typical length used for estimates.
+    answer_cap: int = 0
 
 
 @dataclass
@@ -685,6 +687,8 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
     )
     out_cap = req.max_tokens or cfg.output_caps.get(task, cfg.output_caps.get("chat", 1024))
     est_out = max(out_cap // 2, 1)
+    # A caller's max_tokens is exact, and benchmark runs keep the caps they were collected with.
+    answer_cap = req.max_tokens or (out_cap if req.source == "eval" else max(out_cap, cfg.answer_token_limit))
 
     # 1. Detection: is the payload confidential?
     gate = PayloadGate(get_scanner(), cfg)
@@ -785,6 +789,7 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
         xq=xq,
         router_version=router.version if xq is not None else None,
         qf=qf,
+        answer_cap=answer_cap,
     )
 
     # 5. Audit trail for confidential content, written before anything is dispatched.
@@ -838,6 +843,14 @@ _PRIVACY_TEXT = {
     "permitted to send confidential content to cloud models.",
     "consent_required": "The request contains confidential content. Confirm consent to send it to a cloud model.",
 }
+
+
+def answer_tokens(plan: Plan, spec: ModelSpec) -> int:
+    """Tokens the model may write: the answer limit, within the model's own output limit and the
+    room the prompt leaves in its context window (eligibility already guaranteed room for out_cap)."""
+    cap = min(plan.answer_cap or plan.out_cap, spec.max_output_tokens)
+    room = spec.context_window - plan.est_in_tokens - spec.reasoning_overhead
+    return max(min(cap, room), min(plan.out_cap, spec.max_output_tokens))
 
 
 def _set_abstain(plan: Plan, pinned: bool = False) -> None:
@@ -1031,7 +1044,7 @@ class _RunState:
             request = ChatRequest(
                 model_id=spec.model_id,
                 messages=messages,
-                max_tokens=min(plan.out_cap, spec.max_output_tokens) + spec.reasoning_overhead,
+                max_tokens=answer_tokens(plan, spec) + spec.reasoning_overhead,
                 temperature=plan.req.temperature,
                 params=spec.params,
             )

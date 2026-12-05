@@ -184,6 +184,7 @@ export default function PolicyPage() {
         <Card title="Context">
           <div className="grid gap-4">
             <Num label="History (tokens)" step="1" disabled={readOnly} value={policy.history_budget_tokens} onChange={(v) => set("history_budget_tokens", v)} />
+            <Num label="Answer limit (tokens)" step="1" disabled={readOnly} value={policy.answer_token_limit} onChange={(v) => set("answer_token_limit", v)} />
             <Toggle checked={policy.history_summary_enabled} disabled={readOnly} onChange={(v) => set("history_summary_enabled", v)} label="Summaries" />
             <Toggle checked={policy.cache_enabled} disabled={readOnly} onChange={(v) => set("cache_enabled", v)} label="Cache" />
           </div>

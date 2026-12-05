@@ -4,7 +4,7 @@ Last updated: 30 November 2026 (Router v2.1 trained with the hard set and active
 
 ## Where things stand
 
-The gateway, both phases of the product (chat interface and router API), role-based access control, the confidential audit log, the web interface and the evaluation scripts are written and covered by 249 tests.
+The gateway, both phases of the product (chat interface and router API), role-based access control, the confidential audit log, the web interface and the evaluation scripts are written and covered by 252 tests.
 
 - **26 November, GPU server:** the first real run, with real local models, the QASPER workload, 1,764 collected outcomes, a local correctness judge, Router v1 (frozen ridge) and a first evaluation. See "Server session, 26 November" below.
 - **28–30 November, Kaggle:** Router v2 was trained twice, v2.0 and then v2.1 with a hard set. **Router v2.1 is the default router.** See "Router v2" below and [docs/SmartRoute_Project_Record.md](docs/SmartRoute_Project_Record.md) for every result.
@@ -163,6 +163,9 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
     - **Notebook:** switched on only if a test image reads back correctly.
     - **Why not Unlimited-OCR:** it was tried first on vLLM, but it needs BF16 (T4 is FP16 only), a separate vLLM install and GPU memory next to gpt-oss, which was too risky for the demo. It remains the target on the GPU server.
   - **Demo run-sheet:** [docs/demo_runbook.md](docs/demo_runbook.md).
+  - **5 December, answer limit:** a long program came back Truncated at the 1,024-token chat cap.
+    - **Fix:** answers may now use up to `answer_token_limit` (4,096) while the caps used for routing estimates stay unchanged; the Kaggle local tier now allows 4,096 output tokens.
+    - **Verified:** 3 tests.
   - **5 December:** cheap and strong moved to Gemini's free tier (Flash-Lite and Flash) when the `GEMINI_API_KEY` secret is attached; only gpt-oss:20b runs on the GPUs. The notebook checks each model answers, sets C_ref from the price and calibrates both tiers. Calibration now paces calls for free plans (`requests_per_minute` in tier params) and waits out HTTP 429. Not yet run against the real Gemini API.
   - The full stack ran on Kaggle with the laptop frontend through a Cloudflare tunnel.
 - **Interface colours:** Buttercream with Deep teal (light), Ink with Signal yellow (dark), all text pairs checked against WCAG AA; the layout is unchanged.
@@ -287,7 +290,7 @@ The jury prototype (`FYP Prototypes/SmartRoute_Prototype.html`), its screenshots
 
 ## What was verified on the laptop (before the server run)
 
-- 108 automated tests passed at the time (249 now).
+- 108 automated tests passed at the time (252 now).
 - The server was started for real and called over HTTP: login, model list, router API with and without a CNIC, streaming, audit log.
 - Privacy suite with regex detectors only: 0 enforcement failures in 150 cases that must be blocked; all 80 structured identifiers detected; 3 of 50 harmless lookalikes wrongly blocked.
 - The evaluation script runs end to end on synthetic outcomes.

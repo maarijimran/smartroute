@@ -74,6 +74,12 @@ class PolicyConfig(BaseModel):
     output_caps: dict[str, int] = Field(
         default_factory=lambda: {"explain": 400, "doc_qa": 500, "summary": 800, "chat": 1024}
     )
+    answer_token_limit: int = Field(
+        4096, ge=256, le=32768,
+        description="Most tokens an answer may use (a long program or proof needs thousands). output_caps stay "
+        "the typical length per task, used for the cost estimate and Router v2's features, so raising this limit "
+        "does not change routing. Shrunk automatically when the prompt leaves less room in the context window.",
+    )
     context_safety_margin: float = Field(0.10, ge=0, le=0.5)
     retrieval_top_k: int = Field(5, ge=1, le=20)
 
