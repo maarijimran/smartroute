@@ -225,6 +225,20 @@ _running: dict[str, threading.Thread] = {}
 _running_lock = threading.Lock()
 
 
+_stops: dict[str, threading.Event] = {}
+
+
+def stop(tier: str) -> bool:
+    """Asks a running calibration to stop after the current question. False if none is running."""
+    with _running_lock:
+        t = _running.get(tier)
+        event = _stops.get(tier)
+        if t is None or not t.is_alive() or event is None:
+            return False
+        event.set()
+        return True
+
+
 def is_running(tier: str) -> bool:
     with _running_lock:
         t = _running.get(tier)
@@ -240,21 +254,25 @@ def start_in_background(tier: str, actor: User | None, settings: CalibrationSett
         if t is not None and t.is_alive():
             return False
 
+        event = threading.Event()
+
         def work():
             with SessionLocal() as db:
                 try:
-                    calibrate_tier(db, tier, actor.id if actor else None, settings)
+                    calibrate_tier(db, tier, actor.id if actor else None, settings, stop=event)
                 except Exception:
                     log.exception("calibration of the %s tier failed", tier)
 
         t = threading.Thread(target=work, name=f"calibrate-{tier}", daemon=True)
         _running[tier] = t
+        _stops[tier] = event
         t.start()
         return True
 
 
 def calibrate_tier(db: Session, tier: str, actor_id: str | None = None,
-                   settings: CalibrationSettings | None = None, bank: dict | None = None) -> dict:
+                   settings: CalibrationSettings | None = None, bank: dict | None = None,
+                   stop: threading.Event | None = None) -> dict:
     """Calibrates the model currently set for `tier`. Returns the calibration record that
     is also stored with the card (status, questions asked, uncertainty, cost, error)."""
     settings = settings or CalibrationSettings()
@@ -302,8 +320,12 @@ def calibrate_tier(db: Session, tier: str, actor_id: str | None = None,
             for i in picks:
                 if record["cost_usd"] >= settings.budget_usd:
                     raise _BudgetReached()
+                if stop is not None and stop.is_set():
+                    raise _Stopped()
                 if gap and last_call is not None:
-                    time.sleep(max(0.0, last_call + gap - time.monotonic()))
+                    _pause(max(0.0, last_call + gap - time.monotonic()), stop)
+                    if stop is not None and stop.is_set():
+                        raise _Stopped()
                 result = _ask(provider, spec, items[i], settings)
                 last_call = time.monotonic()  # after any retries, so the next question also waits
                 record["asked"] += 1
@@ -330,6 +352,8 @@ def calibrate_tier(db: Session, tier: str, actor_id: str | None = None,
                 break
     except _BudgetReached:
         record["note"] = f"stopped at the budget cap of ${settings.budget_usd:.2f}"
+    except _Stopped:
+        record["note"] = f"stopped by the superadmin after {record['scored']} questions"
     except CalibrationError as exc:
         record["error"] = str(exc)
     except Exception as exc:  # never leave a card stuck in "calibrating"
@@ -349,6 +373,20 @@ class CalibrationError(RuntimeError):
 
 class _BudgetReached(Exception):
     pass
+
+
+class _Stopped(Exception):
+    pass
+
+
+def _pause(seconds: float, stop: threading.Event | None) -> None:
+    """Waits between paced calls; a stop request ends the wait at once."""
+    if seconds <= 0:
+        return
+    if stop is None:
+        time.sleep(seconds)
+    else:
+        stop.wait(seconds)
 
 
 def _dispatch_target(db: Session, tier: str):

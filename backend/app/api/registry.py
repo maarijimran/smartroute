@@ -149,6 +149,17 @@ def calibrate_tier(tier: str, actor: User = Depends(require_superadmin), db: Ses
     return _tier_out(db, tier)
 
 
+@router.delete("/tiers/{tier}/calibrate", response_model=TierOut, status_code=202)
+def stop_calibration(tier: str, actor: User = Depends(require_superadmin), db: Session = Depends(get_db)):
+    """Stops a running calibration after the current question. Calibration never starts by
+    itself: only POST /tiers/{tier}/calibrate (the Calibrate button) starts it."""
+    if tier not in tiers.TIERS:
+        raise HTTPException(404, "Unknown tier")
+    if not calibration.stop(tier):
+        raise HTTPException(409, "No calibration of this tier is running")
+    return _tier_out(db, tier)
+
+
 # ----------------------------------------------------------------- credentials
 
 

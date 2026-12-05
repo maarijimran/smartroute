@@ -19,9 +19,11 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
    - **Cell 3** prints a `tesseract 5.x` version line.
    - **Cell 5** prints `OCR self-test ... passed` and `OCR on (Tesseract)`. If it prints `OCR stays OFF`, the rest still works; send the cell's output to Claude.
    - **Cell 7** prints a `cheap tier:` and a `strong tier:` line with a Gemini model, `C_REF=0.00141`, and `Active router: calibrated -> llm`.
-   - **Cell 8** prints `calibrating ...` for cheap and strong.
 3. **Connect the laptop:** cell 9 prints the tunnel URL. Give it to Claude, or put it in `frontend/.env.local` as `NEXT_PUBLIC_API_URL=<url>` and run `npm run dev` in `frontend/`.
-4. **Calibration:** wait about 10 minutes, until Settings → Models shows **calibrated** for cheap and strong.
+4. **Calibration:** in Settings → Models, press **Calibrate** on cheap, then on strong.
+   - **Nothing starts by itself:** it runs only when you press the button, and **Stop** ends it early.
+   - **How long:** about 10 minutes each, until the card shows **calibrated**.
+   - **Avoid chatting meanwhile:** it uses the Gemini free-tier quota.
 5. **Save the calibrated state:**
    - Run cell 11 (it saves the database), then **Save Version** (Quick save).
    - Make a private Kaggle dataset from `smartroute_backup.db`, renamed to `smartroute.db`.

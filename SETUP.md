@@ -100,7 +100,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Sign in with the email and password from `backend/.env`. Run the tests with `.venv/Scripts/python -m pytest -q` (255 tests).
+Sign in with the email and password from `backend/.env`. Run the tests with `.venv/Scripts/python -m pytest -q` (257 tests).
 
 ## 3. Run on the GPU server with Docker
 
@@ -316,7 +316,7 @@ git commit -m "Router v2 trained on the GPU server"; git push
 
 Full results and their interpretation are in [PROGRESS.md](PROGRESS.md) under "Server session, 26 November". In short:
 
-- **Tests:** 255 pass with mock models (privacy gate, Router v1 and v2 maths, calibration, conversation context, OCR, pipeline, RBAC, tiers, both APIs, evaluation code, judge, code-grading sandbox, hard-set builders, latency simulation).
+- **Tests:** 257 pass with mock models (privacy gate, Router v1 and v2 maths, calibration, conversation context, OCR, pipeline, RBAC, tiers, both APIs, evaluation code, judge, code-grading sandbox, hard-set builders, latency simulation).
 - **Privacy suite, 200 cases:**
 
   | | Regex only (laptop) | Presidio + GLiNER (server) |

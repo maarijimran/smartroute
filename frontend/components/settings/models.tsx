@@ -204,7 +204,11 @@ function TierCard({ slot, title, hint, vendors, onSaved }: { slot: TierSlot; tit
           </>
         )}
         {slot.configured && slot.card && slot.card.status !== "no_router" && (
-          <CardStatus slot={slot} onCalibrate={() => void act(() => api(`/api/tiers/${slot.tier}/calibrate`, { method: "POST" }))} />
+          <CardStatus
+            slot={slot}
+            onCalibrate={() => void act(() => api(`/api/tiers/${slot.tier}/calibrate`, { method: "POST" }))}
+            onStop={() => void act(() => api(`/api/tiers/${slot.tier}/calibrate`, { method: "DELETE" }))}
+          />
         )}
         <div className="flex flex-wrap items-center gap-3 md:col-span-3">
           <Button type="submit" disabled={busy}>
@@ -242,10 +246,12 @@ const CARD_LABEL: Record<string, string> = {
 };
 
 /* Router v2: how well the router knows this model, and the Calibrate action. */
-function CardStatus({ slot, onCalibrate }: { slot: TierSlot; onCalibrate: () => void }) {
+function CardStatus({ slot, onCalibrate, onStop }: { slot: TierSlot; onCalibrate: () => void; onStop: () => void }) {
   const card = slot.card!;
   const c = card.calibration ?? {};
-  const running = slot.calibrating || card.status === "calibrating";
+  // Only a live calibration counts: a card left "calibrating" by a backend restart was interrupted.
+  const running = slot.calibrating;
+  const interrupted = !running && card.status === "calibrating";
   const tone = card.status === "uncalibrated" ? "amber" : card.status === "calibrated" || card.status === "trained" ? "green" : "slate";
   const detail = running
     ? `${c.scored ?? 0} of up to ${c.max_items ?? 60} questions${c.uncertainty != null ? ` · ±${c.uncertainty.toFixed(3)}` : ""}`
@@ -255,13 +261,19 @@ function CardStatus({ slot, onCalibrate }: { slot: TierSlot; onCalibrate: () => 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm md:col-span-3">
       <span className="font-medium text-slate-800">Routing</span>
-      <Badge tone={tone}>{CARD_LABEL[card.status] ?? card.status}</Badge>
+      <Badge tone={interrupted ? "amber" : tone}>{interrupted ? "Interrupted" : CARD_LABEL[card.status] ?? card.status}</Badge>
       <span className="text-xs text-slate-500">{detail}</span>
       {c.error && !running && <span className="text-xs text-red-700">{c.error}</span>}
       {c.note && !running && <span className="text-xs text-slate-500">{c.note}</span>}
-      <Button type="button" variant="secondary" className="ml-auto" disabled={running || !slot.model?.enabled} onClick={onCalibrate}>
-        {running ? "Calibrating…" : card.status === "uncalibrated" ? "Calibrate" : "Recalibrate"}
-      </Button>
+      {running ? (
+        <Button type="button" variant="secondary" className="ml-auto" onClick={onStop}>
+          Stop
+        </Button>
+      ) : (
+        <Button type="button" variant="secondary" className="ml-auto" disabled={!slot.model?.enabled} onClick={onCalibrate}>
+          {card.status === "uncalibrated" || interrupted ? "Calibrate" : "Recalibrate"}
+        </Button>
+      )}
     </div>
   );
 }

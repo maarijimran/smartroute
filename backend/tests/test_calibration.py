@@ -202,3 +202,32 @@ def test_min_gap_ignores_missing_or_bad_values():
     assert calibration.min_gap_s(Spec({})) == 0.0
     assert calibration.min_gap_s(Spec({"requests_per_minute": "x"})) == 0.0
     assert calibration.min_gap_s(Spec({"requests_per_minute": 15})) == pytest.approx(4.0)
+
+
+
+def test_a_running_calibration_can_be_stopped(db, setup):
+    import threading
+
+    root, use = setup
+    bank = make_bank()
+    provider = use(HiddenAbilityProvider(0.0, bank))
+    stop = threading.Event()
+    original = provider.complete
+
+    def answer_then_stop(req):
+        if provider.calls == 14:  # the superadmin presses Stop during the second batch
+            stop.set()
+        return original(req)
+
+    provider.complete = answer_then_stop
+    record = calibrate_tier(db, "cheap", root.id, CalibrationSettings(max_items=60), bank=bank, stop=stop)
+    assert record["note"] == f"stopped by the superadmin after {record['scored']} questions"
+    assert provider.calls == 15 and record["asked"] == 15  # no question after the one in progress
+
+
+def test_stop_endpoint(client, root):
+    from .conftest import make_user
+
+    assert client.delete("/api/tiers/cheap/calibrate", headers=root).status_code == 409  # nothing running
+    assert client.delete("/api/tiers/nope/calibrate", headers=root).status_code == 404
+    assert client.delete("/api/tiers/cheap/calibrate", headers=make_user(client, root)).status_code == 403

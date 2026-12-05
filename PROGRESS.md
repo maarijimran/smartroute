@@ -4,7 +4,7 @@ Last updated: 30 November 2026 (Router v2.1 trained with the hard set and active
 
 ## Where things stand
 
-The gateway, both phases of the product (chat interface and router API), role-based access control, the confidential audit log, the web interface and the evaluation scripts are written and covered by 255 tests.
+The gateway, both phases of the product (chat interface and router API), role-based access control, the confidential audit log, the web interface and the evaluation scripts are written and covered by 257 tests.
 
 - **26 November, GPU server:** the first real run, with real local models, the QASPER workload, 1,764 collected outcomes, a local correctness judge, Router v1 (frozen ridge) and a first evaluation. See "Server session, 26 November" below.
 - **28–30 November, Kaggle:** Router v2 was trained twice, v2.0 and then v2.1 with a hard set. **Router v2.1 is the default router.** See "Router v2" below and [docs/SmartRoute_Project_Record.md](docs/SmartRoute_Project_Record.md) for every result.
@@ -163,6 +163,11 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
     - **Notebook:** switched on only if a test image reads back correctly.
     - **Why not Unlimited-OCR:** it was tried first on vLLM, but it needs BF16 (T4 is FP16 only), a separate vLLM install and GPU memory next to gpt-oss, which was too risky for the demo. It remains the target on the GPU server.
   - **Demo run-sheet:** [docs/demo_runbook.md](docs/demo_runbook.md).
+  - **5 December, calibration only on request:**
+    - **Notebook:** no longer starts Calibrate by itself (`CALIBRATE_CLOUD = False`); only the Calibrate button starts it.
+    - **Stop:** a new Stop button (`DELETE /api/tiers/{tier}/calibrate`) ends a run after the current question.
+    - **Interrupted:** a card left "calibrating" by a backend restart shows as Interrupted and can be started again.
+    - **Verified:** 2 tests.
   - **5 December, OCR quality and files:** a small, angled ID-card photo was read as noise.
     - **Reading:** Tesseract now gets a greyscale, contrast-stretched image, enlarged up to 4× to about 2,000 px, and reads it in two modes (page and sparse text), keeping the reading with more real words.
     - **Upload check:** an image with fewer than 3 readable words is refused with a clear message.
@@ -296,7 +301,7 @@ The jury prototype (`FYP Prototypes/SmartRoute_Prototype.html`), its screenshots
 
 ## What was verified on the laptop (before the server run)
 
-- 108 automated tests passed at the time (255 now).
+- 108 automated tests passed at the time (257 now).
 - The server was started for real and called over HTTP: login, model list, router API with and without a CNIC, streaming, audit log.
 - Privacy suite with regex detectors only: 0 enforcement failures in 150 cases that must be blocked; all 80 structured identifiers detected; 3 of 50 harmless lookalikes wrongly blocked.
 - The evaluation script runs end to end on synthetic outcomes.
