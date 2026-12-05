@@ -13,7 +13,7 @@ Copy each section into its template. Then add the figures listed in Part E. Ther
 * Citations use IEEE numbers. Each document numbers its own references [1], [2] and so on in order of first citation, and its reference list is at its end, as the templates ask.
 * Text in square brackets that starts with "Fill in" is for the team to complete. Everything else is ready to use.
 * Everything stated as done is built and tested. Anything not run yet says so.
-* Test case IDs are shared by all three documents. TC-001 to TC-056 test FR-001 to FR-056. TC-101 to TC-123 test NFR-001 to NFR-023.
+* Test case IDs are shared by all three documents. TC-001 to TC-057 test FR-001 to FR-057. TC-101 to TC-124 test NFR-001 to NFR-024.
 
 ---
 
@@ -127,6 +127,7 @@ The abbreviations are in the shared table in Part 0. Copy that table here, then 
 | Ridge regression | Linear regression with an L2 penalty. Router v1 predicts each tier's answer quality with one. |
 | Router v1 | The baseline router. It keeps one ridge model per tier as fixed ("frozen") weights, and its bandits start from those weights. |
 | Router v2 | The router that predicts quality from the difficulty of a request and the ability of each model, using Item Response Theory [4] |
+| LLM router | A routing policy in which a small local model reads a structured prompt and names one eligible model |
 | Model card | A model's ability numbers and their uncertainty in Router v2 |
 | Calibration | Asking a new model 20 to 60 automatically scored questions to fit its card instead of retraining |
 | Quality floor | The lowest predicted quality a model may have for a request while another model reaches it |
@@ -177,11 +178,11 @@ SmartRoute is a new and standalone system. It sits between users and language mo
 ### 2.4 Product Functions
 
 * Chat with streamed Markdown answers, conversation context, attached documents and visible route details (model, cost, latency and score breakdown).
-* Document upload with local text extraction. Photos and scanned pages are read by local OCR (OCR not run yet).
+* Document upload with local text extraction. Photos and scanned pages are read by local OCR: Tesseract on the CPU, or the Unlimited-OCR model on the GPU server (not run yet).
 * Local detection of confidential content and a strict privacy gate. The gate uses a permission per user, consent per message and a cloud master switch.
 * An audit log of every confidential request that never stores its text.
 * Three tiers with one model each, set only by the superadmin. Each tier's organisation key is stored encrypted.
-* Routing with six interchangeable policies behind fixed limits: rules, Router v1 (frozen ridge, epsilon greedy and LinUCB) and Router v2 (calibrated and calibrated UCB).
+* Routing with seven interchangeable policies behind fixed limits: rules, Router v1 (frozen ridge, epsilon greedy and LinUCB), Router v2 (calibrated and calibrated UCB) and the LLM router, in which a small local model makes the choice.
 * Router v2 model cards. A new tier model is calibrated with 20 to 60 questions instead of retraining. Cards keep learning from ratings.
 * Learning from rated answers, with saved versions of the learner state and rollback.
 * An OpenAI compatible router API that uses SmartRoute API keys.
@@ -241,10 +242,11 @@ SmartRoute is a new and standalone system. It sits between users and language mo
 ### 2.9 Operating Environment
 
 * **Target server:** Linux with Docker Engine, Docker Compose and the NVIDIA Container Toolkit. One NVIDIA GPU. PostgreSQL 16.
-* **Current lab server:** Windows 11 with an NVIDIA RTX 4000 Ada (20 GB) and 32 GB RAM, without Docker. The backend runs from a Python virtual environment with SQLite. Model files are stored on drive D:. Docker, PostgreSQL and OCR need Linux or WSL2.
+* **Current lab server:** Windows 11 with an NVIDIA RTX 4000 Ada (20 GB) and 32 GB RAM, without Docker. The backend runs from a Python virtual environment with SQLite. Model files are stored on drive D:. Docker, PostgreSQL and the Unlimited-OCR model need Linux or WSL2.
 * **Clients:** a current Chrome, Edge or Firefox. The layout adapts to the screen. Developer applications can run on any platform that speaks HTTPS and JSON.
 * **Network:** the lab network or the campus VPN. Outbound HTTPS to cloud providers. HTTPS for client traffic once deployed.
 * **Development:** a Windows laptop with Python and Node, SQLite and mock models. No model runs on the laptop. Heavy training runs on Kaggle with 2 T4 GPUs.
+* **Demonstration:** the backend also runs on Kaggle with 2 T4 GPUs, and the laptop frontend reaches it through a Cloudflare tunnel. Ollama there serves only the local model (gpt-oss:20b) and the router model (qwen3:1.7b). OCR uses Tesseract on the CPU. When a Gemini key is given, the cheap and strong tiers are Gemini Flash-Lite and Gemini Flash on Google's free tier.
 
 ### 2.10 Design and Implementation Constraints
 
@@ -268,7 +270,7 @@ SmartRoute is a new and standalone system. It sits between users and language mo
 
 * Ollama and vLLM. Presidio [16] and GLiNER [17], [18]. sentence-transformers [19].
 * The datasets QASPER [6], MMLU [20], ARC [21], GSM8K [22], Dolly [23], QuALITY [24], FinQA [25], MATH-500 [26], [27], MMLU-Pro [28], HumanEval [29] and MBPP [30].
-* Cloud provider APIs, which have rate limits and changing prices. Hugging Face and GitHub for downloads. Kaggle for training runs.
+* Cloud provider APIs, which have rate limits and changing prices. The Gemini free tier used in the demo allows only a few requests per minute, and Google may use its prompts, so it is used with demo data only. Hugging Face and GitHub for downloads. Kaggle for training runs.
 
 ### 2.12 Business Rules
 
@@ -301,7 +303,7 @@ SmartRoute connects to users through a browser, to developer applications throug
 * **New chat.** A new chat opens on a greeting with the message box in the centre. The box offers "+" for files, an options menu (Local only, Confidential, Consent and Keep history) and a model picker. The first message creates the chat and the address becomes `/chat?c=<id>` without breaking the stream.
 * **Answers.** Answers appear as Markdown with copy, rate and details buttons. Details show the chosen model, the excluded models with reasons and a score table (predicted quality with uncertainty, cost and latency terms and the quality floor). Refusals have their own style and show the reason.
 * **Settings, Models (superadmin).** One card per tier shows the provider, model, key hint, card status and a **Calibrate** button.
-* **Themes and colours.** Light, dark and system themes. Ivory and charcoal with a terracotta accent. Serif type for answers.
+* **Themes and colours.** Light, dark and system themes. The light theme uses only Navy (#13294B) and White, and every shade is a mix of the two. The dark theme uses Ink (#101820) surfaces with Signal yellow (#FEE715) accents and off white text (#F3F2E7). Serif type for answers and headings.
 * **Wording.** Labels have one or two words and no "AI" wording. Text contrast meets WCAG 2.1 AA.
 * **Errors.** A message says what happened and what to do, for example "File larger than 10 MB".
 
@@ -314,10 +316,11 @@ Not applicable beyond Section 2.9. SmartRoute uses the GPU only through Ollama a
 | External software / API | Version | Purpose | Data exchanged |
 |---|---|---|---|
 | PostgreSQL (SQLite for tests and on the current server) | 16 | Persistent storage | Users, sessions, documents, events, audit rows, policy, learner state, model cards |
-| Ollama | Current stable | Local LLM inference and the stand in tiers | Chat messages in. Streamed text and token counts out. |
-| vLLM serving baidu/Unlimited-OCR | Not pinned yet | OCR of images and scanned pages (not run yet) | PNG in. Text out. |
+| Ollama | Current stable | Local LLM inference, the LLM router's model and the stand in tiers | Chat messages in. Streamed text and token counts out. |
+| vLLM serving baidu/Unlimited-OCR | Not pinned yet | OCR of images and scanned pages on the GPU server (not run yet) | PNG in. Text out. |
+| Tesseract OCR program | Installed program, English | OCR of images and scanned pages on the CPU, used in the Kaggle demo | PNG in. Text out. |
 | Anthropic Messages API | v1 | Cloud model | Permitted messages out. Text and token usage back, with prompt caching. |
-| OpenAI compatible APIs (OpenAI, Gemini and others) | v1 | Cloud models | Permitted messages out. Text and token usage back. |
+| OpenAI compatible APIs (OpenAI, Gemini and others) | v1 | Cloud models. Gemini Flash-Lite and Flash in the Kaggle demo. | Permitted messages out. Text and token usage back. |
 | Azure OpenAI | Dated API version | Cloud model | Permitted messages out. Text and token usage back. |
 | Presidio with spaCy en_core_web_lg, and GLiNER (nvidia/gliner-pii) | Pinned in requirements-ml.txt | Local entity detection | Text in. Entity spans out. |
 | sentence-transformers all-MiniLM-L6-v2 | Pinned | Local request embeddings for features | Text in. A 384 dimensional vector out, of which 16 PCA dimensions are kept. |
@@ -493,6 +496,7 @@ Alternate scenarios and exceptions
 |---|---|---|
 | 1a | The file is too large or of an unsupported type. | Rejects it and states the limit or the accepted types. |
 | 2a | OCR is off or unavailable. | Returns HTTP 503 "OCR unavailable" and stores nothing. |
+| 2b | OCR finds fewer than 3 readable words in an image. | Refuses the image with a clear message. |
 
 #### UC-USER-04: Set privacy mode and consent
 
@@ -884,6 +888,7 @@ Alternate scenarios and exceptions
 | 1b | A calibration is already running. | Returns HTTP 409. |
 | 2a | The model is a cloud model. | Skips the confidential bank questions. |
 | 2b | The budget cap is reached. | Stops and keeps the partial card. |
+| 2c | The superadmin presses Stop (`DELETE /api/tiers/{tier}/calibrate`). | Ends calibration after the current question and keeps the card. |
 
 #### UC-SYS-01: Route request
 
@@ -897,7 +902,7 @@ Alternate scenarios and exceptions
 | Trigger | A chat message, an API request or a calibration question is accepted. |
 | Pre-conditions | The request has passed authentication in UC-USER-02, UC-DEV-01 or UC-SUP-05. |
 | Post-conditions | Exactly one model answered or the request was refused with a reason. The event and any audit row are stored. |
-| Related requirements | FR-013, FR-022, FR-023, FR-024, FR-025, FR-026, FR-029, FR-030, FR-031, FR-034, FR-047, FR-052 |
+| Related requirements | FR-013, FR-022, FR-023, FR-024, FR-025, FR-026, FR-029, FR-030, FR-031, FR-034, FR-047, FR-052, FR-057, NFR-024 |
 
 Main scenario
 
@@ -914,6 +919,7 @@ Alternate scenarios and exceptions
 |---|---|---|
 | 2a | No model is eligible. | Refuses the request with the reason. |
 | 3a | Router v2 cannot run because the features do not match. | Uses the fixed rules and puts the reason in the details. |
+| 3b | The LLM router is active and its model fails, times out or gives an answer that cannot be read. | Uses Router v2, or the rules if Router v2 cannot run. |
 | 4a | The final check fails. | Makes no cloud call and refuses the request. |
 | 4b | The call fails. | Marks the model unhealthy for 60 s and retries once with another eligible model. |
 
@@ -975,7 +981,7 @@ Table 1: Functional requirements
 | FR-016 | The system shall compute quality Q = 0.7H + 0.3A (or whichever one exists) and reward R = 0.5Q + 0.3c + 0.2l, with R = −1 for failed, empty, timed out or truncated attempts. | Must | UC-USER-06 | Proposal |
 | FR-017 | The system shall accept PDF and TXT uploads of at most 10 MB and 100 pages and reject other or unreadable files with a clear message. | Must | UC-USER-03 | Proposal |
 | FR-018 | The system shall label uploaded documents public or confidential, with confidential as the default. | Must | UC-USER-03 | Proposal |
-| FR-019 | The system shall read photos and scanned PDF pages (at most 20 per upload) with an OCR model on the institution's server only. | Should | UC-USER-03 | Team (scope change) |
+| FR-019 | The system shall read photos and scanned PDF pages (at most 20 per upload) with a local OCR engine on the institution's server only (Tesseract on the CPU or Unlimited-OCR through vLLM). | Should | UC-USER-03 | Team (scope change) |
 | FR-020 | The system shall encode uploaded images again before OCR so that camera and location metadata are removed. | Should | UC-USER-03 | Team |
 | FR-021 | The system shall split documents into chunks, find the most relevant passages with BM25 and show page references with document answers. | Must | UC-USER-02 | Proposal |
 | FR-022 | The system shall detect CNICs, Pakistani and international phone numbers, emails, payment cards (Luhn check) and IBANs (checksum) locally, and person names with Presidio and GLiNER on the server. | Must | UC-SYS-01 | Proposal |
@@ -986,7 +992,7 @@ Table 1: Functional requirements
 | FR-027 | The system shall write an audit record for every confidential request without the raw text. The record holds the user, source, triggers, entity types, decision, reason, consent, destination, a masked preview and a SHA-256 hash. | Must | UC-ADM-02 | Team |
 | FR-028 | The system shall let admins and the superadmin view and filter the confidential audit log. | Must | UC-ADM-02 | Team |
 | FR-029 | The system shall exclude models that are unhealthy, have no key, cannot fit the prompt plus the reserved output, or would go over a user or platform budget. | Must | UC-SYS-01 | Proposal |
-| FR-030 | The system shall offer six routing policies the superadmin can select: rules, frozen ridge, epsilon greedy, LinUCB, calibrated (Router v2) and calibrated UCB. The default is calibrated. | Must | UC-SUP-02 | Proposal and Team |
+| FR-030 | The system shall offer seven routing policies the superadmin can select: rules, frozen ridge, epsilon greedy, LinUCB, calibrated (Router v2), calibrated UCB and the LLM router. The default is calibrated. | Must | UC-SUP-02 | Proposal and Team |
 | FR-031 | The system shall log for every decision the features, the eligible models, the exclusion reasons, the policy name and version, and the probability of the chosen action. | Must | UC-SYS-01 | Proposal |
 | FR-032 | The system shall update the learning policies in batches of 50 scored outcomes, using only the chosen model's outcome, and save each update as a new version. | Must | UC-SUP-03 | Proposal |
 | FR-033 | The system shall let the superadmin roll back a learner, warm start the bandits from the frozen router and apply a partial batch. | Must | UC-SUP-03 | Proposal |
@@ -1005,7 +1011,7 @@ Table 1: Functional requirements
 | FR-046 | The system shall refuse to switch on a second model in a tier (HTTP 409) or a slot that is not configured (HTTP 422). | Must | UC-SUP-04 | Team |
 | FR-047 | The system shall predict each tier's answer quality from the request's difficulty and skills and the model's card (Router v2), and store cards by model identity (provider and model ID) for each router version. | Must | UC-SYS-01 | Team |
 | FR-048 | The system shall show each tier's card status (trained, calibrated, calibrating, learning or uncalibrated). An uncalibrated model is routed as an average model with wide uncertainty. | Must | UC-SUP-05 | Team |
-| FR-049 | The system shall calibrate a tier's model with 20 to 60 automatically scored questions chosen for their information, within a budget cap. It shall skip confidential questions for cloud models and record the cost as calibration. | Must | UC-SUP-05 | Team |
+| FR-049 | The system shall calibrate a tier's model with 20 to 60 automatically scored questions chosen for their information, within a budget cap. It shall skip confidential questions for cloud models and record the cost as calibration. Calibration shall start only when the superadmin asks for it and shall end after the current question when the superadmin presses Stop. | Must | UC-SUP-05 | Team |
 | FR-050 | The system shall apply a quality floor that can be configured (default 0.5) and widen the uncertainty for unusual requests in the Router v2 policies. | Should | UC-SUP-02 | Team |
 | FR-051 | The system shall update the answering model's card from ratings. | Should | UC-USER-06 | Team |
 | FR-052 | If Router v2 is missing or does not match the gateway's features, the system shall use the fixed rules and state the reason in the route details. | Must | UC-SYS-01 | Team |
@@ -1013,6 +1019,7 @@ Table 1: Functional requirements
 | FR-054 | The evaluation tooling shall grade code answers by running unit tests only in a disposable sandbox that is switched on explicitly. Code questions shall never enter the calibration bank. | Must | UC-RES-01 | Team |
 | FR-055 | The tooling shall save every experiment in a dated results folder with a manifest (code commit, models, settings, package versions and SHA-256 fingerprints) and shall never change a committed run. | Must | UC-RES-01 | Team |
 | FR-056 | The route details shall show for each eligible tier the predicted quality with uncertainty, the cost and latency terms, the total score, the floor status and the card status. | Should | UC-USER-05 | Team |
+| FR-057 | The system shall offer an LLM router policy. A small local model reads the request, the eligible models with Router v2's estimates, the cost and latency terms, the reward equation and the quality floor, and names one eligible model in JSON constrained by a schema. On any failure the system shall fall back to Router v2 and then to the rules. | Should | UC-SYS-01 | Team |
 
 ## 5. Non-Functional Requirements
 
@@ -1048,6 +1055,7 @@ Table 2: Non-functional requirements
 | NFR-010 | The audit log shall never contain raw query text. | Database inspection after the suite | Must |
 | NFR-011 | In production the backend shall refuse an OCR service that is not local, and the mock OCR. | Startup test | Must |
 | NFR-012 | All client traffic shall use HTTPS once deployed. | Deployment checklist | Must |
+| NFR-024 | The LLM router's model shall run on this server or the private network, and production shall refuse to start with any other endpoint. | Startup test | Must |
 
 ### 5.4 Reliability and Availability
 
@@ -1068,7 +1076,7 @@ Table 2: Non-functional requirements
 
 | ID | Requirement | Measure / how verified | Priority |
 |---|---|---|---|
-| NFR-018 | There shall be at least 100 automated tests, and all shall pass before each release. | pytest (234 pass now) | Must |
+| NFR-018 | There shall be at least 100 automated tests, and all shall pass before each release. | pytest (258 pass now) | Must |
 | NFR-019 | A new provider of a supported type shall be added through Settings then Models without changes to the pipeline. | Set a tier's provider | Should |
 | NFR-020 | The whole stack shall start on a new Linux GPU server with one Docker Compose command. | Fresh install test | Must |
 | NFR-021 | Experiments shall be reproducible through fixed seeds, versioned settings, dated prices, frozen evaluation settings and fingerprinted artefacts. | Running again gives identical tables | Must |
@@ -1154,7 +1162,7 @@ Status values: "Implemented" means built and tested. "Run" means it also ran on 
 | FR-016 | UC-USER-06 | SDS §5.4 C | TC-016 | Implemented | Must |
 | FR-017 | UC-USER-03 | SDS §5.4 J, §5.6 | TC-017 | Implemented | Must |
 | FR-018 | UC-USER-03 | SDS §5.4 J, §5.6 | TC-018 | Implemented | Must |
-| FR-019 | UC-USER-03 | SDS §5.4 J, §5.6 | TC-019 | Not run yet | Should |
+| FR-019 | UC-USER-03 | SDS §5.4 J, N, §5.6 | TC-019 | Run on Kaggle with Tesseract. Unlimited-OCR not run yet. | Should |
 | FR-020 | UC-USER-03 | SDS §5.4 J, §5.6 | TC-020 | Implemented | Should |
 | FR-021 | UC-USER-02 | SDS §5.4 J | TC-021 | Implemented | Must |
 | FR-022 | UC-SYS-01 | SDS §5.4 A, B, §5.6 | TC-022 | Run on the server | Must |
@@ -1192,6 +1200,7 @@ Status values: "Implemented" means built and tested. "Run" means it also ran on 
 | FR-054 | UC-RES-01 | SDS §5.4 K, §5.6 | TC-054 | Run on Kaggle | Must |
 | FR-055 | UC-RES-01 | SDS §4, §7 | TC-055 | Implemented | Must |
 | FR-056 | UC-USER-05 | SDS §5.4 H, §5.5.1 | TC-056 | Implemented | Should |
+| FR-057 | UC-SYS-01 | SDS §5.4 M | TC-057 | Implemented. Not run on a real router model yet. | Should |
 | NFR-001 | UC-SYS-01 | SDS §2.2, §5.4 | TC-101 | Logged, median to be reported | Must |
 | NFR-002 | UC-USER-02 | SDS §5.5.1 | TC-102 | Planned | Should |
 | NFR-003 | UC-USER-02, UC-DEV-01 | SDS §5.6 | TC-103 | Implemented | Must |
@@ -1209,12 +1218,13 @@ Status values: "Implemented" means built and tested. "Run" means it also ran on 
 | NFR-015 | UC-USER-05 | SDS §5.5.1 | TC-115 | Implemented | Must |
 | NFR-016 | UC-USER-02 | SDS §5.5.1 | TC-116 | Planned | Should |
 | NFR-017 | UC-USER-02 | SDS §5.5.1 | TC-117 | Planned check | Should |
-| NFR-018 | UC-RES-01 | SDS §7 | TC-118 | Met (234 pass) | Must |
+| NFR-018 | UC-RES-01 | SDS §7 | TC-118 | Met (258 pass) | Must |
 | NFR-019 | UC-SUP-04 | SDS §4 | TC-119 | Implemented | Should |
 | NFR-020 | UC-RES-01 | SDS §3.3 | TC-120 | Planned (the server runs Windows) | Must |
 | NFR-021 | UC-RES-01 | SDS §3.3, §4 | TC-121 | Met: the v2.1 evaluation was reproduced exactly on the laptop | Must |
 | NFR-022 | UC-RES-01 | SDS §5.6 | TC-122 | Implemented | Must |
 | NFR-023 | UC-SYS-01 | SDS §2.2, §5.4 | TC-123 | Implemented | Must |
+| NFR-024 | UC-SYS-01 | SDS §5.6 | TC-124 | Implemented | Must |
 
 ## References
 
@@ -1327,6 +1337,7 @@ The terms of SRS §1.3 and the abbreviations in Part 0 apply. These design terms
 | Model key | A model's identity in Router v2, written `<vendor>:<model_id>` |
 | Query model | The trained part of Router v2 that turns request features into difficulty and skills |
 | Calibration bank | The 165 automatically scored questions used to calibrate a new model |
+| Router model | The small local model (qwen3:1.7b by default) that the LLM router asks to choose |
 | Fernet | Symmetric encryption from the `cryptography` library, used for provider keys |
 
 ## 1. Introduction
@@ -1344,11 +1355,11 @@ This SDS describes how SmartRoute version 1.1 is designed to meet the requiremen
 
 ### 1.3 Project Overview
 
-SmartRoute is a self hosted gateway that sends each request to a local model or a permitted cloud model, as described in SRS Section 2. Every request follows one pipeline: context, privacy decision with an audit row, eligibility, a routing policy, a final outgoing check, dispatch and learning. Two router families are designed. Router v1 uses ridge regression per tier with bandits. Router v2 uses item response theory with model cards and calibration, and it is the default.
+SmartRoute is a self hosted gateway that sends each request to a local model or a permitted cloud model, as described in SRS Section 2. Every request follows one pipeline: context, privacy decision with an audit row, eligibility, a routing policy, a final outgoing check, dispatch and learning. Two router families are designed. Router v1 uses ridge regression per tier with bandits. Router v2 uses item response theory with model cards and calibration, and it is the default. A third option, the LLM router, lets a small local model choose using Router v2's estimates.
 
 ### 1.4 Scope of the Design
 
-This design covers the backend (gateway, privacy, routing, providers, documents and OCR, context, retention and APIs), the database, the web interface, the evaluation and training tooling and the deployment. It does not cover the inner workings of the third party models and servers (Ollama, vLLM, Presidio and GLiNER) or of the cloud APIs. Deferred to FYP-II: the Docker deployment on Linux, running OCR on a real model and connecting real cloud tiers.
+This design covers the backend (gateway, privacy, routing, providers, documents and OCR, context, retention and APIs), the database, the web interface, the evaluation and training tooling and the deployment. It does not cover the inner workings of the third party models and servers (Ollama, vLLM, Presidio and GLiNER) or of the cloud APIs. Deferred to FYP-II: the Docker deployment on Linux, running the Unlimited-OCR model and running real cloud tiers.
 
 ### 1.5 Document Conventions and References
 
@@ -1362,7 +1373,8 @@ Some issues had to be settled before the design could be complete. Privacy must 
 
 * Python 3.11 or newer with FastAPI 0.115 or newer, SQLAlchemy 2 and Pydantic 2 on the backend. Next.js 15 with React 19 on the frontend.
 * Ollama serves models over HTTP and reports token counts. Each model's context window is set in its registry params (`num_ctx`): 16k for the local and cheap stand ins and 8k for the 27B strong stand in. Without it Ollama cuts the prompt silently.
-* vLLM serves the OCR model on the private network (not run yet).
+* vLLM serves the Unlimited-OCR model on the private network (not run yet). Where no GPU is free for OCR, the Tesseract program reads images on the CPU.
+* The LLM router's model is served by the local Ollama server unless another local endpoint is set.
 * Cloud providers return token usage. Prices are entered for each tier with a date.
 * There is one backend process. The rate limiter, the response cache and the learner lock live in memory.
 * The embedding projection (`features.json`, version `a38136b668fa`) is fixed. Router v1 and Router v2 both use it.
@@ -1395,6 +1407,7 @@ Some issues had to be settled before the design could be complete. Privacy must 
 | Detectors miss names when only regex runs | H | Layered detectors, labels and local only mode. Documents are confidential by default. The privacy suite runs after each change. |
 | Detectors over block (GLiNER reads numbers as identifiers) | M | The error keeps data local, which is safe. An open decision is to leave structured identifiers to the regex. |
 | A learner gets worse after drift or bad feedback | M | Versioned arms with rollback. The LinUCB discount γ. An instant switch to rules. Cards keep their uncertainty. |
+| The LLM router's model answers badly or slowly | M | Its answer must follow a JSON schema whose model field lists only eligible names. A 20 s timeout. A fallback to Router v2 and then rules. |
 | Router v2 features do not match on a machine | M | A compatibility check. A fallback to rules with the reason. The activation script checks first. |
 | GPU memory | M | Separate containers. OCR can be switched off. Smaller models can be selected. |
 | The schema changes after deployment | M | All tables live in one module. Alembic is planned. |
@@ -1417,9 +1430,9 @@ Users in a browser and developer applications reach the gateway over HTTPS. The 
 | Gateway backend (FastAPI) | Authentication, chat, documents, tiers, policy, audit and analytics endpoints | REST over HTTPS. Calls the pipeline in the same process. |
 | Request pipeline | Context, privacy gate, eligibility, routing policy, final check, dispatch, retry and logging | Python calls to the privacy, routing and provider modules |
 | Privacy gate | Detection (regex, Presidio, GLiNER) and the cloud permission decision | Python calls from the pipeline |
-| Router | Rules, Router v1 and Router v2 policies, learner state, model cards and calibration | Python calls. Reads and writes learner state and cards in the database. |
+| Router | Rules, Router v1, Router v2 and LLM router policies, learner state, model cards and calibration | Python calls. Reads and writes learner state and cards in the database. HTTP to the router model on Ollama. |
 | Provider adapters | Calls to Ollama, OpenAI compatible, Azure and Anthropic endpoints | HTTPS or HTTP with JSON. Streaming responses. |
-| Document and OCR service | Extraction, chunking, BM25 search and the OCR client | Python calls. HTTP to the local OCR server. |
+| Document and OCR service | Extraction, chunking, BM25 search and the OCR backends (Tesseract or vLLM) | Python calls. HTTP to the local OCR server, or the local Tesseract program. |
 | Database (PostgreSQL or SQLite) | Users, sessions, documents, events, audit, policy, learner state and cards | SQL through SQLAlchemy |
 | Ollama | Local model inference | HTTP on the private network |
 | OCR server (vLLM) | Reads images and scanned pages | HTTP on the private network |
@@ -1434,7 +1447,7 @@ The backend is layered and every request goes through one pipeline. Each layer c
 | Presentation | Next.js pages (chat and settings) and the router API `/v1` |
 | API | FastAPI routers: auth, chat, documents, registry (tiers and keys), policy (policy, learner and audit), analytics and openai_compat |
 | Application | `core/pipeline.py` (prepare, run, record), `core/context.py` and `core/retention.py` |
-| Domain | Privacy (`scanner.py`, `gate.py`). Routing (`policies.py`, `arms.py`, `state.py`, `reward.py`, `features.py`, `qfeatures.py`, `irt.py`, `router_v2.py`, `calibration.py`). Tiers (`tiers.py`). Documents (`documents.py`, `ocr.py`). |
+| Domain | Privacy (`scanner.py`, `gate.py`). Routing (`policies.py`, `arms.py`, `state.py`, `reward.py`, `features.py`, `qfeatures.py`, `irt.py`, `router_v2.py`, `calibration.py`, `llm_router.py`). Tiers (`tiers.py`). Documents (`documents.py`, `ocr.py`). |
 | Infrastructure | Providers (`ollama`, `openai_compat`, `azure`, `anthropic`, `mock`), SQLAlchemy models, settings and security (scrypt, JWT, Fernet) |
 | Tooling (offline) | `evaluation/` (workload, scoring, judge, code_grading, analysis, router_v2_training, router_v2_eval, privacy_suite) and `scripts/` |
 
@@ -1445,6 +1458,7 @@ The backend is layered and every request goes through one pipeline. Each layer c
 * **Target.** One GPU server runs Docker Compose with five containers: `postgres`, `ollama` (GPU), `ocr` (vLLM on the GPU, private network only), `backend` and `frontend`. Clients connect over HTTPS. The backend reaches the cloud only for permitted requests.
 * **Current.** The Windows 11 lab server has no Docker. The backend runs in a virtual environment with SQLite and Ollama runs natively. Model files are on drive D:. OCR is off.
 * **Training.** Kaggle notebooks with 2 T4 GPUs run collection, judging, code grading and training. Their output is downloaded and committed as artefacts and results.
+* **Demonstration.** The backend runs on Kaggle with 2 T4 GPUs and the laptop frontend reaches it through a Cloudflare tunnel. Ollama serves only the local model (gpt-oss:20b) and the router model (qwen3:1.7b). OCR uses Tesseract on the CPU and is switched on only if a test image reads back correctly. With a Gemini key the cheap and strong tiers are Gemini Flash-Lite and Gemini Flash on the free tier, through the OpenAI compatible adapter. Their paid list prices are used for routing and cost figures, so C_ref is set from the strong model's price to about $0.0014. The free tier bills nothing. Calibration calls are paced to the plan's requests per minute and wait out HTTP 429. This setup has not yet run against the real Gemini API.
 
 **[Insert deployment diagram]** Figure 3: Deployment diagram (Record §22.9)
 
@@ -1462,14 +1476,17 @@ The backend is layered and every request goes through one pipeline. Each layer c
 | Provider clients | httpx and the official `anthropic` SDK | Pinned in requirements | Adapters for Ollama, OpenAI compatible, Azure and Anthropic |
 | Documents | pypdf, pypdfium2, Pillow and our own BM25 | Files up to 10 MB and 100 pages | Local text extraction, page rendering for OCR and image encoding |
 | Local inference | Ollama | Current stable | The local tier and the stand in tiers on the GPU |
-| OCR (not run yet) | vLLM serving `baidu/Unlimited-OCR` (3B, MIT licence) | Not pinned yet | Photos and scanned PDFs on the institution's server only |
+| OCR on the GPU (not run yet) | vLLM serving `baidu/Unlimited-OCR` (3B, MIT licence) | Not pinned yet | Photos and scanned PDFs on the institution's server only |
+| OCR on the CPU | The Tesseract program (Apache 2.0) with English | Installed program | Reads photos and scans locally where no GPU is free for OCR, as in the Kaggle demo |
+| Router model | qwen3:1.7b through Ollama, temperature 0, JSON schema output | Setting `SMARTROUTE_ROUTER_LLM_MODEL` | A small local model for the LLM router policy |
+| Cloud models in the demo | Google Gemini Flash-Lite and Gemini Flash through the OpenAI compatible adapter | Free tier | Real cloud tiers for the demonstration at no cost |
 | Third party services: privacy detection | Regex with checksums (Luhn, IBAN mod 97), Microsoft Presidio with spaCy `en_core_web_lg`, GLiNER (`nvidia/gliner-pii`) | Presidio 2.2, spaCy 3.8, GLiNER 0.2 | Exact identifiers plus learned detection of names and addresses |
 | Features | sentence-transformers `all-MiniLM-L6-v2` (384 dimensions) reduced by PCA to 16 | `features.json` version `a38136b668fa` | Small local embeddings describe the request |
 | Learning | NumPy (ridge, LinUCB, IRT model, Adam, Laplace updates) | NumPy 2.1 | Closed form, fast and easy to inspect. No GPU needed. |
 | ML tooling | scikit-learn, pandas, Hugging Face `datasets`, tiktoken, PyTorch on the server and Kaggle only | torch 2.11 cu130 on Kaggle | Workload building, PCA and data loading |
 | Judges | gemma4:26b and mistral-small:24b through Ollama | Temperature 0, JSON schema | Correctness grades for free form answers |
 | Code grading | Our own sandbox (`app/evaluation/code_grading.py`) | CPU, memory and file limits and an empty environment | Runs the HumanEval and MBPP unit tests on model code, on Kaggle only |
-| Tests | pytest, FastAPI TestClient, SQLite in memory, mock providers | 234 tests | Laptop tests need no model, dataset or network |
+| Tests | pytest, FastAPI TestClient, SQLite in memory, mock providers | 258 tests | Laptop tests need no model, dataset or network |
 | Deployment | Docker Compose (postgres, ollama, ocr, backend, frontend) and the NVIDIA Container Toolkit | Not built yet. The server runs Windows without Docker. | One command install on Linux |
 | Training platform | Kaggle notebooks with 2 T4 GPUs | Stage by stage and resumable | Free GPU hours for collection and judging |
 | Collaboration | Git and GitHub (private) | Not applicable | History, review and shared context |
@@ -1483,7 +1500,7 @@ The backend is layered and every request goes through one pipeline. Each layer c
 | User interface paradigm | A responsive single page web app with the chat first. A collapsible sidebar (New chat, Recents and the account menu). A message box with a "+" menu, an options menu and a model picker. Every other page is under Settings. Themes come from CSS variables. |
 | Data management | One relational database. JSON columns hold features, eligibility, learner state and cards. A retention sweep deletes data after 60 minutes, 30 days and 365 days. An exact match response cache (1 hour, 2,000 entries) is keyed by user and privacy mode and never used for confidential requests. Artefacts (weights and the bank) are versioned files in git with SHA-256 fingerprints. |
 | Concurrency and synchronization | Each request has its own database session and commits after each step, so the event exists even if streaming fails. Learner updates run under a lock and create a new version. Summaries run in a background thread with the local model only. Calibration runs in one background thread per tier, one at a time. The Router v2 artefact is cached and reloaded when the file changes. |
-| Error handling and logging | Pydantic validation returns 422. HTTP codes: 401 for credentials, 403 for a role or privacy block (`privacy_policy_block` on `/v1`), 404, 409 for a second model in a tier or a running calibration, 413 for a file that is too large, 422 for a slot that is not configured, 429 for the rate limit and 503 when no model or OCR is available. A provider failure marks the model unhealthy and retries once. A detector error fails closed. Logs hold IDs, statuses and timings and never prompts or answers. |
+| Error handling and logging | Pydantic validation returns 422. HTTP codes: 401 for credentials, 403 for a role or privacy block (`privacy_policy_block` on `/v1`), 404, 409 for a second model in a tier, a running calibration or a Stop with nothing running, 413 for a file that is too large, 422 for a slot that is not configured, 429 for the rate limit and 503 when no model or OCR is available. A provider failure marks the model unhealthy and retries once. A detector error fails closed. Logs hold IDs, statuses and timings and never prompts or answers. |
 
 ## 5. Detailed System Design
 
@@ -1576,7 +1593,7 @@ There are 17 tables. Every id is a 32 character hex string made from a random UU
 | id | Unique identifier of the slot | VARCHAR | 32 | NO | new id | PK |
 | name | Stable slot name used by the learners, such as local-default, cheap or strong | VARCHAR | 64 | NO | None | UNIQUE, INDEX |
 | display_name | Name shown in the interface | VARCHAR | 128 | NO | empty | |
-| vendor | ollama, openai_compat, azure, anthropic or mock | VARCHAR | 32 | NO | None | |
+| vendor | A supported provider: ollama, anthropic, openai, gemini, azure_openai, openrouter, groq, deepseek, together or openai_compatible | VARCHAR | 32 | NO | None | |
 | model_id | Provider model name or Azure deployment | VARCHAR | 128 | NO | None | |
 | tier | local, cheap or strong | VARCHAR | 16 | NO | None | |
 | is_local | Whether the model runs on the institution's server | BOOLEAN | N/A | NO | false | |
@@ -1914,7 +1931,8 @@ There are 17 tables. Every id is a 32 character hex string made from a random UU
 | `RouterV2` | Trained query model, cards and feature version | `compatible`, `incompatibility`, `vector` |
 | Calibration runner | Bank, question choice and background calibration | `select_items` (D optimal), `calibrate`, `calibrate_tier`, `score_item` |
 | Tier functions (`tiers.py`) | Slots, keys and weight carry over | `ensure_slots`, `set_tier`, `tier_credential`, `remap_arms_to_slots` |
-| `OcrClient` and document functions | OCR through vLLM, extraction, chunking and BM25 | `prepare_image`, `extract_document`, `retrieve` |
+| `LlmRoutingPolicy`, `LlmRouter` | Ask the local router model to choose one eligible model | `select(...)` returns a `Decision`. `build_prompt`, `answer_schema`, `choose`. Returns nothing on failure so the caller falls back. |
+| `OcrClient`, `TesseractOcr` and document functions | OCR through vLLM or the Tesseract program, extraction, chunking and BM25 | `recognise`, `prepare_image`, `extract_document`, `retrieve` |
 | Evaluation (`analysis.py`, `router_v2_training.py`, `router_v2_eval.py`, `judge.py`, `code_grading.py`) | Offline replay, training, E1 to E3 and grading | `train`, `e1`, `e2`, `e3`, `grade`, `run_program` |
 
 ### 5.3 Application Design
@@ -2043,7 +2061,11 @@ ask in batches of 10; update card; stop at max 60, or after min 20 when mean sd 
 
 **K. Grading (offline).** Each kind of question has its automatic scorer (Record §12). Free form answers go to the checklist judge. Code is graded with unit tests in the sandbox: a separate process with CPU, memory and file limits, an empty environment, a pass marker and a self check.
 
-**L. Evaluation (offline).** Full information replay on the test split. Cost and latency are computed again for the tier a model sits in. Paired differences use a clustered bootstrap with 2,000 samples. The experiments are E1 to E3 (Record §14).
+**L. Evaluation (offline).** Full information replay on the test split. Cost and latency are computed again for the tier a model sits in. Paired differences use a clustered bootstrap with 2,000 samples. The experiments are E1 to E3 (Record §14). The LLM router is not part of the offline evaluation.
+
+**M. LLM router.** The prompt has four parts: the request (task, size, difficulty estimate and the question, shortened), the eligible models with Router v2's quality estimate, cost and latency and the cost and latency terms already worked out, the reward equation with the quality floor, and the answer format. The answer must be JSON that follows a schema: a quality estimate for each model, one model name and a reason. The model field is a list of the eligible names only, so the router model cannot name anything else. The router model runs at temperature 0 with at most 256 output tokens. It is asked once per request, and not at all when only one model is eligible or on a retry. A timeout (20 s), an answer that cannot be read or a refused endpoint returns nothing, and the pipeline falls back to Router v2 and then to the rules.
+
+**N. OCR with Tesseract.** The image is turned grey, its contrast is stretched and it is enlarged up to 4 times to about 2,000 pixels. Tesseract reads it in two modes (page and sparse text) and the reading with more real words is kept. An image with fewer than 3 readable words is refused. Passages read by OCR are marked so the answering model reads through recognition errors.
 
 **[Insert diagram]** Figure 21: Router v2 model, question difficulty × model ability (Record §22.4)
 
@@ -2063,8 +2085,8 @@ ask in batches of 10; update card; stop at max 60, or after min 20 when mean sd 
 | Settings, Analytics | Period, summary cards, a chart of cost against the strong only estimate and a table per model |
 | Settings, Users (admin) | Users, roles, active flag and the confidential permission (superadmin) |
 | Settings, Audit (admin) | A filterable audit table |
-| Settings, Policy (superadmin) | Privacy, routing policy (6 choices), quality floor, UCB bonus, reward, budgets, retention and learner versions |
-| Settings, Models (superadmin) | Three tier cards with provider, model, endpoint, context, prices and key. Card status and Calibrate. |
+| Settings, Policy (superadmin) | Privacy, routing policy (7 choices), quality floor, UCB bonus, reward, budgets, retention and learner versions |
+| Settings, Models (superadmin) | Three tier cards with provider, model, endpoint, context, prices and key. Card status, Calibrate and Stop. |
 
 **Navigation flow.** Sign in leads to a new chat. A chat opens at `/chat?c=<id>` from Recents or after the first message. The account menu opens Settings over the current page, and each tab has its own address (`?settings=<tab>`). Users see General, Files, API and Analytics. Admins also see Users and Audit. The superadmin also sees Policy and Models. Closing Settings returns to the same chat. Sign out returns to Sign in.
 
@@ -2103,6 +2125,7 @@ Errors use the codes in Section 4. The `/v1` endpoints return errors in the Open
 | GET | `/api/tiers` | None | Each tier: configured, model, key hint, card status, calibrating | Superadmin |
 | PUT | `/api/tiers/{tier}` | vendor, model_id, display_name, base_url, api_version, api_key, context_window, max_output_tokens, prices | The updated tier | Superadmin |
 | POST | `/api/tiers/{tier}/calibrate` | None | The tier with calibrating set (202). 409 if running, 422 if not possible. | Superadmin |
+| DELETE | `/api/tiers/{tier}/calibrate` | None | The tier, after calibration ends at the current question (202). 409 if none is running. | Superadmin |
 | GET | `/api/credentials` | None | Key hints only | Superadmin |
 | DELETE | `/api/credentials/{id}` | None | 204 | Superadmin |
 | GET | `/api/keys` | None | The user's SmartRoute keys | User |
@@ -2127,8 +2150,8 @@ Errors use the codes in Section 4. The `/v1` endpoints return errors in the Open
 * **Authentication.** Passwords are stored as scrypt hashes. Web sessions use an HS256 JWT that lasts 8 hours. API keys are stored as SHA-256 hashes and shown once. Each user may make 120 requests per minute.
 * **Authorisation.** Roles are checked on the server (`require_admin`, `require_superadmin`). Only owners reach their chats and documents. Admins see metadata and not content.
 * **Secrets.** Provider keys are encrypted with Fernet (`SMARTROUTE_ENCRYPTION_KEY`). Responses and the history log show key hints only. There is one key per tier and only the superadmin sets it. `.env` files never go into git.
-* **Privacy.** Detection is separate from enforcement. Eligibility runs before routing. A final check runs on the outgoing payload. Errors fail closed. A confidential chat stays confidential. Only the local model writes summaries. The audit holds no raw text and shows masked previews. Retention deletes old data.
-* **OCR.** The backend refuses OCR endpoints that are not local. The mock OCR is refused in production. Images are encoded again before OCR, which strips EXIF and GPS data.
+* **Privacy.** Detection is separate from enforcement. Eligibility runs before routing. A final check runs on the outgoing payload. Errors fail closed. A confidential chat stays confidential. Only the local model writes summaries. The audit holds no raw text and shows masked previews. Retention deletes old data. The LLM router's model reads the request, so its endpoint must be local, and production refuses to start otherwise.
+* **OCR.** The backend refuses OCR endpoints that are not local. The mock OCR is refused in production. Images are encoded again before OCR, which strips EXIF and GPS data. Tesseract runs as a local program, so nothing leaves the machine.
 * **Untrusted code (evaluation).** The sandbox runs only on Kaggle with the flag `SMARTROUTE_ALLOW_CODE_EXEC=1`. It is a separate process with CPU, memory and file limits, an empty environment with no tokens and no input stream. It uses a pass marker and a self check. It never runs in the gateway, and code questions never enter the calibration bank.
 * **Transport.** HTTPS once deployed. OCR and the local model stay on the private network.
 * **Limits of the threat model.** The host is trusted. There is no general defence against prompt injection.
@@ -2150,6 +2173,7 @@ Every requirement maps to a design element. No gaps remain.
 | FR-040 to FR-042 | UC-SUP-02, UC-USER-08, UC-USER-02 | policy API, analytics API, `retention.py` | §4, §5.5 | TC-040 to TC-042 |
 | FR-043, FR-044, FR-054, FR-055 | UC-RES-01 | `evaluation/`, `scripts/`, `code_grading.py`, `snapshot_results.py` | Figure 20, §5.4 K, L, §7 | TC-043, TC-044, TC-054, TC-055 |
 | FR-047 to FR-053 | UC-SUP-02, UC-SUP-05, UC-SYS-01, UC-USER-06 | `irt.py`, `router_v2.py`, `calibration.py`, CalibratedPolicy, ModelCardRow, EventQueryFeatures, `activate_router_v2.py` | Figures 11, 14, 21, §5.1.2, §5.4 E to H | TC-047 to TC-053 |
+| FR-057, NFR-024 | UC-SYS-01 | `llm_router.py` (LlmRoutingPolicy, LlmRouter), startup check in `config.py` | §5.4 M, §5.6 | TC-057, TC-124 |
 | NFR-001, NFR-023 | UC-SYS-01 | Closed form models, cache, regex first | §2.2, §5.4 | TC-101, TC-123 |
 | NFR-002, NFR-015 to NFR-017 | UC-USER-02, UC-USER-05 | Web frontend | §5.5.1 | TC-102, TC-115 to TC-117 |
 | NFR-003 to NFR-006, NFR-010 to NFR-014 | UC-SYS-01, UC-ADM-02, UC-SUP-03 | Rate limiter, PayloadGate, budgets, ConfidentialEvent, OCR guard, retry logic, learner versions | §4, §5.4, §5.6 | TC-103 to TC-106, TC-110 to TC-114 |
@@ -2169,7 +2193,7 @@ Every requirement maps to a design element. No gaps remain.
 
 | Level | Approach | Tools / data | Status |
 |---|---|---|---|
-| Unit | Detectors and masking, permission order, eligibility, features, ridge, policies, reward, context window, OCR client, IRT model, cards, calibration, scorers and the sandbox | pytest, synthetic data, mocks | 234 tests pass: test_hard_set 37, test_privacy 34, test_pipeline 20, test_ocr 16, test_irt 16, test_calibration 16, test_api 15, test_routing 14, test_context 13, test_router_v2 10, test_router_v2_training 9, test_evaluation 9, test_router_v2_eval 8, test_tiers 7, test_judge 7, test_latency_sim 3 |
+| Unit | Detectors and masking, permission order, eligibility, features, ridge, policies, the LLM router, reward, context window, OCR backends, IRT model, cards, calibration, scorers and the sandbox | pytest, synthetic data, mocks | 258 tests pass: test_hard_set 37, test_privacy 34, test_ocr 22, test_pipeline 20, test_calibration 20, test_irt 16, test_api 15, test_routing 14, test_context 13, test_llm_router 11, test_router_v2 10, test_router_v2_training 9, test_evaluation 9, test_router_v2_eval 8, test_tiers 7, test_judge 7, test_latency_sim 3, test_answer_limit 3 |
 | Integration | API endpoints with roles, chat streaming, documents, `/v1` with keys, learner batches and rollback, tier changes, Router v2 in the gateway, and the collection script end to end on every hard kind | TestClient, SQLite, subprocess | Implemented |
 | Privacy suite | 200 cases | `run_privacy_suite.py` | Run on the laptop (regex) and the server (all detectors): 0 of 150 unauthorised |
 | Simulation | Kaggle notebook stages against a fake Kaggle: fresh run, missing judge, no judge, restore with a new workload | Harness | All scenarios pass |
@@ -2202,7 +2226,7 @@ Non-functional requirements are verified by the measure in SRS §5 for each one:
 | cloud_enabled | true | Master switch. Off overrides every consent. |
 | allow_confidential_cloud_default | false | Organisation default |
 | require_consent_for_confidential | true | Permitted users consent for each message |
-| routing_policy | **calibrated** | rules, frozen, bandit, linucb, calibrated or calibrated_ucb |
+| routing_policy | **calibrated** | rules, frozen, bandit, linucb, calibrated, calibrated_ucb or llm |
 | reward_mode and weights | split, with 0.5, 0.3 and 0.2 | Learn quality. Weights for Q, c and l. |
 | c_ref_usd and l_ref_s | 0.002 and 10 in code. **0.0075 and 10 after calibration.** | Reference cost and latency |
 | eps_start to eps_end, decay | 0.10 to 0.02 over 1,000 | Epsilon greedy schedule |
@@ -2217,7 +2241,8 @@ Non-functional requirements are verified by the measure in SRS §5 for each one:
 | global_monthly_budget_usd | 100 | Platform cap |
 | session_expiry_minutes, metadata and audit retention | 60, then 30 and 365 days | Retention |
 | audit_preview_chars | 160 | Length of the masked preview |
-| Calibration | At least 20 and at most 60 questions, batches of 10, a budget cap | Router v2 |
+| Calibration | At least 20 and at most 60 questions, batches of 10, a budget cap. Starts only on request and can be stopped. | Router v2 |
+| SMARTROUTE_ROUTER_LLM_MODEL (setting) | qwen3:1.7b, timeout 20 s | The LLM router's model |
 
 **Appendix B: Open design issues**
 
@@ -2275,7 +2300,7 @@ We thank our supervisor, Dr. Farrukh Salim Sheikh, for his guidance on the resea
 
 **Abstract**
 
-Universities now use large language models for explanations, document questions, mathematics and code. The usual choice is all or nothing. A strong cloud model answers well but costs the most and sends private content such as identity numbers to an outside company. A local model keeps data in house but is weaker on some tasks. This project builds SmartRoute, a self hosted gateway that decides for each request whether a local model, a low cost cloud model or a strong cloud model should answer. Privacy is a hard rule. Confidential content leaves the server only when the superadmin allowed that user and the user consents for that message. Every such request is audited without storing its text, and a request with no permitted model is refused. Among the permitted models a learned router balances quality against cost and speed. We built two routers. The first learns from rewards as a contextual bandit. The second separates a question's difficulty from a model's ability, so a new model needs a few dozen calibration questions instead of retraining. Trained on 5,792 graded answers from four models over eleven datasets, the second router reached the highest answer quality of all routers on 291 held out requests and beat the first router significantly. A 200 case privacy suite recorded zero unauthorised cloud dispatches. Cloud prices are simulated for now. The second phase of the project will add real cloud models, human ratings and further experiments.
+Universities now use large language models for explanations, documents, mathematics and code. The usual choice is all or nothing. A strong cloud model answers well but costs the most and sends private content to an outside company. A local model keeps data in house but is weaker on some tasks. This project builds SmartRoute, a self hosted gateway that decides for each request whether a local model, a low cost cloud model or a strong cloud model should answer. Privacy is a hard rule. Confidential content leaves the server only when the superadmin allowed that user and the user consents for that message. Every such request is audited without storing its text, and a request with no permitted model is refused. Among the permitted models a learned router balances quality against cost and speed. We built two routers. The first learns from rewards as a contextual bandit. The second separates a question's difficulty from a model's ability, so a new model needs a few dozen calibration questions instead of retraining. A third option lets a small local model make the choice. Trained on 5,792 graded answers from four models over eleven datasets, the second router reached the highest answer quality of all routers on 291 held out requests and beat the first router significantly. A 200 case privacy suite recorded zero unauthorised cloud dispatches. Cloud prices are simulated for now. The second phase of the project will add real cloud models, human ratings and further experiments.
 
 **Keywords:** model routing, contextual bandits, item response theory, privacy, hybrid inference, large language models
 
@@ -2386,20 +2411,20 @@ SmartRoute is a gateway on the institution's GPU server. Users reach it through 
 5. A final check of the exact outgoing payload.
 6. The local tier or a permitted cloud tier.
 
-Ratings flow back into learning. If no tier is permitted the request is refused with a reason. The superadmin sets the model and key of each tier, and Router v2 lets a new model be calibrated with a few questions.
+Ratings flow back into learning. If no tier is permitted the request is refused with a reason. The superadmin sets the model and key of each tier, and Router v2 lets a new model be calibrated with a few questions. The superadmin can also select the LLM router, in which a small local model reads the request with Router v2's estimates and names one model.
 
 **[Insert block diagram]** Figure 1: High level overview of the proposed solution (Record §22.2)
 
 ### 3.2 Methodology and Development Process
 
-**Process.** We work iteratively in a Scrum like way, with two week iterations, a shared backlog and reviews with the supervisor. We chose it because the research results kept changing the design, as when Router v2 was added. Changes are merged only after the automated tests pass (234 now), and the privacy suite runs after every detector change. Development happens on a laptop with mock models. Real runs happen on the lab GPU server and on Kaggle.
+**Process.** We work iteratively in a Scrum like way, with two week iterations, a shared backlog and reviews with the supervisor. We chose it because the research results kept changing the design, as when Router v2 was added. Changes are merged only after the automated tests pass (258 now), and the privacy suite runs after every detector change. Development happens on a laptop with mock models. Real runs happen on the lab GPU server and on Kaggle.
 
 **Data, model and evaluation method (as carried out):**
 
 1. **Baseline (server).** 588 QASPER requests over 120 papers, split 60/20/20 by paper. Three local models stood in for the tiers with simulated cloud prices and latency. A pilot of 20 requests set C_ref = $0.0075 and L_ref = 10 s. A correctness judge (gemma4:26b with a checklist rubric) graded the answers. Router v1 was trained on the train split and evaluated on the test split.
 2. **Router v2.0 (Kaggle).** 848 questions: QASPER plus 260 general items from MMLU, ARC, GSM8K and Dolly. Four models answered them (gpt-oss:20b, qwen3.5:9b, phi4:14b and llama3.2:3b). Two judges graded the free form answers (gemma4:26b on all and mistral-small:24b on 30%), and the rest were scored automatically. Router v2 was trained with settings chosen on the validation split.
 3. **Router v2.1 (Kaggle).** 600 hard items graded without judges: QuALITY and FinQA documents through the document path, MATH-500, MMLU-Pro, and HumanEval and MBPP graded by unit tests in a sandbox. The router was retrained on everything.
-4. **Evaluation.** Full information replay on the held out test split. E1 compares routers with single models, the oracle, rules and Router v1 (server weights and retrained), overall and by question type. E2 swaps a model never seen before into each tier and compares inherited weights, a cold start, calibration with 20, 40 and 60 questions, a full refit and a full retrain. E3 draws the calibration curve. The statistics are paired differences with bootstrap intervals clustered by paper [38]. The evaluation code was committed before the data existed.
+4. **Evaluation.** Full information replay on the held out test split. E1 compares routers with single models, the oracle, rules and Router v1 (server weights and retrained), overall and by question type. E2 swaps a model never seen before into each tier and compares inherited weights, a cold start, calibration with 20, 40 and 60 questions, a full refit and a full retrain. E3 draws the calibration curve. The statistics are paired differences with bootstrap intervals clustered by paper [38]. The evaluation code was committed before the data existed. The LLM router is not part of the offline evaluation.
 5. **Privacy.** A suite of 200 cases (150 that must be blocked and 50 harmless look alikes), run with regex only on the laptop and with all detectors on the server.
 
 ### 3.3 Tools and Technologies
@@ -2411,13 +2436,13 @@ Table 2: Technology stack
 | Front end | Next.js 15, React 19, TypeScript, Tailwind CSS, Recharts, react-markdown | A fast and typed interface with themes, charts and Markdown answers |
 | Back end | Python, FastAPI, Uvicorn, Pydantic 2, SQLAlchemy 2 | Streaming, validation and the ML ecosystem |
 | Database | PostgreSQL 16, with SQLite for tests and on the current server | Relational storage with JSON columns |
-| Local inference and OCR | Ollama, and vLLM with baidu/Unlimited-OCR | Local models on the GPU [4], [39], [40] |
+| Local inference and OCR | Ollama, vLLM with baidu/Unlimited-OCR, and Tesseract on the CPU | Local models on the GPU [4], [39], [40] |
 | Privacy | Regex with checksums, Presidio and GLiNER-PII | Exact identifiers plus learned detection of names [35], [36] |
 | Learning and features | NumPy (ridge, LinUCB, IRT, Adam, Laplace) and MiniLM embeddings with PCA | Closed form, fast and easy to inspect [41] |
 | Evaluation | Hugging Face datasets, scikit-learn and pandas. Judges through Ollama. Our own code sandbox. | Workloads, grading and statistics |
-| Cloud providers | Anthropic, Google Gemini, Azure OpenAI and OpenAI compatible services | The cheap and strong tiers |
+| Cloud providers | Anthropic, Google Gemini, Azure OpenAI and OpenAI compatible services | The cheap and strong tiers. Gemini Flash-Lite and Flash on the free tier in the demo. |
 | Training platform | Kaggle notebooks with 2 T4 GPUs | Free GPU for collection, judging and training |
-| Deployment and testing | Docker Compose and the NVIDIA Container Toolkit, pytest, GitHub | Deployment with one command, 234 tests and version control |
+| Deployment and testing | Docker Compose and the NVIDIA Container Toolkit, pytest, GitHub | Deployment with one command, 258 tests and version control |
 
 ### 3.4 Feasibility Study
 
@@ -2429,7 +2454,7 @@ Table 2: Technology stack
 
 ## 4. Requirements
 
-The complete requirements are in the SRS [8]: 56 functional and 23 non-functional requirements. The functional requirements fall into eight groups: account and access (FR-001 to FR-005), conversation (FR-006 to FR-009, FR-014 to FR-016 and FR-056), documents (FR-017 to FR-021), privacy and audit (FR-010 to FR-013, FR-022 to FR-029 and FR-042), routing and learning (FR-030 to FR-034 and FR-047 to FR-053), the developer API (FR-035 to FR-037), administration and tiers (FR-038 to FR-041, FR-045 and FR-046) and evaluation tooling (FR-043, FR-044, FR-054 and FR-055). The tables below show the key ones.
+The complete requirements are in the SRS [8]: 57 functional and 24 non-functional requirements. The functional requirements fall into eight groups: account and access (FR-001 to FR-005), conversation (FR-006 to FR-009, FR-014 to FR-016 and FR-056), documents (FR-017 to FR-021), privacy and audit (FR-010 to FR-013, FR-022 to FR-029 and FR-042), routing and learning (FR-030 to FR-034, FR-047 to FR-053 and FR-057), the developer API (FR-035 to FR-037), administration and tiers (FR-038 to FR-041, FR-045 and FR-046) and evaluation tooling (FR-043, FR-044, FR-054 and FR-055). The tables below show the key ones.
 
 ### 4.1 Functional Requirements (Summary)
 
@@ -2444,6 +2469,7 @@ The complete requirements are in the SRS [8]: 56 functional and 23 non-functiona
 | FR-045 | When the superadmin changes a tier's model, the system shall edit the tier slot in place so that the tier's trained weights carry over. | Must |
 | FR-047 | The system shall predict each tier's answer quality from the request's difficulty and skills and the model's card (Router v2). | Must |
 | FR-049 | The system shall calibrate a tier's model with 20 to 60 automatically scored questions chosen for their information, within a budget cap. | Must |
+| FR-057 | The system shall offer an LLM router policy in which a small local model names one eligible model, with Router v2 and then the rules as the fallback. | Should |
 
 ### 4.2 Non-Functional Requirements (Summary)
 
@@ -2452,6 +2478,7 @@ The complete requirements are in the SRS [8]: 56 functional and 23 non-functiona
 | NFR-001 | The median warm routing overhead shall be below 500 ms. | Performance |
 | NFR-003 | Each user shall be limited to 120 requests per minute. | Performance |
 | NFR-023 | Router v2 shall add no model call to the request path. | Performance |
+| NFR-024 | The LLM router's model shall run on this server or the private network. | Security |
 | NFR-004 | There shall be zero unauthorised cloud dispatches across the 200 case suite (met). | Safety |
 | NFR-005 | A detector error shall block cloud dispatch in 100% of tested cases. | Safety |
 | NFR-022 | Model written code shall run only in a disposable sandbox. | Safety |
@@ -2459,7 +2486,7 @@ The complete requirements are in the SRS [8]: 56 functional and 23 non-functiona
 | NFR-010 | The audit log shall never contain raw query text. | Security |
 | NFR-013 | A failed call shall be retried at most once and the failing model skipped for 60 s. | Reliability |
 | NFR-016 | A new user shall send a first question and read its route details within 2 minutes. | Usability |
-| NFR-018 | At least 100 automated tests shall pass before each release (234 pass). | Maintainability |
+| NFR-018 | At least 100 automated tests shall pass before each release (258 pass). | Maintainability |
 | NFR-020 | The whole stack shall start on a new Linux GPU server with one Docker Compose command. | Portability |
 | NFR-021 | Experiments shall be reproducible (met). | Maintainability |
 
@@ -2514,12 +2541,12 @@ The interface puts the chat first. A collapsible sidebar holds New chat, Recents
 * **Gateway and pipeline.** One pipeline for the chat, the API and the benchmark, with streaming, retries, a cache, budgets and a cost ledger.
 * **Privacy.** Detectors (regex with checksums, Presidio and GLiNER) with filters for false positives. The ordered permission decision, eligibility before routing, the final outgoing check and fail closed behaviour. Confidential chats that stay confidential. An audit without raw text. Retention.
 * **Access control.** Three roles. A confidential permission per user. The master switch. Consent per message. API keys with privacy modes.
-* **Tiers.** One model per tier, set only by the superadmin. Organisation keys stored encrypted. Weights carried over when a model changes.
-* **Routing.** Rules. Router v1 (frozen ridge, epsilon greedy and LinUCB with forgetting and a pacer, versioned with rollback and warm start). Router v2 (IRT difficulty × ability, cards by model identity, Bayesian updates, D optimal calibration with the Calibrate button, the quality floor, the out of distribution check, a UCB variant, rating updates and an activation script), which is the default policy.
-* **Context and documents.** Detection of follow up questions, history within a token budget, local rolling summaries, BM25 search that uses the history, PDF and TXT extraction, and an OCR client (not run yet).
+* **Tiers.** One model per tier, set only by the superadmin. Organisation keys stored encrypted. Weights carried over when a model changes. In the Kaggle demo the cheap and strong tiers can be Gemini Flash-Lite and Gemini Flash on the free tier (not yet run against the real Gemini API).
+* **Routing.** Rules. Router v1 (frozen ridge, epsilon greedy and LinUCB with forgetting and a pacer, versioned with rollback and warm start). Router v2 (IRT difficulty × ability, cards by model identity, Bayesian updates, D optimal calibration with the Calibrate and Stop buttons, the quality floor, the out of distribution check, a UCB variant, rating updates and an activation script), which is the default policy. The LLM router, in which a small local model reads a structured prompt and names one eligible model, with Router v2 as the fallback.
+* **Context and documents.** Detection of follow up questions, history within a token budget, local rolling summaries, BM25 search that uses the history, PDF and TXT extraction, and OCR with Tesseract on the CPU (run in the Kaggle demo) or Unlimited-OCR through vLLM (not run yet).
 * **Interfaces.** A Next.js web app with the chat first (10 pages) and the OpenAI compatible `/v1` API.
 * **Evaluation and training.** Workload builders for 11 datasets. Resumable outcome collection. Two judges with a checklist rubric. Code grading in a sandbox. Router v1 and v2 training. Offline evaluation E1 to E3 with a clustered bootstrap. The privacy suite. Results folders with fingerprints. A resumable Kaggle notebook.
-* **Quality.** 234 automated tests.
+* **Quality.** 258 automated tests.
 
 **[Insert screenshots]** Figure 13: The chat with route details, and Settings then Models with the tier cards.
 
@@ -2611,6 +2638,7 @@ In FYP-II we will run unit, integration, system and user acceptance tests. Unit 
 | TC-042 | Retention (FR-042) | Integration test (test_api.py) | FYP-I, passing |
 | TC-043, TC-044, TC-054, TC-055 | Evaluation tooling (FR-043, FR-044, FR-054, FR-055) | Unit tests (test_evaluation.py, test_judge.py, test_hard_set.py, test_router_v2_training.py, test_router_v2_eval.py) and real runs | FYP-I, run. E4, E5 and ablations in FYP-II. |
 | TC-047 to TC-053 | Router v2 and calibration (FR-047 to FR-053) | Unit tests (test_irt.py, test_router_v2.py, test_calibration.py) | FYP-I, passing. Calibration of real cloud tiers in FYP-II. |
+| TC-057, TC-124 | LLM router (FR-057, NFR-024) | Unit tests with a mock router model (test_llm_router.py) and a startup test | FYP-I, passing. A real router model in FYP-II. |
 | TC-101, TC-102, TC-103, TC-123 | Performance (NFR-001 to NFR-003, NFR-023) | Event timings, browser timing and a load script | FYP-II |
 | TC-104 to TC-106, TC-122 | Safety (NFR-004 to NFR-006, NFR-022) | Privacy suite, unit tests and sandbox tests | FYP-I, met |
 | TC-107 to TC-112 | Security (NFR-007 to NFR-012) | Inspection, role tests and a startup test. HTTPS on deployment. | FYP-I. HTTPS in FYP-II. |
@@ -2676,7 +2704,7 @@ Human ratings of 108 blinded answers by two raters will measure how well the jud
 
 ### 8.1 Conclusion
 
-FYP-I went beyond a specification to a complete and tested system and a first round of real experiments. SmartRoute enforces privacy as a strict rule. It recorded zero unauthorised dispatches in 200 cases, it audits every confidential request without its text and it refuses rather than falling back to the cloud silently (O3, O4). It routes among three tiers with interchangeable policies and offers the same controls through an OpenAI compatible API (O5). The first server run showed that routing cannot beat the best single model when all models answer equally well, and that an online learner adapts better under drift (O2). That finding led to Router v2, which separates question difficulty from model ability. Trained on 5,792 graded answers over eleven datasets, Router v2.1 reached the highest quality of all routers and beat the previous router significantly. It also adapts to a replaced model with 60 calibration questions instead of retraining (O6). The cost objective is met with simulated prices (O1). The remaining objectives depend on real cloud tiers in FYP-II.
+FYP-I went beyond a specification to a complete and tested system and a first round of real experiments. SmartRoute enforces privacy as a strict rule. It recorded zero unauthorised dispatches in 200 cases, it audits every confidential request without its text and it refuses rather than falling back to the cloud silently (O3, O4). It routes among three tiers with seven interchangeable policies, including an LLM router in which a small local model chooses, and offers the same controls through an OpenAI compatible API (O5). The first server run showed that routing cannot beat the best single model when all models answer equally well, and that an online learner adapts better under drift (O2). That finding led to Router v2, which separates question difficulty from model ability. Trained on 5,792 graded answers over eleven datasets, Router v2.1 reached the highest quality of all routers and beat the previous router significantly. It also adapts to a replaced model with 60 calibration questions instead of retraining (O6). The cost objective is met with simulated prices (O1). The remaining objectives depend on real cloud tiers in FYP-II.
 
 ### 8.2 Future Work
 
@@ -2785,6 +2813,7 @@ FYP-I went beyond a specification to a complete and tested system and a first ro
 
 * **The change.** The proposal listed OCR of scanned documents as out of scope. It was added in FYP-I because many course materials and forms are scans or photos.
 * **How it is protected.** The OCR model (baidu/Unlimited-OCR) runs on the institution's server through vLLM. The backend refuses any OCR endpoint that is not local, strips image metadata before OCR and treats recognised text as confidential by default.
+* **OCR engine.** Where no GPU is free for OCR, as in the Kaggle demo, the Tesseract program reads images on the CPU. It also runs locally.
 * **Approval.** The change needs the supervisor's approval.
 * **A second change.** Router v2, which calibrates new models, extends the router family beyond the proposal.
 
