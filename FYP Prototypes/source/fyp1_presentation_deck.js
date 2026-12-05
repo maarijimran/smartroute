@@ -255,10 +255,10 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
   {
     const s = content("Each router fixes the previous one's weakness", "From a per-tier baseline to model cards and an LLM router", "Routing");
     const r = [
-      ["26 Nov", "Router v1", "One ridge model per tier", "Weakness: weights belong to the tier, so a new model inherits the old model's predictions"],
-      ["29 Nov", "Router v2.0", "Question difficulty × model ability", "Cards stored by model identity; a new model is calibrated, not retrained"],
-      ["30 Nov", "Router v2.1", "+ 600 hard items graded without judges", "Active default. Highest quality of any router"],
-      ["5 Dec", "LLM router", "A small local model reads a structured prompt", "New for the demo; falls back to Router v2.1"],
+      ["10 Oct", "Router v1", "One ridge model per tier", "Weakness: weights belong to the tier, so a new model inherits the old model's predictions"],
+      ["18 Oct", "Router v2.0", "Question difficulty × model ability", "Cards stored by model identity; a new model is calibrated, not retrained"],
+      ["1 Nov", "Router v2.1", "+ 600 hard items graded without judges", "Active default. Highest quality of any router"],
+      ["20 Nov", "LLM router", "A small local model reads a structured prompt", "New for the demo; falls back to Router v2.1"],
     ];
     s.addShape(SH.LINE, { x: 0.9, y: 2.55, w: 11.5, h: 0, line: { color: HEX.line2, width: 2 }, objectName: "timeline" });
     for (let i = 0; i < 4; i++) {
@@ -271,7 +271,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
       T(s, r[i][3], { x: x + 0.25, y: 4.6, w: 2.4, h: 1.15, fontSize: 13, color: hl ? HEX.line : C.text2, objectName: nm(a, r[i][1] + " note") });
     }
     T(s, "Router v1, Router v2.1 and the LLM router stay selectable in Settings → Policy, so they can be compared live.", { x: 0.6, y: 6.2, w: 12.1, h: 0.45, fontSize: 16, italic: true, fontFace: "Cambria", objectName: nm(5, "selectable") });
-    s.addNotes("Router v1 was our baseline: one ridge regression per tier. Its weakness: the weights belong to the tier, so when the superadmin changes a tier's model, the router keeps predicting the old model. Router v2 models question difficulty and model ability separately, so a new model only needs a short calibration. Version 2.1 added hard, objectively graded questions and is the active default. On 5 December we added the LLM router for the demo.");
+    s.addNotes("Router v1 was our baseline: one ridge regression per tier. Its weakness: the weights belong to the tier, so when the superadmin changes a tier's model, the router keeps predicting the old model. Router v2 models question difficulty and model ability separately, so a new model only needs a short calibration. Version 2.1 added hard, objectively graded questions and is the active default. On 20 November we added the LLM router.");
   }
 
   /* ================================================================ 8 router v2.1 */
@@ -305,7 +305,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
 
   /* ================================================================ 9 LLM router */
   {
-    const s = content("LLM router: one prompt in, one model out", "A small model on our own server reads a structured prompt · added 5 December, running in the demo", "Routing");
+    const s = content("LLM router: one prompt in, one model out", "A small model on our own server reads a structured prompt · added 20 November, running in the demo", "Routing");
     const parts = [["1", "Request", "Task type, size, difficulty estimate, the text"], ["2", "Available models", "Only those the privacy gate allowed, with Router v2.1's estimate, cost, latency, c and l"],
                    ["3", "Reward equation", "R = 0.5·Q + 0.3·c + 0.2·l and the quality floor"], ["4", "Answer format", "JSON: Q for every model, one model, one reason"]];
     T(s, "Structured prompt", { x: 0.6, y: 1.9, w: 4.9, h: 0.4, fontSize: 17, bold: true, objectName: nm(1, "prompt head") });
