@@ -38,7 +38,7 @@ Last updated: 30 November 2026. Tick items off as they are done. Background: [pr
 **Claude (when asked):**
 - [ ] Word/PDF reports from `docs/SmartRoute_Report_Content.md`.
 - [ ] Slides from the project record (charts from §21, diagrams from §22).
-- [ ] Update the offline jury prototype to the new colours.
+- [x] ~~Update the offline jury prototype to the new colours.~~ Replaced by the jury demo (`SmartRoute_Jury_Demo.html`); the old prototype was removed on 5 Dec.
 - [ ] Optional, reported as post hoc: cost-versus-quality curves; kNN / MLP / matrix-factorisation baselines; calibration that mixes random questions for unusual models.
 
 ## Timeline

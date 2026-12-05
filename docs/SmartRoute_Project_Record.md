@@ -1,6 +1,6 @@
 # SmartRoute: project record (approach, technology, results)
 
-**Source document** for reports, slides, posters and diagrams. It records what was built, how it works, which approaches were tried, every measured result, and the limits. All numbers come from the repository (`results/`, `PROGRESS.md`, the code) as of **30 November 2026**. The companion document [SmartRoute_Report_Content.md](SmartRoute_Report_Content.md) maps this content onto the FAST SRS, SDS and Final Report templates.
+**Source document** for reports, slides, posters and diagrams. It records what was built, how it works, which approaches were tried, every measured result, and the limits. All numbers come from the repository (`results/`, `PROGRESS.md`, the code) as of the **FYP-I evaluation**. The companion document [SmartRoute_Report_Content.md](SmartRoute_Report_Content.md) maps this content onto the FAST SRS, SDS and Final Report templates.
 
 **Conventions:**
 - **Measured:** run on real models and data.
@@ -58,7 +58,7 @@
 | What | Number |
 |---|---|
 | Router versions built and evaluated | 3: Router v1 (baseline), Router v2.0, Router v2.1 (active) |
-| Answers collected from real models | 1,764 (server, 26 Nov) + 3,392 (Kaggle, 29 Nov) + 2,400 (Kaggle, 30 Nov) |
+| Answers collected from real models | 1,764 (server) + 3,392 (Kaggle, Router v2.0) + 2,400 (Kaggle, hard set) |
 | Graded answers behind Router v2.1 | 5,792 from 4 models over 1,448 questions (4,628 used for fitting, 1,164 held out for testing) |
 | Datasets | 11: QASPER, MMLU, ARC-Challenge, GSM8K, Dolly, QuALITY, FinQA, MATH-500, MMLU-Pro, HumanEval, MBPP |
 | Router v2.1 vs the previous router (server weights), same test set | reward **+0.041** [+0.010, +0.077], quality **+0.036** [+0.010, +0.064] |
@@ -209,8 +209,8 @@ Supported providers: Ollama (local), Anthropic Claude, Google Gemini (OpenAI-com
 | Machine | Spec | Used for | Not used for |
 |---|---|---|---|
 | Laptop (development) | Windows 11, Python 3.13 venv, Node | Code, unit tests with mock models and SQLite, CPU-only evaluation of collected data | Model downloads or model runs |
-| GPU server (lab) | Windows 11, NVIDIA RTX 4000 Ada 20 GB, 32 GB RAM, Python 3.11, PyTorch cu130, SQLite; files on D: | First real run (26 Nov): Ollama tiers, Presidio + GLiNER, embeddings, QASPER, judge, frozen router | Docker, PostgreSQL, OCR (vLLM needs Linux) |
-| Kaggle | 2 × NVIDIA T4 (16 GB each), Linux, Python 3.13 | Router v2 data collection, judging, code grading, training (29 and 30 Nov); also hosted the backend for a laptop-frontend demo via a Cloudflare tunnel | — |
+| GPU server (lab) | Windows 11, NVIDIA RTX 4000 Ada 20 GB, 32 GB RAM, Python 3.11, PyTorch cu130, SQLite; files on D: | First real run: Ollama tiers, Presidio + GLiNER, embeddings, QASPER, judge, frozen router | Docker, PostgreSQL, OCR (vLLM needs Linux) |
+| Kaggle | 2 × NVIDIA T4 (16 GB each), Linux, Python 3.13 | Router v2 data collection, judging, code grading, training (Router v2.0 and v2.1); also hosted the backend for a laptop-frontend demo via a Cloudflare tunnel | — |
 
 ---
 
@@ -279,9 +279,9 @@ All three periods are configurable by the superadmin.
 | Name | Method | Trained on | Technical ID | Status |
 |---|---|---|---|---|
 | **Rules** | Fixed rules by task and length | — | — | Fallback; selectable |
-| **Router v1 (baseline)** | One ridge regressor per tier ("frozen"), plus epsilon-greedy and LinUCB warm-started from it | 345 QASPER training requests × 3 server models (26 Nov) | weights `frozen_router_v3.json` (v1/v2 were word-overlap versions) | Kept for comparison (Frozen policy) |
-| **Router v2.0** | Query difficulty × model ability cards (IRT) | 3,392 answers, 4 models, QASPER + general (29 Nov) | `v2-2026-11-29-3c927c2e` | Replaced; in git history |
-| **Router v2.1** | Same method, plus the hard set | 5,792 answers, 4 models, + hard documents, maths, reasoning, code (30 Nov) | `v2-2026-11-30-83c41eca` | **Active** (`backend/artifacts/router_v2.json`), default policy `calibrated` |
+| **Router v1 (baseline)** | One ridge regressor per tier ("frozen"), plus epsilon-greedy and LinUCB warm-started from it | 345 QASPER training requests × 3 server models | weights `frozen_router_v3.json` (v1/v2 were word-overlap versions) | Kept for comparison (Frozen policy) |
+| **Router v2.0** | Query difficulty × model ability cards (IRT) | 3,392 answers, 4 models, QASPER + general | `v2-2026-11-29-3c927c2e` | Replaced; in git history |
+| **Router v2.1** | Same method, plus the hard set | 5,792 answers, 4 models, + hard documents, maths, reasoning, code | `v2-2026-11-30-83c41eca` | **Active** (`backend/artifacts/router_v2.json`), default policy `calibrated` |
 
 ### 8.2 Reward (shared by every learned router)
 - **Reward:** R = 0.5·Q + 0.3·c + 0.2·l
@@ -302,7 +302,7 @@ All three periods are configurable by the superadmin.
 - **Learner state:** versioned in the database, with rollback and warm start; learners update in batches of 50 scored outcomes, using only the chosen arm's outcome.
 - **Weakness that motivated Router v2:** weights belong to a tier, not to a model. When the superadmin changes a tier's model, the router keeps predicting the **old** model's quality.
 
-### 8.4 Tier slots: weight carry-over (27 Nov)
+### 8.4 Tier slots: weight carry-over
 - **One slot per tier:** each tier is one fixed registry entry. Changing its provider or model edits the entry in place and keeps its name.
 - **Weights follow the slot:** learners store weights under that name, so a new model starts from the tier's trained weights instead of from scratch.
 - **On a change:** health and latency reset, and the change is logged in the policy history with key hints only.
@@ -430,7 +430,7 @@ LLMRouter (MIT, arXiv 2608.06867) implements 16+ routers (kNN, SVM, MLP, matrix 
 - **Sizes:** 1,448 questions (588 QASPER + 260 general + 600 hard).
 - **Test split:** 291 requests over 170 papers/items, never used for fitting or for choosing settings.
 
-**Why the hard set was added (30 Nov).** On QASPER all models scored within three points of each other: 45% of judge grades were 5/5, and on 38% of questions all four models got the same grade, so a router had nothing to choose. A finer judge scale did not help (tested: 0–100% checklist coverage reduced four-way ties only from 45% to 43%). Hard, objectively graded questions create real differences between models.
+**Why the hard set was added.** On QASPER all models scored within three points of each other: 45% of judge grades were 5/5, and on 38% of questions all four models got the same grade, so a router had nothing to choose. A finer judge scale did not help (tested: 0–100% checklist coverage reduced four-way ties only from 45% to 43%). Hard, objectively graded questions create real differences between models.
 
 **Not used (and why):**
 - **RouterBench and EmbedLLM:** their recorded answers come from other models. We used the same underlying question sources and collected our own models' answers. EmbedLLM pre-training is future work.
@@ -450,7 +450,7 @@ LLMRouter (MIT, arXiv 2608.06867) implements 16+ routers (kNN, SVM, MLP, matrix 
 | Failures | Failed, empty, truncated or refused answers | Quality 0 (reward −1 in the learners) |
 | Human ratings | — | **Not done yet:** a blinded sheet of 108 answers is ready for two raters (`backend/data/ratings_sheet.csv`) |
 
-**Why not word overlap:** on 26 Nov, word overlap said the local model was significantly worse than the strong one (−0.047, interval excluding 0); the correctness judge said it was the most accurate. Word overlap penalised formatting, not answers. Pearson correlation between the judge and word overlap: 0.34.
+**Why not word overlap:** in the first server run, word overlap said the local model was significantly worse than the strong one (−0.047, interval excluding 0); the correctness judge said it was the most accurate. Word overlap penalised formatting, not answers. Pearson correlation between the judge and word overlap: 0.34.
 
 ---
 
@@ -477,14 +477,14 @@ LLMRouter (MIT, arXiv 2608.06867) implements 16+ routers (kNN, SVM, MLP, matrix 
 - **Grading set-up:** Ollama is restarted with 4 parallel slots, and all models are removed to free disk for the judges.
 
 ### 13.3 Runs
-| Date | Where | What | Duration | Output |
-|---|---|---|---|---|
-| 26 Nov | GPU server | 588 QASPER × 3 models (1,764 answers), pilot, judge, Router v1 (frozen v3) | — | `results/2026-11-26_baseline_per_tier_ridge` |
-| 28 Nov | Kaggle (v1 notebook) | Collected everything (4 h 55 min), then failed downloading the judge | — | Superseded |
-| 29 Nov | Kaggle `notebookf49838a6fa` | 3,392 answers (4 models × 848), two judges, Router v2.0 trained | 28,493 s (7 h 55 min) | `results/2026-11-29_router_v2` |
-| 29 Nov | Laptop (CPU) | E1–E3 evaluation of v2.0 | 24 s | same folder |
-| 30 Nov | Kaggle (first attempt) | Crashed on the first FinQA answer (numeric reference) | ~11 min | Fixed in `25cebe4` |
-| 30 Nov | Kaggle (code `25cebe4`) | +600 hard items × 4 models (2,400 answers), 640 code grades, Router v2.1 trained and evaluated | ~7 h | `results/2026-11-30_router_v2_hard` |
+| Where | What | Duration | Output |
+|---|---|---|---|
+| GPU server | 588 QASPER × 3 models (1,764 answers), pilot, judge, Router v1 (frozen v3) | — | `results/2026-11-26_baseline_per_tier_ridge` |
+| Kaggle (v1 notebook) | Collected everything (4 h 55 min), then failed downloading the judge | — | Superseded |
+| Kaggle `notebookf49838a6fa` | 3,392 answers (4 models × 848), two judges, Router v2.0 trained | 28,493 s (7 h 55 min) | `results/2026-11-29_router_v2` |
+| Laptop (CPU) | E1–E3 evaluation of v2.0 | 24 s | same folder |
+| Kaggle (first attempt) | Crashed on the first FinQA answer (numeric reference) | ~11 min | Fixed in `25cebe4` |
+| Kaggle (code `25cebe4`) | +600 hard items × 4 models (2,400 answers), 640 code grades, Router v2.1 trained and evaluated | ~7 h | `results/2026-11-30_router_v2_hard` |
 
 ### 13.4 Timing measurements (T4 × 2)
 - **Collection:** QASPER answers about 7 s each (long contexts); hard items about 4.7 s each for gpt-oss (FinQA).
@@ -519,7 +519,7 @@ LLMRouter (MIT, arXiv 2608.06867) implements 16+ routers (kNN, SVM, MLP, matrix 
 
 ## 15. Results
 
-### 15.1 Router v1 baseline (26 Nov, server, QASPER test split, 116 requests)
+### 15.1 Router v1 baseline (server, QASPER test split, 116 requests)
 | Policy | Quality | Cost $/req | Saving vs strong | Reward |
 |---|---|---|---|---|
 | only qwen3.6:27b (strong) | 0.644 | 0.00988 | 0% | 0.473 |
@@ -544,7 +544,7 @@ LLMRouter (MIT, arXiv 2608.06867) implements 16+ routers (kNN, SVM, MLP, matrix 
 
 Warm-starting LinUCB from the frozen router cut regret by about a third.
 
-### 15.2 Router v2.0 (29 Nov; QASPER + general; test 169 requests)
+### 15.2 Router v2.0 (QASPER + general; test 169 requests)
 **Predicting answer quality (validation, 680 answers):**
 | Predictor | Log loss | Brier | AUC |
 |---|---|---|---|
@@ -570,7 +570,7 @@ Warm-starting LinUCB from the frozen router cut regret by about a third.
 
 **Found:** qwen3.5:9b scored 0.16 on GSM8K, against about 0.93 for the others. With thinking off and a prompt asking for "a single number", it replied with a bare guessed number (2–4 tokens). This is a prompt artefact; the items were kept as collected.
 
-### 15.3 Router v2.1 (30 Nov; + hard set; test 291 requests over 170 papers/items) — **current**
+### 15.3 Router v2.1 (+ hard set; test 291 requests over 170 papers/items) — **current**
 **Per-model quality on the hard set (all splits):**
 | Source | llama3.2:3b | qwen3.5:9b | phi4:14b | gpt-oss:20b |
 |---|---|---|---|---|
@@ -717,7 +717,7 @@ All 14 over-blocks are academic text with numbers. GLiNER labels token counts as
 7. **Test size:** 291 requests (72 hard, 50 hard-document), so intervals are wide for some comparisons.
 8. **Calibration is unreliable for very different models** below 60 questions (E3).
 9. **No pre-registered protocol document:** the design was fixed in code committed before the data. Later changes are reported as post hoc.
-10. **A small label-free leak:** the embedding PCA (`features.json`) was fitted on the 26 Nov workload's train split, which overlaps some new test papers. It uses no labels and is reported.
+10. **A small label-free leak:** the embedding PCA (`features.json`) was fitted on the first QASPER workload's train split, which overlaps some new test papers. It uses no labels and is reported.
 11. **Not run yet:** any cloud API, OCR, Docker, PostgreSQL, the human ratings, E4/E5 and the ablations.
 12. **Single domain for documents** (NLP papers, stories, financial reports); English only.
 
@@ -795,21 +795,9 @@ All 14 over-blocks are academic text with numbers. GLiNER labels token counts as
 | LLM router | 20 Nov |
 | FYP-I evaluation | 7 Dec |
 
-**Work log:**
+Day-by-day progress is tracked in `PROGRESS.md`.
 
-| Date (2026) | Work |
-|---|---|
-| Sep | Proposal submitted (FYP-I begins in August) |
-| 9–17 Nov | Build sessions on the laptop: gateway, privacy, routing, frontend, evaluation tooling, OCR, context |
-| 17 Nov | First commit of the full system; chat-first interface |
-| 25 Nov | FYP-I SRS, SDS and Final Report drafts (Word) |
-| 26 Nov | First server run: real models, QASPER, judge, Router v1 trained and evaluated, privacy suite with ML detectors |
-| 27 Nov | Tier slots: superadmin-only models and keys; weight carry-over |
-| 28 Nov | Baseline frozen in `results/`; Router v2 built (Phases 1–3); Kaggle notebook |
-| 29 Nov | Router v2.0 trained on Kaggle and evaluated (E1–E3) |
-| 30 Nov | Hard set (QuALITY, FinQA, MATH-500, MMLU-Pro, HumanEval, MBPP); Router v2.1 trained, evaluated and made active |
-| 7 Dec | FYP-I evaluation |
-| Jan–May 2027 | FYP-II (Section 19) |
+FYP-II runs January–May 2027 (Section 19).
 
 ---
 
@@ -876,9 +864,9 @@ phi4:14b,60,0.1539,0.1573
 **Versions (bars):**
 ```csv
 router,test_quality,test_requests
-Router v1 (26 Nov),0.653,116
-Router v2.0 (29 Nov),0.699,169
-Router v2.1 (30 Nov),0.706,291
+Router v1,0.653,116
+Router v2.0,0.699,169
+Router v2.1,0.706,291
 ```
 
 **Privacy suite (bars):**
@@ -1087,7 +1075,7 @@ erDiagram
 | Training notebook | `kaggle/router_v2_training.ipynb` (generator `make_training_notebook.py`) | latest `25cebe4` |
 | Plan and decisions | `docs/plan_router_v2.md`, `docs/next_steps.md` | — |
 | Work log | `PROGRESS.md`; setup guide `SETUP.md`; context `CLAUDE.md` | — |
-| Jury prototype | `FYP Prototypes/SmartRoute_Prototype.html` (offline, single file), screenshots, deck | — |
+| Evaluation deck and jury demo | `FYP Prototypes/SmartRoute_FYP1_Final.pptx` (generator in `FYP Prototypes/source/`), `FYP Prototypes/SmartRoute_Jury_Demo.html` (offline, single file) | — |
 | Human rating sheet | `backend/data/ratings_sheet.csv` (108 answers); key `ratings_key.json` must not be shown to raters | on the server |
 
 ---
@@ -1098,7 +1086,7 @@ erDiagram
 |---|---|
 | Tier | One of three model slots: local, cheap, strong |
 | Router v1 | Baseline: one ridge regressor per tier ("frozen v3" weights) |
-| Router v2.0 / v2.1 | Difficulty × model-ability router, trained 29 / 30 Nov |
+| Router v2.0 / v2.1 | Difficulty × model-ability router; v2.1 adds the hard set |
 | Model card | A model's ability numbers and uncertainty in Router v2 |
 | Calibration | Asking a new model 20–60 automatically scored questions to fit its card |
 | Calibration bank | The validation questions used for calibration (165) |

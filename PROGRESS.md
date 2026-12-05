@@ -184,7 +184,7 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
   - **Chapters (11):** overview, easy request, LLM router (real prompt and schema), Router v2.1 with a difficulty slider, privacy and audit, OCR, Models and Calibrate, Policy and roles, Router API, measured results (E1, E2, privacy suite), stack and FYP-II.
   - **Navigation:** chapter list, arrow keys, number keys, Play, presenter view (P); links open a chapter (`#privacy/3`).
   - **Honesty:** chat chapters are marked "Illustrative run"; the Results chapter ("Measured") uses only numbers from `results/2026-11-30_router_v2_hard/`.
-  - The older click-through prototype (`SmartRoute_Prototype.html`) is kept.
+  - **5 December, clean-up:** the older click-through prototype (`SmartRoute_Prototype.html`), its screenshots (`screens/`) and the older decks (Jury Presentation, How Routers Learn, Routing Techniques, with their generators) were removed from `main`; they remain in git history.
 - **Evaluation deck (5 December):** `FYP Prototypes/SmartRoute_FYP1_Final.pptx`, 20 slides with click animations and speaker notes, built by `FYP Prototypes/source/fyp1_presentation_deck.js` (edit the generator, not the pptx).
   - **Router timeline (slide 7):** shows the project milestones: Router v1 10 October, Router v2.0 18 October, Router v2.1 1 November, LLM router 20 November.
   - **Dataset samples (slide 12):** one real item per dataset, copied from the committed `results/` files.

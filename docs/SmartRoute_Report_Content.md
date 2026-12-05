@@ -2,7 +2,7 @@
 
 **Purpose.** Ready-to-use content for the three FAST FYP-I documents, arranged in the **exact section order of each template**: the Software Requirements Specification (SRS), the Software Design Specification (SDS) and the FYP-I Final Report. Copy each section into the template, then add figures from the diagram list. Results, technology details and chart data are in the companion record [SmartRoute_Project_Record.md](SmartRoute_Project_Record.md), cited below as **"Record §n"**.
 
-**What changed since the 25 November Word drafts.** Those drafts were written before the server run and before Router v2. This version updates:
+**What changed since the first Word drafts.** Those drafts were written before the experiments and before Router v2. This version updates:
 - **Tier slots:** one model per tier, chosen only by the superadmin; personal provider keys were removed.
 - **Router v2:** model cards, calibration, the quality floor, and six routing policies instead of four.
 - **The real results:** server baseline, Router v2.0 and Router v2.1; the hard set.
@@ -27,14 +27,14 @@
 | Co-supervisor | N/A |
 | Team | Aman Malik (23K-0871), Muhammad Maarij (23K-0527), Syed Tuaha Ahmed (23K-0713) |
 | Project code | Assigned by the FYP office |
-| Document versions | SRS 1.1, SDS 1.1, Final Report 1.1 (1.0 = 25 Nov 2026 drafts) |
+| Document versions | SRS 1.1, SDS 1.1, Final Report 1.1 (1.0 = first drafts) |
 | Submission date | Fill in (FYP-I evaluation: 7 December 2026) |
 | Repository | github.com/maarijimran/smartroute (private) |
 
 **Revision history (each document):**
 | Version | Date | Description | Author |
 |---|---|---|---|
-| 1.0 | 25 Nov 2026 | First complete draft (before the server run) | SmartRoute team |
+| 1.0 | Nov 2026 | First complete draft | SmartRoute team |
 | 1.1 | Dec 2026 | Server results; tier slots; Router v2 (v2.0, v2.1); hard-set evaluation; updated requirements and design | SmartRoute team |
 
 **Abbreviations** (use in all three):
@@ -244,8 +244,8 @@ SmartRoute is a new, self-contained system between users and language models; it
 | BR-05 | Every confidential request is recorded in the audit log; the raw text is never stored there | Organisational policy |
 | BR-06 | If no model is allowed, the request is refused with a reason; there is no silent cloud fallback | Proposal |
 | BR-07 | Spending stops at the configured user and platform monthly budgets | Proposal |
-| BR-08 | Exactly one model per tier; enabling a second model in a tier is refused | Team decision (27 Nov) |
-| BR-09 | Replacing a tier's model keeps that tier's trained router weights; Router v2 cards follow the model's identity | Team decision (27–28 Nov) |
+| BR-08 | Exactly one model per tier; enabling a second model in a tier is refused | Team decision |
+| BR-09 | Replacing a tier's model keeps that tier's trained router weights; Router v2 cards follow the model's identity | Team decision |
 
 ### 2.13 Legal, Ethical and Regulatory Requirements
 - **Privacy and data protection:**
@@ -396,7 +396,7 @@ Each entry lists actors, priority, trigger, precondition, postcondition, main fl
 - **Alternatives:** 2a: already applied → stored for analysis only.
 - **Covers:** FR-015, FR-016, FR-032, FR-051.
 
-**UC-USER-07 – Manage SmartRoute API keys** (User; Must) *(changed: personal provider keys were removed on 27 Nov)*
+**UC-USER-07 – Manage SmartRoute API keys** (User; Must) *(changed: personal provider keys were removed)*
 - **Trigger:** Settings → API.
 - **Post:** keys created (hashed) or revoked.
 - **Main:**
@@ -547,8 +547,8 @@ Each entry lists actors, priority, trigger, precondition, postcondition, main fl
 | FR-035 | The system shall provide an OpenAI-compatible endpoint `/v1/chat/completions` that routes with the same privacy rules as the chat. | Must | UC-DEV-01 | T | I |
 | FR-036 | The system shall return HTTP 403 `privacy_policy_block` with the reason when an API request has no eligible model. | Must | UC-DEV-01 | T | I |
 | FR-037 | The system shall let users create and revoke SmartRoute API keys with a default privacy mode, storing only a hash of each key. | Must | UC-USER-07 | T | I |
-| FR-038 | The system shall let only the superadmin set one provider key per tier, encrypted at rest, never returned in full; users and admins cannot add, change or remove provider keys. | Must | UC-SUP-04 | T (changed 27 Nov) | I |
-| FR-039 | The system shall keep exactly one model slot per tier and let only the superadmin set its provider, model, endpoint, context window, prices and options. | Must | UC-SUP-04 | T (changed 27 Nov) | I |
+| FR-038 | The system shall let only the superadmin set one provider key per tier, encrypted at rest, never returned in full; users and admins cannot add, change or remove provider keys. | Must | UC-SUP-04 | T (changed) | I |
+| FR-039 | The system shall keep exactly one model slot per tier and let only the superadmin set its provider, model, endpoint, context window, prices and options. | Must | UC-SUP-04 | T (changed) | I |
 | FR-040 | The system shall let the superadmin edit the privacy and routing policy and keep a history of every change. | Must | UC-SUP-02 | T | I |
 | FR-041 | The system shall show analytics: requests, measured cost, local share, latency, confidential and blocked counts, and a labelled strong-only estimate. | Should | UC-USER-08 | P | I |
 | FR-042 | The system shall expire chat content and documents after 60 minutes of inactivity unless kept, routing metadata after 30 days and audit rows after 365 days. | Must | UC-USER-02 | P | I |
@@ -1182,7 +1182,7 @@ ask in batches of 10; update card; stop at max 60, or after min 20 when mean sd 
 | Settings → Policy (superadmin) | Privacy, routing policy (6), quality floor, UCB bonus, reward, budgets, retention, learner versions |
 | Settings → Models (superadmin) | Three tier cards: provider, model, endpoint, context, prices, key; card status; Calibrate |
 
-**Screenshots:** `FYP Prototypes/` (offline prototype `SmartRoute_Prototype.html` with `?step=N&panel=0&theme=dark|light&menu=acct|plus&sidebar=0`). **Fig. 24–30.**
+**Screenshots:** take them from the running app, or from the offline jury demo `FYP Prototypes/SmartRoute_Jury_Demo.html` (`#<chapter>/<step>`, `?theme=dark`). **Fig. 24–30.**
 
 #### 5.5.2 API / Service Interface Design
 | Method | Path | Role | Purpose |
@@ -1457,9 +1457,9 @@ Ratings flow back into learning. If no tier is permitted, the request is refused
 ### 3.2 Methodology and Development Process
 - **Process:** iterative, Scrum-like, with two-week iterations, a shared backlog and supervisor reviews. Changes are merged only after the automated tests pass (234 now); the privacy suite runs after every detector change. Development runs on a laptop with mock models; real runs happen on the lab GPU server and on Kaggle.
 - **Data and evaluation methodology (as executed):**
-  1. **Baseline (26 Nov, server):** 588 QASPER requests over 120 papers (60/20/20 by paper) answered by three local models standing in for the tiers (simulated cloud prices and latency). A 20-request pilot calibrated C_ref = $0.0075 and L_ref = 10 s; a correctness judge (gemma4:26b, checklist rubric) graded answers; Router v1 was trained on the train split and evaluated on the test split.
-  2. **Router v2.0 (29 Nov, Kaggle):** 848 questions (QASPER + 260 general items from MMLU, ARC, GSM8K and Dolly) answered by four models (gpt-oss:20b, qwen3.5:9b, phi4:14b, llama3.2:3b). Free-form answers were graded by two judges (gemma4:26b on all, mistral-small:24b on 30%), the rest automatically. Router v2 was trained, with settings chosen on validation.
-  3. **Router v2.1 (30 Nov, Kaggle):** 600 hard items (QuALITY and FinQA documents through the document path; MATH-500; MMLU-Pro; HumanEval and MBPP graded by unit tests in a sandbox), graded without judges; retrained on everything.
+  1. **Baseline (server):** 588 QASPER requests over 120 papers (60/20/20 by paper) answered by three local models standing in for the tiers (simulated cloud prices and latency). A 20-request pilot calibrated C_ref = $0.0075 and L_ref = 10 s; a correctness judge (gemma4:26b, checklist rubric) graded answers; Router v1 was trained on the train split and evaluated on the test split.
+  2. **Router v2.0 (Kaggle):** 848 questions (QASPER + 260 general items from MMLU, ARC, GSM8K and Dolly) answered by four models (gpt-oss:20b, qwen3.5:9b, phi4:14b, llama3.2:3b). Free-form answers were graded by two judges (gemma4:26b on all, mistral-small:24b on 30%), the rest automatically. Router v2 was trained, with settings chosen on validation.
+  3. **Router v2.1 (Kaggle):** 600 hard items (QuALITY and FinQA documents through the document path; MATH-500; MMLU-Pro; HumanEval and MBPP graded by unit tests in a sandbox), graded without judges; retrained on everything.
   4. **Evaluation:** full-information replay on the held-out test split, with:
      - E1 (same models): routers against single models, the oracle, rules and Router v1 (server weights and retrained), overall and by question type;
      - E2 (a never-seen model swapped into each tier): inherited weights, cold start, calibrated with 20/40/60 questions, full refit, full retrain;
@@ -1585,7 +1585,7 @@ Use Record §15. Suggested content:
 |---|---|---|---|---|
 | A1 | Requirements, tier and provider design | Aman Malik | Aug–Sep 2026 | Done |
 | A2 | Gateway, adapters, privacy and eligibility enforcement | Aman Malik | Oct–Nov 2026 | Done |
-| A3 | Server integration and baseline run | Aman Malik | Nov 2026–Jan 2027 | Baseline done (26 Nov); Linux and Docker pending |
+| A3 | Server integration and baseline run | Aman Malik | Nov 2026–Jan 2027 | Baseline done; Linux and Docker pending |
 | A4 | Performance tuning and deployment | Aman Malik | Feb–May 2027 | Planned |
 | M1 | Literature review and reward specification | Muhammad Maarij | Aug–Oct 2026 | Done |
 | M2 | Calibration, evaluation protocol, Router v2 design and training | Muhammad Maarij | Oct–Nov 2026 | Done (v2.0, v2.1 trained and evaluated) |
@@ -1659,7 +1659,7 @@ The cost objective is met with simulated prices, and the remaining objectives de
 - source code and SETUP guide (private repository);
 - results folders (`results/2026-11-26_baseline_per_tier_ridge`, `2026-11-29_router_v2`, `2026-11-30_router_v2_hard`);
 - the project record (`docs/SmartRoute_Project_Record.md`);
-- the offline prototype (`FYP Prototypes/SmartRoute_Prototype.html`).
+- the evaluation deck and offline jury demo (`FYP Prototypes/`).
 
 **Appendix B – Scope Change Note:**
 - **The change:** the proposal listed OCR of scanned documents as out of scope. It was added in FYP-I because many course materials and forms are scans or photos.
