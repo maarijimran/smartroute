@@ -22,6 +22,7 @@
 | File | What it is |
 |---|---|
 | `SmartRoute_Jury_Demo.html` | The jury demo above |
+| `SmartRoute_FYP1_Final.pptx` | 19-slide deck for the 7 December evaluation: problem, privacy-first pipeline, reward, Router v1 → v2.1, the LLM router, data, results (E1, E2, privacy suite), live-demo plan, objectives, limits. Fade animations step through each slide on click; speaker notes on every slide. Built by `source/fyp1_presentation_deck.js` |
 | `SmartRoute_Jury_Presentation.pptx` | 16-slide deck with speaker notes on every slide (about 20 minutes) |
 | `SmartRoute_Routing_Techniques.pptx` | 60-slide deck: every routing technique from the map (A1–A8, B9–B10, C11–C13, D1–D4) simulated step by step on one shared example, with Morph transitions and speaker notes. Present it in slide-show mode to see the animation |
 | `SmartRoute_Prototype.html` | Clickable prototype of the real screens. Open it in Chrome or Edge; it needs no internet and no server |
