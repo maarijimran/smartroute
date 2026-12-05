@@ -207,20 +207,20 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     const q = ["Cloud master switch on?", "Local-only chat or key?", "Confidential content?", "User permitted? (allow / deny / inherit)", "Consent for this message?"];
     const yes = ["yes", "no", "yes", "yes", "yes"], stop = ["no → local only", "yes → local only", "no → cloud allowed", "no → local only", "no → local only"];
     for (let i = 0; i < 5; i++) {
-      const y = 1.95 + i * 0.86, a = 2;
+      const y = 1.95 + i * 0.84, a = 2;
       s.addShape(SH.ROUNDED_RECTANGLE, { x: 6.0, y, w: 3.9, h: 0.6, rectRadius: 0.1, fill: { color: HEX.white }, line: { color: HEX.navy, width: 1.5 }, objectName: nm(a, "q box " + i) });
       T(s, q[i], { x: 6.15, y, w: 3.6, h: 0.6, fontSize: 15, bold: true, valign: "middle", objectName: nm(a, "q " + i) });
       arrow(s, 9.95, y + 0.3, 10.55, y + 0.3, a, "q stop arrow " + i);
       T(s, stop[i], { x: 10.65, y, w: 2.1, h: 0.6, fontSize: 13, color: C.text2, valign: "middle", objectName: nm(a, "q stop " + i) });
       if (i < 4) {
-        arrow(s, 7.95, y + 0.62, 7.95, y + 0.84, a, "q down " + i);
+        arrow(s, 7.95, y + 0.62, 7.95, y + 0.82, a, "q down " + i);
         T(s, yes[i], { x: 8.05, y: y + 0.6, w: 0.6, h: 0.26, fontSize: 11, color: C.accent5, objectName: nm(a, "q yes " + i) });
       }
     }
-    s.addShape(SH.ROUNDED_RECTANGLE, { x: 6.0, y: 6.2, w: 3.9, h: 0.55, rectRadius: 0.1, fill: { color: HEX.navy }, line: { color: HEX.navy }, objectName: nm(3, "allowed box") });
-    T(s, "yes → cloud allowed, audited", { x: 6.0, y: 6.2, w: 3.9, h: 0.55, fontSize: 15, bold: true, color: HEX.white, align: "center", valign: "middle", objectName: nm(3, "allowed text") });
-    arrow(s, 7.95, 1.95 + 4 * 0.86 + 0.62, 7.95, 6.18, 3, "allowed arrow");
-    T(s, "yes", { x: 8.05, y: 1.95 + 4 * 0.86 + 0.6, w: 0.6, h: 0.26, fontSize: 11, color: C.accent5, objectName: nm(3, "q yes last") });
+    s.addShape(SH.ROUNDED_RECTANGLE, { x: 6.0, y: 6.17, w: 3.9, h: 0.55, rectRadius: 0.1, fill: { color: HEX.navy }, line: { color: HEX.navy }, objectName: nm(3, "allowed box") });
+    T(s, "Cloud allowed, audited", { x: 6.0, y: 6.17, w: 3.9, h: 0.55, fontSize: 15, bold: true, color: HEX.white, align: "center", valign: "middle", objectName: nm(3, "allowed text") });
+    arrow(s, 7.95, 1.95 + 4 * 0.84 + 0.62, 7.95, 6.15, 3, "allowed arrow");
+    T(s, "yes", { x: 8.05, y: 1.95 + 4 * 0.84 + 0.62, w: 0.6, h: 0.26, fontSize: 11, color: C.accent5, objectName: nm(3, "q yes last") });
     s.addNotes("Detection uses regular expressions with checksums for structured identifiers, and Presidio and GLiNER on the server for names and addresses. Enforcement is a fixed order of rules: the master switch, local-only mode, whether anything is confidential, the superadmin's permission for that user, and the user's consent for that message. Only if all pass may confidential text go to the cloud, and it is audited.");
   }
 
