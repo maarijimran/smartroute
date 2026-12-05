@@ -34,7 +34,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16), default=ROLE_USER)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    # None = inherit the organisation default set by the superadmin.
+    # None = inherit
     allow_confidential_cloud: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=None)
     monthly_budget_usd: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -60,8 +60,8 @@ class PolicyChange(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     actor_id: Mapped[str] = mapped_column(String(32))
     actor_email: Mapped[str] = mapped_column(String(255))
-    target: Mapped[str] = mapped_column(String(64))  # "policy" or "user:<id>"
-    changes: Mapped[dict] = mapped_column(JSON)  # {field: [old, new]}
+    target: Mapped[str] = mapped_column(String(64))  # policy | user:<id>
+    changes: Mapped[dict] = mapped_column(JSON)  # Old and new
 
 
 class ModelEntry(Base):
@@ -70,11 +70,11 @@ class ModelEntry(Base):
     __tablename__ = "model_entries"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
-    name: Mapped[str] = mapped_column(String(64), unique=True, index=True)  # stable arm name
+    name: Mapped[str] = mapped_column(String(64), unique=True, index=True)  # Arm name
     display_name: Mapped[str] = mapped_column(String(128), default="")
-    vendor: Mapped[str] = mapped_column(String(32))  # see app.core.providers.VENDORS
-    model_id: Mapped[str] = mapped_column(String(128))  # provider model string or Azure deployment
-    tier: Mapped[str] = mapped_column(String(16))  # "local" | "cheap" | "strong"
+    vendor: Mapped[str] = mapped_column(String(32))  # Vendor
+    model_id: Mapped[str] = mapped_column(String(128))  # Model ID
+    tier: Mapped[str] = mapped_column(String(16))  # local | cheap | strong
     is_local: Mapped[bool] = mapped_column(Boolean, default=False)
     base_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     context_window: Mapped[int] = mapped_column(Integer, default=8192)
@@ -82,7 +82,7 @@ class ModelEntry(Base):
     price_in_per_mtok: Mapped[float] = mapped_column(Float, default=0.0)
     price_out_per_mtok: Mapped[float] = mapped_column(Float, default=0.0)
     price_updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    params: Mapped[dict] = mapped_column(JSON, default=dict)  # adapter options, see providers
+    params: Mapped[dict] = mapped_column(JSON, default=dict)  # Adapter options
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     # Live statistics
     latency_ewma_ms: Mapped[float] = mapped_column(Float, default=3000.0)
@@ -129,12 +129,12 @@ class Document(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(String(32), ForeignKey("users.id"), index=True)
     filename: Mapped[str] = mapped_column(String(255))
-    label: Mapped[str] = mapped_column(String(16), default="confidential")  # "public" | "confidential"
+    label: Mapped[str] = mapped_column(String(16), default="confidential")  # public | confidential
     pages: Mapped[int] = mapped_column(Integer, default=0)
     n_chunks: Mapped[int] = mapped_column(Integer, default=0)
     sha256: Mapped[str] = mapped_column(String(64))
-    ocr_pages: Mapped[int] = mapped_column(Integer, default=0)  # pages read by OCR
-    persist: Mapped[bool] = mapped_column(Boolean, default=False)  # opt-in: keep beyond the session expiry
+    ocr_pages: Mapped[int] = mapped_column(Integer, default=0)  # OCR pages
+    persist: Mapped[bool] = mapped_column(Boolean, default=False)  # Keep after expiry
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_used_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -157,10 +157,9 @@ class ChatSession(Base):
     title: Mapped[str] = mapped_column(String(255), default="New chat")
     privacy_mode: Mapped[str] = mapped_column(String(16), default="cloud_allowed")
     document_ids: Mapped[list] = mapped_column(JSON, default=list)
-    # Sticky label: once confidential content entered the session, everything derived
-    # from it (history, later answers) is treated as confidential too.
+    # Sticky label.
     confidential: Mapped[bool] = mapped_column(Boolean, default=False)
-    persist: Mapped[bool] = mapped_column(Boolean, default=False)  # opt-in history retention
+    persist: Mapped[bool] = mapped_column(Boolean, default=False)  # Keep history
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_active_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
@@ -185,7 +184,7 @@ class RoutingEvent(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     user_id: Mapped[str] = mapped_column(String(32), index=True)
-    source: Mapped[str] = mapped_column(String(16))  # "chat" | "api" | "eval"
+    source: Mapped[str] = mapped_column(String(16))  # chat | api | eval
     session_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     api_key_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     task: Mapped[str] = mapped_column(String(16), default="chat")
@@ -193,7 +192,7 @@ class RoutingEvent(Base):
     sensitive: Mapped[bool] = mapped_column(Boolean, default=False)
     features: Mapped[list] = mapped_column(JSON, default=list)
     eligible: Mapped[list] = mapped_column(JSON, default=list)
-    exclusions: Mapped[dict] = mapped_column(JSON, default=dict)  # {model: reason}
+    exclusions: Mapped[dict] = mapped_column(JSON, default=dict)  # Exclusions
     policy_name: Mapped[str] = mapped_column(String(32), default="")
     policy_version: Mapped[int] = mapped_column(Integer, default=0)
     chosen_model: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
@@ -206,7 +205,7 @@ class RoutingEvent(Base):
     est_out_tokens: Mapped[int] = mapped_column(Integer, default=0)
     in_tokens: Mapped[int] = mapped_column(Integer, default=0)
     out_tokens: Mapped[int] = mapped_column(Integer, default=0)
-    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)  # all attempts of this request
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)  # All attempts
     latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
     ttft_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     routing_overhead_ms: Mapped[float] = mapped_column(Float, default=0.0)
@@ -235,8 +234,8 @@ class Attempt(Base):
     event_id: Mapped[str | None] = mapped_column(String(32), index=True, nullable=True)
     user_id: Mapped[str] = mapped_column(String(32), index=True)
     model_name: Mapped[str] = mapped_column(String(64))
-    purpose: Mapped[str] = mapped_column(String(16), default="answer")  # answer|retry|judge|benchmark
-    credential_scope: Mapped[str] = mapped_column(String(16), default="local")  # local|user|platform
+    purpose: Mapped[str] = mapped_column(String(16), default="answer")  # answer | retry | judge | benchmark
+    credential_scope: Mapped[str] = mapped_column(String(16), default="local")  # local | user | platform
     status: Mapped[str] = mapped_column(String(16))
     in_tokens: Mapped[int] = mapped_column(Integer, default=0)
     out_tokens: Mapped[int] = mapped_column(Integer, default=0)
@@ -274,7 +273,7 @@ class ConfidentialEvent(Base):
     user_email: Mapped[str] = mapped_column(String(255))
     source: Mapped[str] = mapped_column(String(16))
     privacy_mode: Mapped[str] = mapped_column(String(16))
-    triggers: Mapped[list] = mapped_column(JSON, default=list)  # why it counted as confidential
+    triggers: Mapped[list] = mapped_column(JSON, default=list)  # Triggers
     entity_types: Mapped[list] = mapped_column(JSON, default=list)
     decision: Mapped[str] = mapped_column(String(32))  # cloud_allowed | cloud_blocked
     decision_reason: Mapped[str] = mapped_column(String(64))
@@ -292,7 +291,7 @@ class PolicyState(Base):
     __tablename__ = "policy_states"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
-    name: Mapped[str] = mapped_column(String(32), index=True)  # "bandit" | "linucb" | "frozen"
+    name: Mapped[str] = mapped_column(String(32), index=True)  # bandit | linucb | frozen
     version: Mapped[int] = mapped_column(Integer)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     state: Mapped[dict] = mapped_column(JSON)
@@ -312,11 +311,11 @@ class ModelCardRow(Base):
     __tablename__ = "model_cards"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
-    model_key: Mapped[str] = mapped_column(String(200), index=True)  # "<vendor>:<model_id>"
+    model_key: Mapped[str] = mapped_column(String(200), index=True)  # Card key
     query_model_version: Mapped[str] = mapped_column(String(64), index=True)
-    card: Mapped[dict] = mapped_column(JSON)  # ModelCard.to_json()
+    card: Mapped[dict] = mapped_column(JSON)  # Card
     status: Mapped[str] = mapped_column(String(16), default="learning")  # calibrating | calibrated | learning
-    calibration: Mapped[dict] = mapped_column(JSON, default=dict)  # items asked, uncertainty, cost, error
+    calibration: Mapped[dict] = mapped_column(JSON, default=dict)  # Calibration details
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     __table_args__ = (Index("ix_model_card_key_version", "model_key", "query_model_version", unique=True),)

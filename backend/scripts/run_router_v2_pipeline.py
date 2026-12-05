@@ -28,7 +28,7 @@ ROUNDS = {
     "r1": {"local": "gpt-oss:20b", "cheap": "qwen3.5:9b", "strong": "phi4:14b"},
     "r2": {"local": "llama3.2:3b"},
 }
-JUDGES = {"gemma4:26b": 1.0, "mistral-small:24b": 0.3}  # judge -> share of answers it grades (agreement sample)
+JUDGES = {"gemma4:26b": 1.0, "mistral-small:24b": 0.3}  # Judge shares
 GENERAL = {"mmlu": 80, "arc": 40, "gsm8k": 80, "open": 60}
 SCRIPTS = os.path.join(_common.BACKEND_DIR, "scripts")
 DONE_FILE = _common.data_path("router_v2_stages_done.txt")

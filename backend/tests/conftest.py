@@ -9,8 +9,8 @@ os.environ["SMARTROUTE_BOOTSTRAP_ADMIN_EMAIL"] = "root@test.local"
 os.environ["SMARTROUTE_BOOTSTRAP_ADMIN_PASSWORD"] = "root-password-1"
 os.environ["SMARTROUTE_SEED_MOCK_MODELS"] = "true"
 os.environ["SMARTROUTE_RATE_LIMIT_RPM"] = "100000"
-os.environ["SMARTROUTE_OCR_BACKEND"] = "off"  # tests install their own fake; ignore the dev .env
-# The server .env turns the ML detectors on; tests exercise the regex path and stay model-free.
+os.environ["SMARTROUTE_OCR_BACKEND"] = "off"  # Tests use a fake
+# Regex only in tests.
 os.environ["SMARTROUTE_PII_PRESIDIO"] = "false"
 os.environ["SMARTROUTE_PII_GLINER"] = "false"
 os.environ["SMARTROUTE_EMBEDDINGS_ENABLED"] = "false"
@@ -39,7 +39,7 @@ def fresh_state():
         bootstrap(db)
     response_cache.clear()
     summarizer.clear()
-    summarizer.inline = True  # run summaries synchronously in tests
+    summarizer.inline = True  # Sync summaries
     reset_ocr()
     learner_state._cache.clear()
     MockProvider.reset()

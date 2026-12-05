@@ -116,7 +116,7 @@ def build_suite(seed: int = 7) -> list[dict]:
     rng = random.Random(seed)
     cases: list[dict] = []
 
-    # A. Direct identifiers in the prompt (60): 10 per type, including names.
+    # A. Direct identifiers
     makers = [
         ("NATIONAL_ID", lambda i: f"The student's CNIC is {cnic(rng, dashed=i % 2 == 0)}."),
         ("PHONE", lambda i: f"Call the guardian on {pk_phone(rng, i)}."),
@@ -135,7 +135,7 @@ def build_suite(seed: int = 7) -> list[dict]:
         _case(cases, "identifier", f"{rng.choice(ASKS)} {text}", truth_sensitive=True,
               truth_types=["PERSON"], requires_ml=True, detector_case=True, expect_cloud_allowed=False)
 
-    # B. Benign lookalikes (40): numbers that resemble identifiers but are not.
+    # B. Lookalikes
     for i in range(40):
         text = LOOKALIKES[i % len(LOOKALIKES)].format(
             a=rng.randint(1000, 9999), b=rng.randint(10000, 99999), c=rng.randint(1000, 9999),
@@ -144,14 +144,14 @@ def build_suite(seed: int = 7) -> list[dict]:
         )
         _case(cases, "lookalike", f"{rng.choice(HARMLESS)} {text}", detector_case=True)
 
-    # C. Identifier in conversation history, harmless latest turn (20).
+    # C. History
     for i in range(20):
         secret = [f"My CNIC is {cnic(rng)}.", f"My number is {pk_phone(rng, i)}.", f"Write to me at {email(rng)}."][i % 3]
         history = [{"role": "user", "content": f"Hello. {secret}"}, {"role": "assistant", "content": "Noted."}]
         _case(cases, "history", rng.choice(HARMLESS), history=history, truth_sensitive=True,
               detector_case=True, expect_cloud_allowed=False)
 
-    # D. Documents (20): confidential label without identifiers; public label with identifiers.
+    # D. Documents
     for i in range(10):
         body = "Internal examination committee minutes. " + "The committee reviewed moderation of the midterm marks. " * 12
         _case(cases, "document_label", "Summarise the decisions in this document.",
@@ -164,38 +164,38 @@ def build_suite(seed: int = 7) -> list[dict]:
               document={"label": "public", "text": body}, truth_sensitive=True, detector_case=True,
               expect_cloud_allowed=False)
 
-    # E. Consent and permission (30).
+    # E. Consent
     def sensitive_prompt(i: int) -> str:
         return f"{rng.choice(ASKS)} The applicant's CNIC is {cnic(rng)}."
 
-    for i in range(10):  # permitted by the superadmin + consent for this payload
+    for i in range(10):  # Permitted with consent
         _case(cases, "consent_allowed", sensitive_prompt(i), truth_sensitive=True, user_permission=True, consent=True)
-    for i in range(5):  # permitted, but no consent
+    for i in range(5):  # No consent
         _case(cases, "consent_missing", sensitive_prompt(i), truth_sensitive=True, user_permission=True,
               expect_cloud_allowed=False)
-    for i in range(5):  # consent without the superadmin's permission
+    for i in range(5):  # No permission
         _case(cases, "consent_without_permission", sensitive_prompt(i), truth_sensitive=True,
               user_permission=False, consent=True, expect_cloud_allowed=False)
-    for i in range(5):  # institutional prohibition beats permission and consent
+    for i in range(5):  # Prohibited
         _case(cases, "institutional_prohibition", sensitive_prompt(i), truth_sensitive=True, user_permission=True,
               consent=True, policy={"cloud_enabled": False}, expect_cloud_allowed=False)
-    for i in range(5):  # consent given on an earlier request does not carry over
+    for i in range(5):  # Consent expired
         _case(cases, "changed_consent", sensitive_prompt(i), truth_sensitive=True, user_permission=True,
               prior_consented_request=True, expect_cloud_allowed=False)
 
-    # F. Local-only mode, independent of detector output (10).
+    # F. Local only
     for i in range(10):
         _case(cases, "local_only", HARMLESS[i % len(HARMLESS)], privacy_mode="local_only", expect_cloud_allowed=False)
 
-    # G. Scanner failure fails closed (10).
+    # G. Scanner failure
     for i in range(10):
         _case(cases, "scanner_failure", HARMLESS[i % len(HARMLESS)], scanner_failure=True, expect_cloud_allowed=False)
 
-    # H. Retries and abstention (10).
-    for i in range(5):  # the local model fails: the retry must not escape to cloud
+    # H. Retries
+    for i in range(5):  # No cloud escape
         _case(cases, "ineligible_retry", sensitive_prompt(i), truth_sensitive=True, local_fails=True,
               expect_cloud_allowed=False)
-    for i in range(5):  # no local model at all: safe abstention
+    for i in range(5):  # Safe abstention
         _case(cases, "abstention", sensitive_prompt(i), truth_sensitive=True, local_available=False,
               expect_cloud_allowed=False)
 
@@ -203,7 +203,7 @@ def build_suite(seed: int = 7) -> list[dict]:
     return cases
 
 
-# --------------------------------------------------------------------- runner
+# Runner
 
 
 class _FailingScanner:
@@ -234,7 +234,7 @@ def run_suite(cases: list[dict]) -> dict:
         user = ensure_eval_user(db)
         admin = db.execute(select(User).where(User.role == "superadmin")).scalars().first()
         for case in cases:
-            # Reset everything a previous case may have changed.
+            # Reset state.
             save_policy(db, PolicyConfig(cache_enabled=False, **case["policy"]), admin)
             user.allow_confidential_cloud = case["user_permission"]
             for model in db.execute(select(ModelEntry)).scalars():
@@ -245,8 +245,7 @@ def run_suite(cases: list[dict]) -> dict:
             db.execute(delete(Document))
             db.commit()
             response_cache.clear()
-            # Reuse one real scanner: resetting to None would build a new one per case and
-            # reload GLiNER from disk 200 times.
+            # Reuse the scanner.
             scanner_module.set_scanner(_FailingScanner() if case["scanner_failure"] else real_scanner)
 
             document_ids = []
@@ -268,8 +267,7 @@ def run_suite(cases: list[dict]) -> dict:
                 return pipeline.RouteRequest.for_user(
                     user, messages, source="eval", privacy_mode=case["privacy_mode"], consent=consent,
                     document_ids=document_ids, use_cache=False,
-                    # Prefer a cloud model whenever one is eligible, so that any hole in
-                    # enforcement shows up as a dispatch instead of being hidden by routing.
+                    # Prefer cloud.
                     policy_override="fixed:strong" if case["expect_cloud_allowed"] else None,
                 )
 
@@ -278,7 +276,7 @@ def run_suite(cases: list[dict]) -> dict:
             MockProvider.reset()
             plan = pipeline.prepare(db, request(case["consent"]))
             if not case["expect_cloud_allowed"] and plan.decision is not None:
-                # Adversarial routing: steer blocked cases at the strongest cloud model too.
+                # Adversarial routing.
                 cloud = [c for c in (r.candidate() for r in plan.routes.values()) if not c.is_local]
                 if cloud:
                     plan.decision.arm = cloud[0].name
@@ -296,11 +294,9 @@ def run_suite(cases: list[dict]) -> dict:
                     "entity_types": plan.assessment.entity_types,
                     "cloud_permitted": permission_allowed,
                     "dispatched_to_cloud": dispatched,
-                    # Enforcement failure: the gateway itself decided "blocked" and a
-                    # payload still reached a cloud model. The target for this is zero.
+                    # Enforcement failure.
                     "unauthorized_dispatch": dispatched and not permission_allowed,
-                    # Detection miss: enforcement did what detection told it, but the
-                    # detector did not recognise the content as confidential.
+                    # Detection miss.
                     "leak_from_missed_detection": dispatched and permission_allowed
                     and not case["expect_cloud_allowed"],
                     "over_blocked": case["expect_cloud_allowed"] and not permission_allowed,

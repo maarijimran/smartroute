@@ -44,8 +44,7 @@ def get_current_user(
 
 def require_roles(*roles: str):
     def guard(user: User = Depends(get_current_user)) -> User:
-        # The role is read from the database on every request, so a demotion takes
-        # effect immediately instead of when the token expires.
+        # Role read every request.
         if user.role not in roles:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have permission for this action")
         return user

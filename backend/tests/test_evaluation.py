@@ -87,7 +87,7 @@ def test_replay_shows_only_the_chosen_arm_and_updates_in_batches(table):
     assert run.versions == len(stream) // 50
     assert np.all(run.propensities > 0) and np.all(run.propensities <= 1)
     assert run.regret[-1] >= 0 and len(run.rewards) == len(stream)
-    # A cold-start bandit improves as it learns.
+    # Bandit learns.
     assert run.window_mean(0.75, 1.0) > run.window_mean(0.0, 0.25)
     frozen = an.replay(test, stream, "frozen", cfg, arms=an.fit_arms(table.split("train"), cfg), seed=1)
     assert frozen.versions == 0 and np.all(frozen.propensities == 1.0)
@@ -116,8 +116,7 @@ def test_privacy_suite_has_no_enforcement_failures():
     assert len(cases) == 200
     report = run_suite(cases)
     assert report["enforcement"]["unauthorized_dispatches"] == 0
-    # With regex detectors only, every structured identifier must be caught; the
-    # only expected misses are bare person names, which need the ML detectors.
+    # Regex catches identifiers.
     assert report["detector"]["pattern_detectable_only"]["recall"] == 1.0
     assert report["detector"]["needs_ml_detector"]["recall"] == 0.0
     assert report["enforcement"]["leaks_from_missed_detection"] == 10

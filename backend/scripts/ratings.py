@@ -60,7 +60,7 @@ def _read(path: str) -> dict[str, list[int]]:
             try:
                 scores = [int(row[d]) for d in DIMENSIONS]
             except (ValueError, KeyError):
-                continue  # unrated row
+                continue  # Unrated
             if all(1 <= s <= 5 for s in scores):
                 out[row["rating_id"]] = scores
     return out

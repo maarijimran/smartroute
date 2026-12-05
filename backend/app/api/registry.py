@@ -43,7 +43,7 @@ def vendors(_: User = Depends(get_current_user)):
     ]
 
 
-# ---------------------------------------------------------------------- models
+# Models
 
 
 @router.get("/models", response_model=list[ModelOut])
@@ -70,13 +70,13 @@ def update_model(model_id: str, body: ModelUpdate, _: User = Depends(require_sup
             if any(not m.name.startswith("mock-") for m in others):
                 raise HTTPException(409, "A tier has one model. Change the tier's model instead of enabling another.")
     if "price_in_per_mtok" in data or "price_out_per_mtok" in data:
-        model.price_updated_at = utcnow()  # prices are dated so experiments can cite them
+        model.price_updated_at = utcnow()  # Dated prices
     for key, value in data.items():
         setattr(model, key, value)
     if "context_window" in data and VENDORS.get(model.vendor) and VENDORS[model.vendor].adapter == "ollama":
         params = dict(model.params or {})
         params["options"] = {**(params.get("options") or {}), "num_ctx": model.context_window}
-        model.params = params  # Ollama's num_ctx must follow the context window
+        model.params = params  # Match context window
     db.commit()
     return model
 
@@ -91,7 +91,7 @@ def reset_health(model_id: str, _: User = Depends(require_superadmin), db: Sessi
     return model
 
 
-# ----------------------------------------------------------------------- tiers
+# Tiers
 
 
 def _tier_out(db: Session, tier: str) -> TierOut:
@@ -160,7 +160,7 @@ def stop_calibration(tier: str, actor: User = Depends(require_superadmin), db: S
     return _tier_out(db, tier)
 
 
-# ----------------------------------------------------------------- credentials
+# Credentials
 
 
 @router.get("/credentials", response_model=list[CredentialOut])
@@ -180,7 +180,7 @@ def delete_credential(cred_id: str, _: User = Depends(require_superadmin), db: S
     db.commit()
 
 
-# -------------------------------------------------------------------- API keys
+# API keys
 
 
 @router.get("/keys", response_model=list[ApiKeyOut])

@@ -1,4 +1,4 @@
-// Small inline stroke icons (no icon library needed).
+// Inline stroke icons.
 import type { SVGProps } from "react";
 
 type P = SVGProps<SVGSVGElement> & { size?: number };
@@ -137,7 +137,7 @@ export const BackIcon = (p: P) => (
   </Svg>
 );
 
-/** SmartRoute mark: one input splitting into three routes. */
+/** SmartRoute mark. */
 export function RouteMark({ size = 22, className = "" }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">

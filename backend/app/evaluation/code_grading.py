@@ -22,14 +22,13 @@ import textwrap
 
 ENV_FLAG = "SMARTROUTE_ALLOW_CODE_EXEC"
 TIMEOUT_S = 10
-MEMORY_BYTES = 2 << 30  # 2 GiB of address space (1 GiB breaks some numeric imports)
-FILE_BYTES = 10 << 20  # 10 MiB per file, output included
+MEMORY_BYTES = 2 << 30  # 2 GiB
+FILE_BYTES = 10 << 20  # 10 MiB
 PASS_MARKER = "__SMARTROUTE_ALL_TESTS_PASSED__"
 
 _FENCE = re.compile(r"```(?:python|py|Python)?[ \t]*\n(.*?)```", re.S)
 
-# Runs in the child: set the limits, start a new session (so a timeout can end the whole
-# group), then run the candidate as __main__.
+# Child limits and session.
 _LAUNCHER = """
 import os, runpy, sys
 path, cpu, mem, fsize = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
@@ -66,13 +65,10 @@ def program_for(item: dict, answer: str) -> str:
         entry = tests["entry_point"]
         prompt = tests["prompt"].rstrip()
         if re.search(rf"^\s*def\s+{re.escape(entry)}\s*\(", code, re.M):
-            # A complete function: keep the prompt first, for its imports (List in type hints)
-            # and helper functions; the prompt alone is valid Python (a function whose body is
-            # its docstring), and the model's definition then replaces it. Without the prompt,
-            # 12 of 80 sampled items failed with NameError on correct answers.
+            # Keep the prompt first.
             code = prompt + "\n\n\n" + code
         else:
-            # Only the body: put it under the given signature.
+            # Body only.
             code = prompt + "\n" + textwrap.indent(textwrap.dedent(code), "    ")
         tail = f"{tests['test']}\n\ncheck({entry})\n"
     elif tests["style"] == "mbpp":
@@ -97,7 +93,7 @@ def run_program(program: str, timeout_s: float = TIMEOUT_S) -> tuple[bool, str]:
             fh.write(_LAUNCHER)
         env = {"PATH": "/usr/bin:/bin", "HOME": tmp, "TMPDIR": tmp,
                "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
-        if os.name == "nt":  # tests on a Windows laptop: Python cannot start without SYSTEMROOT
+        if os.name == "nt":  # Windows needs SYSTEMROOT
             env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
         out_path, err_path = os.path.join(tmp, "stdout.txt"), os.path.join(tmp, "stderr.txt")
         cmd = [sys.executable, "-I", launcher, path, str(int(timeout_s)), str(MEMORY_BYTES), str(FILE_BYTES)]

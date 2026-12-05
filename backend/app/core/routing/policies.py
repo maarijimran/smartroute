@@ -16,7 +16,7 @@ from .irt import OOD_THRESHOLD, ModelCard, QueryModel
 
 TIER_LOCAL, TIER_CHEAP, TIER_STRONG = "local", "cheap", "strong"
 
-# Thresholds of the explainable rule baseline (research guide 4.1).
+# Rule thresholds.
 RULE_SHORT_TOKENS = 300
 RULE_LONG_TOKENS = 6000
 RULE_HARD_COMPLEXITY = 0.60
@@ -29,7 +29,7 @@ class Candidate:
     is_local: bool
     est_cost_usd: float
     latency_s: float
-    model_key: str = ""  # "<vendor>:<model_id>": which model card applies (Router v2)
+    model_key: str = ""  # Card key
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,7 @@ class Decision:
     explored: bool
     explanation: str
     scores: dict[str, float] = field(default_factory=dict)
-    # Per candidate: how its score was built (shown in the chat's route details).
+    # Score breakdown.
     breakdown: dict[str, dict] = field(default_factory=dict)
 
 
@@ -83,7 +83,7 @@ def _rounded(parts: dict) -> dict:
 
 
 def _argmax(scores: dict[str, float]) -> str:
-    # Ties resolve to the first candidate, which keeps decisions reproducible.
+    # Ties go first.
     return max(scores, key=lambda name: scores[name])
 
 
@@ -122,7 +122,7 @@ class FixedPolicy:
         for c in candidates:
             if (self.model and c.name == self.model) or (self.tier and c.tier == self.tier):
                 return Decision(c.name, 1.0, False, f"fixed choice {self.model or self.tier}")
-        return None  # caller abstains; a fixed request is never silently rerouted
+        return None  # Never reroute
 
 
 class RandomPolicy:
@@ -178,8 +178,7 @@ class EpsilonGreedyPolicy:
         eps = epsilon(cfg, arms.n_scored) if k > 1 else 0.0
         explored = bool(rng.random() < eps)
         arm = candidates[int(rng.integers(k))].name if explored else best
-        # Logged propensity is the true probability of the action that was taken:
-        # the greedy arm can also be drawn by the uniform exploration step.
+        # True propensity.
         propensity = (1 - eps) + eps / k if arm == best else eps / k
         how = f"explored (epsilon={eps:.3f})" if explored else f"greedy (epsilon={eps:.3f})"
         return Decision(arm, float(propensity), explored, f"bandit {how}; utility {scores[arm]:.3f}", scores,

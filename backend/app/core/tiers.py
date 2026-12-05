@@ -23,12 +23,10 @@ from .cache import response_cache
 from .providers import VENDORS
 
 TIERS = ("local", "cheap", "strong")
-# Names given to slots created on a fresh install. Existing installations keep the
-# names they already have (e.g. sim-cheap), because the trained weights are stored
-# under those names.
+# Default slot names.
 DEFAULT_SLOT_NAMES = {"local": "local-default", "cheap": "cheap", "strong": "strong"}
 DEFAULT_LATENCY_MS = 3000.0
-# Models the first versions seeded before any provider was chosen; removed if unused.
+# Legacy seeds.
 LEGACY_SEEDS = {("claude-haiku", "claude-haiku-5-5"), ("claude-opus", "claude-opus-5-5")}
 
 
@@ -86,9 +84,9 @@ def ensure_slots(db: Session) -> None:
                 is_local=True,
                 context_window=8192,
                 max_output_tokens=2048,
-                # Ollama truncates silently when num_ctx is below the real prompt size.
+                # Avoid silent truncation.
                 params={"options": {"num_ctx": 8192}},
-                # With mock models seeded (laptop) nothing should try to reach Ollama.
+                # No Ollama with mocks.
                 enabled=not settings.mock_models_enabled,
             ))
         else:
@@ -133,7 +131,7 @@ def set_tier(
     if preset.adapter == "mock" and settings.is_production:
         raise TierError("Mock models are not available in production")
     if tier == "local" and not _is_local_vendor(vendor, tier):
-        # The local tier is where confidential requests go; it must run on this server.
+        # Local tier stays local.
         raise TierError("The local tier must be a model served by Ollama on this server")
     model_id = (model_id or "").strip()
     if not model_id:
@@ -161,7 +159,7 @@ def set_tier(
     new_params = dict(params) if params is not None else ({} if changed_model else dict(entry.params or {}))
     if preset.adapter == "ollama":
         options = dict(new_params.get("options") or {})
-        options["num_ctx"] = context_window  # must equal the context window (see SETUP.md)
+        options["num_ctx"] = context_window  # Context window
         new_params["options"] = options
 
     entry.vendor = vendor
@@ -178,12 +176,12 @@ def set_tier(
     entry.params = new_params
     entry.enabled = True
     if changed_model:
-        # Health and latency belong to the old model.
+        # Reset health.
         entry.latency_ewma_ms = DEFAULT_LATENCY_MS
         entry.unhealthy_until = None
         entry.last_error = None
 
-    # One model per tier: any other entry in the tier stops being routable.
+    # One model per tier.
     for other in db.execute(select(ModelEntry).where(ModelEntry.tier == tier, ModelEntry.id != entry.id)).scalars():
         if not _is_mock(other):
             other.enabled = False
@@ -202,7 +200,7 @@ def set_tier(
         elif cred is not None and api_version is not None:
             cred.api_version = api_version.strip() or None
     elif cred is not None:
-        db.delete(cred)  # a local model needs no key; do not keep an unused secret
+        db.delete(cred)  # Drop unused key
         key_change = [f"…{cred.key_hint}", None]
 
     new = {
@@ -219,7 +217,7 @@ def set_tier(
     db.commit()
     db.refresh(entry)
     if changed_model:
-        response_cache.clear()  # cached answers came from the previous model
+        response_cache.clear()  # Stale answers
     return entry
 
 

@@ -104,8 +104,7 @@ def chat_completions(
     if pinned and user.role == ROLE_USER and not cfg.users_may_pin_model:
         return _error(403, "Choosing a specific model is disabled; use 'smartroute/auto'.", "permission_error", "pin_disabled")
 
-    # A key created as local-only is a hard restriction: a request can tighten the
-    # privacy mode but never loosen it.
+    # Local-only keys cannot be loosened.
     requested = (options.privacy_mode if options and options.privacy_mode else x_smartroute_privacy) or ""
     requested = requested.replace("-", "_").lower()
     local_only = key.default_privacy_mode == LOCAL_ONLY or requested == LOCAL_ONLY

@@ -35,7 +35,7 @@ def load_qasper():
 
     try:
         ds = load_dataset("allenai/qasper")
-    except Exception as first:  # newer `datasets` releases refuse script-based datasets
+    except Exception as first:  # Script dataset fallback
         try:
             ds = load_dataset("allenai/qasper", revision="refs/convert/parquet")
         except Exception as second:
@@ -98,7 +98,7 @@ def main() -> None:
     usable.sort(key=lambda p: p["id"])
     papers = rng.sample(usable, args.papers)
 
-    # Document-level split first.
+    # Split by document.
     order = papers[:]
     rng.shuffle(order)
     n_train, n_val = int(0.6 * len(order)), int(0.2 * len(order))
@@ -128,7 +128,7 @@ def main() -> None:
         else:
             add(paper, "explain", "explain", EXPLAIN_PROMPT, [paper["abstract"]])
 
-    # Stress cases reuse questions that were NOT used above where possible.
+    # Unused questions first.
     spare = [(p, q) for p in papers for q in p["answerable"][3:]]
     rng.shuffle(spare)
     longest = sorted(papers, key=lambda p: len(p["text"]), reverse=True)[:40]

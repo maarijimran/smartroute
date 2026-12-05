@@ -53,15 +53,14 @@ from .tokens import count_messages, count_tokens
 
 log = logging.getLogger(__name__)
 
-RECENT_SHARE = 0.6  # share of the history budget for verbatim recent exchanges
+RECENT_SHARE = 0.6  # Verbatim share
 PREVIOUS_QUESTION_WEIGHT = 0.6
 PREVIOUS_ANSWER_WEIGHT = 0.3
 PREVIOUS_ANSWER_TERMS = 10
 SHORT_FOLLOW_UP_WORDS = 10
 MEMORY_HEADER = "Summary of the earlier conversation (written on this server):"
 
-# Words that carry no topic of their own, so a message made only of these (plus
-# words already used in the last exchange) must be referring back.
+# Words with no topic.
 GENERIC = frozenset(
     """why how what which who whom whose when where more less example examples explain explained
     elaborate mean means meaning detail details detailed shorter simpler longer short simple long
@@ -69,10 +68,9 @@ GENERIC = frozenset(
     give tell me show about so then also further continue go on make rewrite rephrase summarise
     summarize briefly simply instead other another one ones point points part parts""".split()
 )
-# Connectors that continue the thread even when they name a new item:
-# "What about batch normalization?", "And for CNNs?"
+# Thread connectors.
 _CONNECTOR_START = re.compile(r"^\s*(?:and|also|but|then|instead|what about|how about|what else|and what about)\b", re.I)
-# Requests to rework or extend the previous answer: "Make it shorter", "Why?"
+# Rework requests.
 _FOLLOW_UP_START = re.compile(
     r"^\s*(?:so|ok(?:ay)?|why|how so|in what way|more|elaborate|expand|continue|go on|tell me more|"
     r"explain (?:that|this|it|them|more|further)|make it|rewrite|rephrase|shorten|simplify|shorter|simpler|"
@@ -87,7 +85,7 @@ _ANAPHORA = re.compile(
 )
 
 
-# ------------------------------------------------------------- turn analysis
+# Turn analysis
 
 
 @dataclass
@@ -113,13 +111,13 @@ def is_follow_up(question: str, previous_question: str, previous_answer: str) ->
     seen = set(tokenize(previous_question)) | set(tokenize(previous_answer))
     novel = [w for w in words if w not in GENERIC and w not in seen]
     if not novel:
-        return True  # nothing new: "Why?", "Make it shorter", "Explain the results more"
+        return True  # Nothing new
     if _ANAPHORA.search(question) and len(words) <= SHORT_FOLLOW_UP_WORDS:
-        return True  # "Is it better than BERT?"
+        return True  # Comparison
     if _CONNECTOR_START.search(question) and len(novel) <= CONNECTOR_NOVEL_WORDS:
-        return True  # "What about batch normalization?", "And for CNNs?"
+        return True  # Connector
     if _FOLLOW_UP_START.search(question) and len(novel) <= 1:
-        return True  # "Explain more about pooling"
+        return True  # Asks for more
     return False
 
 
@@ -148,7 +146,7 @@ def retrieval_query(question: str, turn: TurnContext) -> dict[str, float]:
     return weights
 
 
-# ---------------------------------------------------------- history window
+# History window
 
 
 def group_exchanges(messages: list[dict]) -> list[list[dict]]:
@@ -211,9 +209,9 @@ def history_key(user_id: str, messages: list[dict]) -> str:
 @dataclass
 class ContextWindow:
     recent: list[dict]
-    omitted: list[dict] = field(default_factory=list)  # not sent, still privacy-assessed
+    omitted: list[dict] = field(default_factory=list)  # Still assessed
     memory: str = ""
-    mode: str = "full"  # "none" | "full" | "summary" | "relevant_turns"
+    mode: str = "full"  # none | full | summary | relevant_turns
 
 
 def build_window(
@@ -234,7 +232,7 @@ def build_window(
     return ContextWindow(recent=kept + recent, omitted=omitted, mode="relevant_turns")
 
 
-# ------------------------------------------------------------ rolling summary
+# Rolling summary
 
 SUMMARY_SYSTEM = (
     "You keep a running summary of a conversation between a user and an assistant about academic "
@@ -272,7 +270,7 @@ class Summarizer:
 
     def __init__(self):
         self.store = ResponseCache()
-        self.inline = False  # tests run jobs synchronously
+        self.inline = False  # Sync in tests
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="summarizer")
         self._pending: set[str] = set()
         self._lock = threading.Lock()

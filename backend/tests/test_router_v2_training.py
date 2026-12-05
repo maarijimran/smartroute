@@ -14,7 +14,7 @@ NAMES = list(qfeatures.NAMES)
 P = len(NAMES)
 CX = NAMES.index("complexity")
 COV = NAMES.index("ret_coverage")
-# Round 1 and round 2 both use the slot "sim-cheap", with different models behind it.
+# One slot, two models.
 ROUNDS = {
     "r1": {"local-default": ("ollama", "weak-3b", -1.0), "sim-cheap": ("ollama", "mid-9b", 0.3)},
     "r2": {"local-default": ("ollama", "big-20b", 1.2), "sim-cheap": ("ollama", "other-14b", 0.6)},
@@ -73,7 +73,7 @@ def test_rows_use_model_identity_and_the_right_quality_source(files):
     runs, items = files
     rows, stats = T.build_rows(runs, items, embedding_dim=0)
     keys = {r.model_key for r in rows}
-    assert keys == {"ollama:weak-3b", "ollama:mid-9b", "ollama:big-20b", "ollama:other-14b"}  # same slot, 2 models
+    assert keys == {"ollama:weak-3b", "ollama:mid-9b", "ollama:big-20b", "ollama:other-14b"}  # Two models
     assert stats.by_source["auto"] > 0 and stats.by_source["judge"] > 0
     assert all(0 <= r.y <= 1 for r in rows)
     assert stats.judge_pairs > 0 and 0.5 < stats.judge_exact_agreement < 1.0
@@ -88,7 +88,7 @@ def test_router_v2_beats_the_blind_baseline_on_validation(files):
     assert v["router_v2"]["auc"] > 0.7
     assert set(cards) == set(report["models"]) and len(cards) == 4
     levels = {k: c.theta[-1] for k, c in cards.items()}
-    assert levels["ollama:big-20b"] > levels["ollama:mid-9b"] > levels["ollama:weak-3b"]  # order recovered
+    assert levels["ollama:big-20b"] > levels["ollama:mid-9b"] > levels["ollama:weak-3b"]  # Order recovered
     assert report["rows"]["train"] > 0 and report["rows"]["validation"] > 0
 
 
@@ -97,7 +97,7 @@ def test_failures_count_as_zero_and_abstentions_are_left_out(files, tmp_path):
     rows_in = [
         {"item_id": "it-0", "model": "s", "vendor": "ollama", "model_id": "m", "status": "failed", "qf": [0.0] * P, "features": []},
         {"item_id": "it-1", "model": "s", "vendor": "ollama", "model_id": "m", "status": "abstained", "qf": [0.0] * P, "features": []},
-        {"item_id": "it-2", "model": "s", "status": "ok", "qf": [0.0] * P, "features": []},  # server-era row: no identity
+        {"item_id": "it-2", "model": "s", "status": "ok", "qf": [0.0] * P, "features": []},  # Legacy row
     ]
     path = tmp_path / "o.jsonl"
     write_jsonl(path, rows_in)

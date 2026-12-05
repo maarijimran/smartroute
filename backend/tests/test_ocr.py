@@ -32,7 +32,7 @@ def png_bytes(size=(320, 200), exif_gps=False) -> bytes:
     buf = io.BytesIO()
     if exif_gps:
         exif = Image.Exif()
-        exif[0x010F] = "PhoneMaker"  # camera make, stands in for any metadata
+        exif[0x010F] = "PhoneMaker"  # Metadata stand-in
         im.save(buf, "JPEG", exif=exif.tobytes())
     else:
         im.save(buf, "PNG")
@@ -57,7 +57,7 @@ def test_clean_output_removes_grounding_markup():
     clean = ocr.clean_output(raw)
     assert "<|" not in clean and "[[" not in clean
     assert "IDENTITY CARD" in clean and "42101-1234567-1" in clean and "Name: Ayesha Demo" in clean
-    assert "title" not in clean.split("\n")[0]  # bare layout labels are dropped
+    assert "title" not in clean.split("\n")[0]  # Labels dropped
     assert "\n\n\n" not in clean
 
 
@@ -151,8 +151,7 @@ def test_cnic_photo_is_read_locally_and_keeps_the_answer_local(client, root):
     question = "Compare the identity number on the attached card with the form and justify any mismatch step by step"
     response = client.post(f"/api/chat/sessions/{session['id']}/messages", json={"content": question}, headers=user)
     done = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")][-1]["meta"]
-    # Even labelled public, the CNIC read from the photo is detected, so a hard
-    # question that would normally go to the strong cloud model stays local.
+    # OCR content detected.
     assert done["sensitive"] and "NATIONAL_ID" in done["entity_types"]
     assert done["model"] == "mock-local" and MockProvider.dispatched == []
     log = client.get("/api/audit/confidential", headers=root).json()
@@ -170,7 +169,7 @@ def test_ocr_unavailable_returns_503(client, root):
     assert r.status_code == 503
 
 
-# ------------------------------------------------------------------ Tesseract (local program)
+# Tesseract
 
 
 class FakeRun:
@@ -192,7 +191,7 @@ def test_tesseract_reads_the_image_locally(monkeypatch):
     text = engine.recognise(png_bytes())
     assert text == "IDENTITY CARD\nIdentity Number: 42101-1234567-1"
     assert [c[0] for c in run.calls] == [["tesseract", "stdin", "stdout", "-l", "eng", "--psm", m] for m in ("3", "11")]
-    # what Tesseract got: the small 320x200 photo, greyscale and enlarged
+    # Preprocessed photo.
     sent = Image.open(io.BytesIO(run.calls[0][1]))
     assert sent.mode == "L" and max(sent.size) == 1280
 
@@ -235,7 +234,7 @@ def test_tesseract_backend_is_selected_by_setting(monkeypatch):
     finally:
         ocr.reset_ocr()
     Settings(env="production", secret_key="s" * 40, encryption_key="k", bootstrap_admin_password="p",
-             database_url="postgresql://x/y", ocr_backend="tesseract").validate_for_startup()  # allowed
+             database_url="postgresql://x/y", ocr_backend="tesseract").validate_for_startup()  # Allowed
 
 
 def test_ocr_excerpts_are_marked_and_the_model_is_told_to_read_through_errors(client, root, db):
@@ -254,7 +253,7 @@ def test_ocr_excerpts_are_marked_and_the_model_is_told_to_read_through_errors(cl
     assert "read by OCR" in plan.draft.evidence[0].rendered()
     assert "Read through obvious recognition errors" in plan.draft.system
 
-    # a typed document gets neither the mark nor the extra instruction
+    # Typed document.
     text = {"file": ("notes.txt", b"Transformers use self-attention over all tokens. " * 20, "text/plain")}
     doc2 = client.post("/api/documents", files=text, data={"label": "public"}, headers=root).json()
     plan2 = pipeline.prepare(db, pipeline.RouteRequest.for_user(

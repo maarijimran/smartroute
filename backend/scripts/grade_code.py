@@ -34,8 +34,7 @@ def main() -> None:
     args = parser.parse_args()
     if not code_grading.allowed():
         sys.exit(f"Refusing to run model code: set {code_grading.ENV_FLAG}=1, and only in a disposable sandbox.")
-    # Self-check before grading anything: if the sandbox misbehaves on this machine, stop
-    # with the reason instead of quietly marking every answer as failed.
+    # Sandbox self-check.
     good = code_grading.run_program(f"assert 1 + 1 == 2\nprint({code_grading.PASS_MARKER!r})\n")
     bad = code_grading.run_program(f"assert 1 + 1 == 3\nprint({code_grading.PASS_MARKER!r})\n")
     if good != (True, "passed") or bad[0]:
@@ -65,7 +64,7 @@ def main() -> None:
             return r, False, f"no answer ({r.get('status')})"
         try:
             ok, why = code_grading.grade(items[r["item_id"]], r.get("answer", ""))
-        except Exception as exc:  # a broken program must not stop the others
+        except Exception as exc:  # Keep going
             ok, why = False, f"grader error: {type(exc).__name__}"
         return r, ok, why
 

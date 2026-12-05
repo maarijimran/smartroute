@@ -47,7 +47,7 @@ def main() -> None:
     parser.add_argument("--out", default=_common.data_path("router_v2_eval.json"))
     args = parser.parse_args()
     t0 = time.time()
-    if hasattr(sys.stdout, "reconfigure"):  # the report has Δ and ·; a Windows console is cp1252
+    if hasattr(sys.stdout, "reconfigure"):  # Console encoding
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     with open(args.router, encoding="utf-8") as fh:

@@ -23,7 +23,7 @@ def _token(user: User) -> TokenOut:
 @router.post("/auth/login", response_model=TokenOut)
 def login(body: LoginIn, db: Session = Depends(get_db)):
     user = db.execute(select(User).where(User.email == body.email.lower().strip())).scalars().first()
-    # Same error for unknown email and wrong password, so accounts cannot be enumerated.
+    # Same error for both, no account probing.
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Incorrect email or password")
     if not user.is_active:

@@ -61,13 +61,12 @@ def main() -> None:
         db.commit()
         print(f"Saved frozen router v{version}: {len(train)} requests x {len(train.models)} models "
               f"({table.dropped} incomplete requests ignored), quality target: {quality_source}")
-        # A file copy of the weights with everything needed to interpret them; the
-        # database row stays the one the gateway loads.
+        # Portable weights file.
         export = {
             "policy": "frozen", "version": version, "trained_on_requests": len(train),
             "quality_source": quality_source,
             "models": list(train.models),
-            # Lets import_frozen_router.py attach each arm to the right tier on any machine.
+            # Tier map.
             "tiers": {m.name: m.tier for m in db.execute(select(ModelEntry)).scalars() if m.name in train.models},
             "feature_version": extractor.version,
             "feature_names": extractor.names(), "feature_dim": extractor.dim,

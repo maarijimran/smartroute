@@ -25,7 +25,7 @@ TRUE_W = rng.normal(0, 0.7, (K, P))
 TRUE_WD = rng.normal(0, 0.8, P)
 X_ALL = rng.normal(0, 1, (3000, P))
 TRAIN, POOL, TEST = slice(0, 1500), slice(1500, 2400), slice(2400, 3000)
-# Five training models of different strength, two held-out ones outside their range.
+# Training and held-out models.
 MODELS = {
     "m-weak": (np.array([0.2, -0.3]), -1.2),
     "m-low": (np.array([0.5, 0.1]), -0.5),
@@ -52,7 +52,7 @@ def trained():
         p = true_p(m, X_ALL[TRAIN])
         X.append(X_ALL[TRAIN])
         ids += [m] * len(p)
-        y.append((draw.random(len(p)) < p).astype(float))  # right/wrong, like EmbedLLM
+        y.append((draw.random(len(p)) < p).astype(float))  # Right or wrong
     names = [f"f{i}" for i in range(P)]
     return fit_query_model(np.vstack(X), ids, np.concatenate(y), names, k=K, steps=3000)
 
@@ -69,7 +69,7 @@ def test_difficulty_is_learned_and_beats_a_difficulty_blind_router(trained):
         X = X_ALL[TEST]
         y = (draw.random(len(X)) < true_p(m, X)).astype(float)
         pred, _ = cards[m].predict(qm, X)
-        blind = np.full(len(X), y.mean())  # what a per-model average (no difficulty) predicts
+        blind = np.full(len(X), y.mean())  # Per-model average
         assert auc(pred, y) > 0.75
         assert log_loss(pred, y) < log_loss(blind, y) - 0.05
         assert np.corrcoef(pred, true_p(m, X))[0, 1] > 0.9
@@ -87,8 +87,8 @@ def test_new_model_is_recovered_from_a_few_calibration_answers(trained, model):
     pred, std = card.predict(qm, X_ALL[TEST])
     truth = true_p(model, X_ALL[TEST])
     assert np.corrcoef(pred, truth)[0, 1] > 0.85
-    assert abs(pred.mean() - truth.mean()) < 0.08  # level found although outside the training range
-    assert std.mean() < 0.5 * prior.predict(qm, X_ALL[TEST])[1].mean()  # uncertainty shrank
+    assert abs(pred.mean() - truth.mean()) < 0.08  # Out-of-range level
+    assert std.mean() < 0.5 * prior.predict(qm, X_ALL[TEST])[1].mean()  # Uncertainty shrank
 
 
 def test_informative_questions_shrink_uncertainty_more_than_random_ones(trained):
@@ -156,10 +156,10 @@ def test_serialisation_round_trip(trained):
 
 def test_auc_helper():
     assert auc([0.1, 0.4, 0.35, 0.8], [0, 0, 1, 1]) == 0.75
-    assert auc([1, 2, 3], [1, 1, 1]) != auc([1, 2, 3], [1, 1, 1])  # undefined -> nan
+    assert auc([1, 2, 3], [1, 1, 1]) != auc([1, 2, 3], [1, 1, 1])  # Undefined
 
 
-# ------------------------------------------------------------------ v2 query features
+# Query features
 
 
 @pytest.mark.parametrize("question,kind", [

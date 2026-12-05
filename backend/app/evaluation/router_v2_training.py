@@ -28,8 +28,8 @@ from ..core.routing.calibration import score_item
 from ..core.routing.irt import ModelCard, auc, fit_query_model, sigmoid
 from .judge import JUDGE_VERSION
 
-AUTO_KINDS = {"mc", "numeric", "yes_no", "unanswerable", "math", "finance"}  # scored from the answer text
-# Not sent to the judge models: automatic kinds, and code (graded by unit tests, scripts/grade_code.py).
+AUTO_KINDS = {"mc", "numeric", "yes_no", "unanswerable", "math", "finance"}  # Auto-scored
+# Not judged.
 NO_JUDGE_KINDS = AUTO_KINDS | {"code"}
 SHORT_EXTRACTIVE_WORDS = 6
 FAILED = {"failed", "empty", "truncated", "refused", "attempt_failed"}
@@ -59,7 +59,7 @@ class Row:
     model_key: str
     x: list[float]
     y: float
-    source: str  # "auto" | "judge" | "failure"
+    source: str  # auto | judge | failure
 
 
 @dataclass
@@ -152,7 +152,7 @@ def build_rows(
     return rows, stats
 
 
-# ------------------------------------------------------------------- evaluation
+# Evaluation
 
 
 def metrics(pred: np.ndarray, y: np.ndarray) -> dict:
@@ -203,7 +203,7 @@ def predict_rows(qm, cards: dict[str, ModelCard], rows: list[Row]) -> np.ndarray
     return np.array(out)
 
 
-# ------------------------------------------------------------------------ training
+# Training
 
 
 def train(

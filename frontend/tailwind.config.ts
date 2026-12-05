@@ -1,7 +1,6 @@
 import type { Config } from "tailwindcss";
 
-// Every colour is a CSS variable (see app/globals.css), so the whole interface
-// switches between the light and dark themes by changing one attribute.
+// Colours are CSS variables.
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 const scale = (name: string, steps: number[]) => Object.fromEntries(steps.map((s) => [s, v(`${name}-${s}`)]));
 

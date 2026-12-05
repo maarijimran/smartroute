@@ -16,7 +16,7 @@ def _spec(params):
 
 
 def test_latency_model_formula():
-    # 1 s base + 2000/1000 s prefill + 100/50 s decode = 5 s
+    # Expected 5 s
     assert simulated_latency_ms(SIM, 2000, 100) == pytest.approx(5000)
 
 

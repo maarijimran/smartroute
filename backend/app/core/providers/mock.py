@@ -15,8 +15,7 @@ from .base import FINISH_LENGTH, FINISH_STOP, ChatRequest, ChatResult, Provider,
 
 
 class MockProvider(Provider):
-    # Every payload "sent" by a non-local mock model, so tests and the privacy
-    # suite can assert that nothing confidential was dispatched.
+    # Recorded cloud payloads.
     dispatched: list[dict] = []
     _lock = threading.Lock()
 

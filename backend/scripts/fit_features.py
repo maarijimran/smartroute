@@ -40,7 +40,7 @@ def main() -> None:
     train = [item for item in load_jsonl(args.workload) if item["split"] == "train"]
     if not train:
         raise SystemExit("No training items in the workload.")
-    set_extractor(FeatureExtractor())  # default scaling while raw values are collected
+    set_extractor(FeatureExtractor())  # Default scaling
     create_all()
     raw = []
     with SessionLocal() as db:
@@ -54,8 +54,7 @@ def main() -> None:
                 print(f"  prepared {n}/{len(train)}")
     raw = np.array(raw)
     mean, std = raw.mean(axis=0), raw.std(axis=0)
-    # Local load and conversation history are live signals: the single-turn
-    # training workload says nothing about them, so they keep default scaling.
+    # Live signals keep defaults.
     for i, name in enumerate(NUMERIC_NAMES):
         if name in ("local_load", "log_history_tokens") or std[i] < 1e-8:
             mean[i], std[i] = DEFAULT_MEAN[i], DEFAULT_STD[i]

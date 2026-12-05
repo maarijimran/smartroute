@@ -26,7 +26,7 @@ scanner = PrivacyScanner(Settings(pii_presidio=False, pii_gliner=False))
     [
         ("My CNIC is 42101-1234567-1 please check", "NATIONAL_ID"),
         ("cnic 4210112345671", "NATIONAL_ID"),
-        ("The student's CNIC is 4210112345671.", "NATIONAL_ID"),  # sentence-ending full stop
+        ("The student's CNIC is 4210112345671.", "NATIONAL_ID"),  # Full stop
         ("Call 03001234567.", "PHONE"),
         ("Call me on 0300-1234567 tomorrow", "PHONE"),
         ("Number: +92 300 1234567", "PHONE"),
@@ -45,7 +45,7 @@ def test_detects_identifiers(text, expected):
     [
         "See arXiv:2305.05176 and doi 10.48550/arXiv.2406.18665 for details.",
         "ISBN 9780131103627 is the C book.",
-        "The model has 7000000000000 parameters in total.",  # 13 digits but written as a count
+        "The model has 7000000000000 parameters in total.",  # Parameter count
         "Results improved from 0.8123 to 0.9345 between 2019 and 2023.",
         "Table 3 lists 1234 5678 9012 samples.",
         "Version 3.11.4 was released on 2024-10-07.",
@@ -55,8 +55,7 @@ def test_detects_identifiers(text, expected):
 )
 def test_benign_lookalikes_are_not_flagged(text):
     types = scanner.scan(text).types
-    # The 13-digit parameter count is the one accepted false positive of the
-    # plain-CNIC pattern; everything else must be clean.
+    # Accepted false positive.
     if "7000000000000" in text:
         assert types in ([], ["NATIONAL_ID"])
     else:
@@ -71,9 +70,7 @@ def test_mask_replaces_spans():
 
 
 def test_scanner_fails_closed_when_enabled_detector_is_missing():
-    # Presidio is enabled but cannot load (missing package on the laptop, or a missing
-    # spaCy model on the server): the scan must report failure instead of silently
-    # falling back to regex only.
+    # Detector failure reported.
     broken = PrivacyScanner(
         Settings(pii_presidio=True, pii_gliner=False, pii_spacy_model="no_such_spacy_model")
     )
@@ -100,8 +97,7 @@ def test_cited_author_names_are_exempt_in_public_documents_only():
 
 
 def test_gateway_system_prompt_is_not_scanned_but_caller_prompts_are():
-    # GLiNER reads "SmartRoute" in the gateway's own prompt as a PERSON; that must not make
-    # every request confidential. A caller's system prompt is conversation and still counts.
+    # Own prompt not scanned.
     person = StubScanner([Finding("PERSON", 8, 18, "stub")])
     gate = PayloadGate(person, PolicyConfig())
     assert not gate.assess([Part(KIND_SYSTEM, "You are SmartRoute, an assistant.")]).sensitive
@@ -130,21 +126,21 @@ def _decide(cfg=None, *, override=None, mode=CLOUD_ALLOWED, sensitive=False, fai
 
 def test_enforcement_matrix():
     assert _decide().allowed
-    # Local-only removes cloud regardless of detector output.
+    # Local only.
     assert _decide(mode=LOCAL_ONLY).reason == "local_only_mode"
-    # Scanner failure blocks cloud even if the user has every permission.
+    # Scanner failure.
     assert _decide(failed=True, override=True, consent=True).reason == "scanner_failure"
-    # Default organisation policy: confidential content may not go to cloud.
+    # Default policy.
     assert _decide(sensitive=True, consent=True).reason == "confidential_not_permitted"
-    # Permitted user still needs consent for this payload.
+    # Consent needed.
     assert _decide(sensitive=True, override=True).reason == "consent_required"
     allowed = _decide(sensitive=True, override=True, consent=True)
     assert allowed.allowed and allowed.consent_used
-    # A per-user denial beats a permissive organisation default.
+    # User denial wins.
     permissive = PolicyConfig(allow_confidential_cloud_default=True)
     assert _decide(permissive, sensitive=True, override=False, consent=True).reason == "confidential_not_permitted"
     assert _decide(permissive, sensitive=True, consent=True).allowed
-    # Institutional prohibition overrides user consent and permission.
+    # Prohibition wins.
     off = PolicyConfig(cloud_enabled=False, allow_confidential_cloud_default=True)
     assert _decide(off, sensitive=True, override=True, consent=True).reason == "institutional_policy"
     assert _decide(off).reason == "institutional_policy"

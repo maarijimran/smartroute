@@ -39,8 +39,7 @@ async def lifespan(app: FastAPI):
     try:
         get_scanner().warm_up()
     except Exception:
-        # Requests stay safe either way: a detector that cannot load makes every scan
-        # fail, which blocks cloud dispatch. In production this is a misconfiguration.
+        # Fail closed either way.
         log.exception("privacy detectors failed to load; cloud dispatch will be blocked")
         if settings.is_production:
             raise

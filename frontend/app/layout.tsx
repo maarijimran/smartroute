@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>
-      {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React loads. */}
+      {/* Extension attributes */}
       <body suppressHydrationWarning>
         <AuthProvider>{children}</AuthProvider>
       </body>

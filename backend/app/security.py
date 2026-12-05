@@ -66,8 +66,7 @@ def _fernet() -> Fernet:
     settings = get_settings()
     if settings.encryption_key:
         return Fernet(settings.encryption_key.encode())
-    # Development only: derive a key so the app runs without extra setup.
-    # validate_for_startup() refuses to start in production without a real key.
+    # Development key only.
     derived = base64.urlsafe_b64encode(hashlib.sha256(settings.secret_key.encode()).digest())
     return Fernet(derived)
 

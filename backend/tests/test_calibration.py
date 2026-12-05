@@ -35,7 +35,7 @@ def make_bank(n=150, seed=0, cnic_items=0):
     items = []
     for i in range(n):
         x = np.zeros(P)
-        x[CX] = rng.uniform(-1.0, 1.0)  # difficulty spread
+        x[CX] = rng.uniform(-1.0, 1.0)  # Difficulty spread
         text = f"Question {i}: pick the right option. A) foo B) bar C) baz D) qux"
         if i < cnic_items:
             text += " The student's CNIC is 42101-1234567-1."
@@ -66,7 +66,7 @@ class HiddenAbilityProvider:
 def setup(db, monkeypatch):
     set_router_v2(make_router())
     root = db.execute(select(User).where(User.role == "superadmin")).scalars().first()
-    # A cloud-like tier (mock adapter outside the local tier is treated as cloud).
+    # Cloud-like tier.
     tiers.set_tier(db, "cheap", root, vendor="mock", model_id="hidden-model", price_in_per_mtok=1.0,
                    price_out_per_mtok=1.0, context_window=128000)
 
@@ -88,7 +88,7 @@ def test_calibration_finds_the_hidden_level(db, setup, level):
     assert 20 <= record["scored"] <= 60 and provider.calls == record["asked"]
     card, status = load_card(db, make_router(), "mock:hidden-model")
     assert status == "calibrated" and card.n == record["scored"]
-    assert abs(card.theta[-1] - level) < 0.8  # the level, recovered from a few dozen right/wrong answers
+    assert abs(card.theta[-1] - level) < 0.8  # Level recovered
     assert record["uncertainty"] is not None
     ledger = db.execute(select(Attempt).where(Attempt.purpose == "calibration")).scalars().all()
     assert len(ledger) == record["scored"] and record["cost_usd"] == pytest.approx(sum(a.cost_usd for a in ledger))
@@ -100,7 +100,7 @@ def test_calibration_stops_at_the_budget_cap(db, setup):
     use(HiddenAbilityProvider(0.0, bank))
     record = calibrate_tier(db, "cheap", root.id, CalibrationSettings(budget_usd=0.002), bank=bank)
     assert "budget cap" in record.get("note", "")
-    assert record["cost_usd"] < 0.002 + 0.0003  # at most one call over
+    assert record["cost_usd"] < 0.002 + 0.0003  # Budget cap
 
 
 def test_broken_key_fails_cleanly_and_leaves_no_calibrated_card(db, setup):
@@ -135,7 +135,7 @@ def test_missing_router_or_bank_is_reported(db, setup, client):
 
     headers = login(client, **ROOT)
     r = client.post("/api/tiers/cheap/calibrate", headers=headers)
-    assert r.status_code == 422 and "bank" in r.text  # router set, bank file absent
+    assert r.status_code == 422 and "bank" in r.text  # Bank missing
     set_router_v2(None)
     r = client.post("/api/tiers/cheap/calibrate", headers=headers)
     assert r.status_code == 422 and "not been trained" in r.text
@@ -179,7 +179,7 @@ def test_free_plan_tiers_are_paced_and_rate_limits_are_waited_out(db, setup, mon
     def limited(req):
         state["n"] += 1
         calls.append(clock["t"])
-        if state["n"] % 7 == 0:  # every seventh call is refused once
+        if state["n"] % 7 == 0:  # Rate limited
             raise ProviderError("quota", status=429)
         return original(req)
 
@@ -190,8 +190,8 @@ def test_free_plan_tiers_are_paced_and_rate_limits_are_waited_out(db, setup, mon
     monkeypatch.setattr(calibration.time, "monotonic", lambda: clock["t"])
     record = calibrate_tier(db, "cheap", root.id, CalibrationSettings(max_items=30), bank=bank)
     assert record["error"] is None and record["failed"] == 0 and record["scored"] >= 20
-    assert calibration.RATE_LIMIT_WAIT_S in sleeps  # the 429s were waited out
-    assert min(b - a for a, b in zip(calls, calls[1:])) >= 10.0 - 1e-9  # 60 s / 6 rpm between any two calls
+    assert calibration.RATE_LIMIT_WAIT_S in sleeps  # Waited out
+    assert min(b - a for a, b in zip(calls, calls[1:])) >= 10.0 - 1e-9  # Paced calls
 
 
 def test_min_gap_ignores_missing_or_bad_values():
@@ -215,19 +215,19 @@ def test_a_running_calibration_can_be_stopped(db, setup):
     original = provider.complete
 
     def answer_then_stop(req):
-        if provider.calls == 14:  # the superadmin presses Stop during the second batch
+        if provider.calls == 14:  # Stop pressed
             stop.set()
         return original(req)
 
     provider.complete = answer_then_stop
     record = calibrate_tier(db, "cheap", root.id, CalibrationSettings(max_items=60), bank=bank, stop=stop)
     assert record["note"] == f"stopped by the superadmin after {record['scored']} questions"
-    assert provider.calls == 15 and record["asked"] == 15  # no question after the one in progress
+    assert provider.calls == 15 and record["asked"] == 15  # Stopped cleanly
 
 
 def test_stop_endpoint(client, root):
     from .conftest import make_user
 
-    assert client.delete("/api/tiers/cheap/calibrate", headers=root).status_code == 409  # nothing running
+    assert client.delete("/api/tiers/cheap/calibrate", headers=root).status_code == 409  # Nothing running
     assert client.delete("/api/tiers/nope/calibrate", headers=root).status_code == 404
     assert client.delete("/api/tiers/cheap/calibrate", headers=make_user(client, root)).status_code == 403

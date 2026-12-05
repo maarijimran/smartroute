@@ -23,13 +23,13 @@ class DocumentError(ValueError):
     """Unreadable or unsupported input; the message is safe to show to the user."""
 
 
-SCANNED_PAGE_CHARS = 30  # a PDF page with less text than this is treated as scanned
+SCANNED_PAGE_CHARS = 30  # Scanned page threshold
 
 
 @dataclass
 class Extracted:
     pages: list[str]
-    ocr_pages: int = 0  # pages whose text came from OCR
+    ocr_pages: int = 0  # OCR pages
 
 
 def extract_document(filename: str, data: bytes, max_pages: int, ocr=None, ocr_max_pages: int = 20) -> Extracted:
@@ -48,7 +48,7 @@ def extract_document(filename: str, data: bytes, max_pages: int, ocr=None, ocr_m
             raise DocumentError("Reading images needs OCR, which is not enabled on this server. Upload a PDF or TXT file.")
         text = ocr.recognise(prepare_image(data))
         if readable_words(text) < 3:
-            # Noise from a small or blurred photo would reach the model as if it were the document.
+            # Reject noisy photos.
             raise DocumentError("No readable text was found in the image. Upload a larger, sharper photo "
                                 "with the text flat, straight and well lit.")
         return Extracted([text], ocr_pages=1)

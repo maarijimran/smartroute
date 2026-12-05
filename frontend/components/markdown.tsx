@@ -5,8 +5,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CheckIcon, CopyIcon } from "@/components/icons";
 
-/* Renders a model's answer as formatted text. Raw HTML in the answer is not rendered
-   (react-markdown escapes it), so a model cannot inject markup into the page. */
+/* Markdown answers; raw HTML is escaped. */
 
 function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);

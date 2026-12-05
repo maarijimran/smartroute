@@ -37,22 +37,22 @@ LATENCY_EWMA_ALPHA = 0.2
 @dataclass
 class OutcomeTable:
     item_ids: list[str]
-    doc_ids: np.ndarray  # cluster labels
+    doc_ids: np.ndarray  # Clusters
     splits: np.ndarray
     tasks: np.ndarray
     models: list[str]
     tiers: dict[str, str]
     is_local: dict[str, bool]
-    X: np.ndarray  # (n, d) context vectors
-    quality: np.ndarray  # (n, k) in [0, 1]
-    cost: np.ndarray  # (n, k) measured USD
-    est_cost: np.ndarray  # (n, k) pre-dispatch estimate, what the router sees
+    X: np.ndarray  # (n, d) contexts
+    quality: np.ndarray  # (n, k) quality
+    cost: np.ndarray  # (n, k) cost
+    est_cost: np.ndarray  # (n, k) estimate
     latency: np.ndarray  # (n, k) seconds
-    failed: np.ndarray  # (n, k) bool
+    failed: np.ndarray  # (n, k) failed
     in_tokens: np.ndarray
     complexity: np.ndarray
     has_document: np.ndarray
-    dropped: int = 0  # requests without an outcome for every model
+    dropped: int = 0  # Incomplete requests
 
     def __len__(self) -> int:
         return len(self.item_ids)
@@ -98,8 +98,7 @@ def load_outcomes(
                 continue
             r = json.loads(line)
             if r["status"] == "abstained":
-                # The model was never called (context window, privacy): not a failure of
-                # the model, so no outcome. The request becomes incomplete and is dropped.
+                # Never called: dropped.
                 rows.setdefault(r["item_id"], {})
                 continue
             rows.setdefault(r["item_id"], {})[r["model"]] = r
@@ -150,7 +149,7 @@ def load_outcomes(
     )
 
 
-# ------------------------------------------------------------------- rewards
+# Rewards
 
 
 def reward_matrix(t: OutcomeTable, cfg: PolicyConfig) -> np.ndarray:
@@ -192,7 +191,7 @@ def summarise(t: OutcomeTable, choices: np.ndarray, cfg: PolicyConfig) -> dict:
     }
 
 
-# ---------------------------------------------------------------- statistics
+# Statistics
 
 
 def cluster_bootstrap(values: np.ndarray, clusters: np.ndarray, n_boot: int = 2000, seed: int = 0) -> tuple[float, float, float]:
@@ -246,7 +245,7 @@ def ips_value(rewards: np.ndarray, propensities: np.ndarray, logged: np.ndarray,
     }
 
 
-# ------------------------------------------------------------ static policies
+# Static policies
 
 
 def _candidates(t: OutcomeTable, i: int, latency_s: np.ndarray) -> list[Candidate]:
@@ -323,14 +322,14 @@ def random_at_matched_cost(t: OutcomeTable, target_cost: float, cfg: PolicyConfi
     }
 
 
-# -------------------------------------------------------------- stream replay
+# Stream replay
 
 
 @dataclass
 class Drift:
     """A controlled change that starts part-way through the stream."""
 
-    kind: str  # "latency" (endpoint gets slower) | "quality" (silent quality drop)
+    kind: str  # latency | quality
     model: str
     factor: float
     start_frac: float = 0.5

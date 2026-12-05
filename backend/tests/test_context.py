@@ -33,7 +33,7 @@ def run(db, messages, **kwargs):
     return plan, pipeline.run_to_completion(plan)
 
 
-# --------------------------------------------------------------- follow-ups
+# Follow-ups
 
 
 def test_follow_up_detection():
@@ -44,7 +44,7 @@ def test_follow_up_detection():
     for text in ["What is BERT?", "Summarise the attention mechanism in transformers for machine translation",
                  "How does BERT pretraining differ from GPT pretraining on large corpora?"]:
         assert not ctx.is_follow_up(text, q, a), text
-    assert not ctx.is_follow_up("Why?", "", "")  # nothing to follow
+    assert not ctx.is_follow_up("Why?", "", "")  # No history
 
 
 def test_retrieval_query_borrows_earlier_terms_only_for_follow_ups():
@@ -75,7 +75,7 @@ def test_follow_up_retrieves_with_the_earlier_question(db):
     history = convo("How does dropout work?", "It zeroes random hidden units.")
     plan, _ = run(db, history + [{"role": "user", "content": "Why does that help?"}], document_ids=[doc.id])
     assert plan.follow_up and plan.draft.evidence[0].page == 2
-    # Without the history the same words find nothing and fall back to the first page.
+    # Falls back to page one.
     plan, _ = run(db, [{"role": "user", "content": "Why does that help?"}], document_ids=[doc.id])
     assert not plan.follow_up and plan.draft.evidence[0].page == 1
 
@@ -110,7 +110,7 @@ def ctx_feature_index(name: str) -> int:
     return FeatureExtractor().names().index(name)
 
 
-# ------------------------------------------------------------ history window
+# History window
 
 
 def long_conversation(exchanges: int, words: int = 120) -> list[dict]:
@@ -135,8 +135,7 @@ def test_short_conversations_are_sent_verbatim(db):
 
 
 def test_relevant_older_turns_are_kept_until_a_summary_exists(db):
-    # One exchange is about 520 tokens: 1200 leaves room for the last exchange
-    # verbatim plus exactly one relevant older exchange.
+    # Room for one older exchange.
     set_policy(db, history_budget_tokens=1200, history_summary_enabled=False)
     history = long_conversation(10)
     plan, outcome = run(db, history + [{"role": "user", "content": "Go back to topic2 please"}])
@@ -154,7 +153,7 @@ def test_summary_is_written_locally_in_the_background_and_used_next_turn(db):
     assert first.status == "ok" and first.history_mode == "relevant_turns"
     attempt = db.execute(select(Attempt).where(Attempt.purpose == "summary")).scalars().one()
     assert attempt.model_name == "mock-local" and attempt.status == "ok" and attempt.cost_usd == 0
-    assert all(d["model"] != "mock-local" for d in MockProvider.dispatched)  # local calls are not recorded
+    assert all(d["model"] != "mock-local" for d in MockProvider.dispatched)  # Local not recorded
 
     nxt = history + [question, {"role": "assistant", "content": first.text}, {"role": "user", "content": "Thanks, why?"}]
     plan, second = run(db, nxt)
@@ -177,12 +176,12 @@ def test_identifier_in_an_omitted_turn_still_blocks_cloud(db):
     history = convo(f"My CNIC is {CNIC}, remember it.", "Noted.") + long_conversation(6)
     hard = "Compare both methods, analyze the trade-offs step by step and justify which is more robust?"
     plan, outcome = run(db, history + [{"role": "user", "content": hard}])
-    assert all(CNIC not in m["content"] for m in plan.draft.history)  # not sent ...
-    assert outcome.sensitive and outcome.model == "mock-local"  # ... but still counts
+    assert all(CNIC not in m["content"] for m in plan.draft.history)  # Not sent
+    assert outcome.sensitive and outcome.model == "mock-local"  # Still counted
     assert MockProvider.dispatched == []
 
 
-# ---------------------------------------------------------- prompt caching
+# Prompt caching
 
 
 def test_cache_aware_cost_and_claude_prompt_caching_flag():
@@ -191,7 +190,7 @@ def test_cache_aware_cost_and_claude_prompt_caching_flag():
     cached = claude.cost_usd(10_000, 0, cache_read=8_000)
     assert full == 0.04 and round(cached, 6) == round((2_000 + 800) * 4.0 / 1e6, 6)
     other = ModelSpec("o", "openai", "m", "strong", False, None, 1000, 100, 4.0, 20.0, {}, 1.0)
-    assert other.cost_usd(10_000, 0, cache_read=8_000) == full  # no discount assumed unless configured
+    assert other.cost_usd(10_000, 0, cache_read=8_000) == full  # No discount
     req = ChatRequest(model_id="m", messages=[], max_tokens=10)
     assert build_kwargs(req, "sys", [])["cache_control"] == {"type": "ephemeral"}
     off = ChatRequest(model_id="m", messages=[], max_tokens=10, params={"prompt_caching": False})

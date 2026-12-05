@@ -18,7 +18,7 @@ def _make_engine(url: str):
     if url.startswith("sqlite"):
         kwargs: dict = {"connect_args": {"check_same_thread": False}}
         if url in ("sqlite://", "sqlite:///:memory:"):
-            kwargs["poolclass"] = StaticPool  # one shared in-memory database (tests)
+            kwargs["poolclass"] = StaticPool  # Shared test database
         return create_engine(url, **kwargs)
     return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=20)
 

@@ -26,10 +26,8 @@ from dataclasses import dataclass
 
 import httpx
 
-JUDGE_VERSION = "correctness-v3"  # bump when the prompt or rubric changes
-# v2: honest abstention ("not in the excerpts") when an answer exists = 2, confident wrong = 1.
-# v3: checklist grading. v2 rewarded detailed, confident answers over short references and once
-#     overruled a reference; v3 lists the reference's key points, marks coverage, then grades.
+JUDGE_VERSION = "correctness-v3"  # Bump on change
+# Rubric history.
 MAX_ANSWER_CHARS = 6000
 
 SYSTEM = """You are a strict grader of answer CORRECTNESS for questions about research papers.
@@ -117,11 +115,11 @@ def checklist_grade(key_points: list[dict], contradicts: bool) -> int:
 
 @dataclass
 class Judgement:
-    score: int  # 1-5: the checklist grade when a checklist was returned
+    score: int  # Checklist grade
     reason: str
-    key_points: list[dict] | None = None  # [{"point", "covered"}], kept for auditing
+    key_points: list[dict] | None = None  # Audit trail
     contradicts: bool | None = None
-    judge_score: int | None = None  # the judge's own holistic grade, for comparison
+    judge_score: int | None = None  # Holistic grade
 
     @property
     def normalised(self) -> float:
@@ -191,7 +189,7 @@ class OllamaJudge:
         if self.think is not None:
             body["think"] = self.think
         last_error: Exception | None = None
-        for _ in range(2):  # one retry for a malformed reply
+        for _ in range(2):  # One retry
             r = self.client.post(f"{self.base_url}/api/chat", json=body)
             r.raise_for_status()
             try:

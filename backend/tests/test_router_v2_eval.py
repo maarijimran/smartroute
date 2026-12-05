@@ -18,7 +18,7 @@ P = len(NAMES)
 CX = NAMES.index("complexity")
 COV = NAMES.index("ret_coverage")
 STEPS = 800
-# Round 1 is the training lineup; round 2 adds a model never seen in that lineup.
+# Two rounds.
 ROUNDS = {
     "r1": {"local": ("mid-9b", 0.3, 6000), "cheap": ("small-4b", -0.5, 2000), "strong": ("big-27b", 2.0, 9000)},
     "r2": {"local": ("tiny-1b", -2.0, 800)},
@@ -77,7 +77,7 @@ def world(tmp_path_factory):
         write_jsonl(j, judgements)
         runs.append((str(o), [str(j)]))
     items = {it["item_id"]: it for it in items}
-    # Output caps of 160: the pre-dispatch estimate (half the cap) matches the 80-token answers.
+    # Estimate matches.
     cfg = PolicyConfig(c_ref_usd=0.0075, l_ref_s=10.0, output_caps={"chat": 160, "doc_qa": 160})
     col = E.load_collected(runs, items, embedding_dim=0, cfg=cfg)
     return runs, col, cfg
@@ -89,14 +89,14 @@ def test_loader_keys_by_model_identity_and_infers_the_lineup(world):
     assert col.lineups[runs[0][0]] == {"local": KEY["mid-9b"], "cheap": KEY["small-4b"], "strong": KEY["big-27b"]}
     assert col.lineups[runs[1][0]] == {"local": KEY["tiny-1b"]}
     assert len(col.item_ids) == 480 and col.dropped == 0
-    # The calibration bank is validation questions that are scored automatically.
+    # Calibration bank.
     assert set(col.splits[col.in_pool]) == {"validation"} and col.in_pool.sum() == 48
     assert np.isnan(col.calib_y[~col.in_pool & (col.splits == "validation")]).all()
 
 
 def test_costs_and_latency_follow_the_tier_not_the_collection_round(world):
     _, col, _ = world
-    j = col.models.index(KEY["tiny-1b"])  # collected as local
+    j = col.models.index(KEY["tiny-1b"])  # Collected as local
     rows = np.arange(5)
     cost_local, _, lat_local = E.tier_economics(col, j, "local", rows)
     cost_strong, est_strong, lat_strong = E.tier_economics(col, j, "strong", rows)
@@ -118,7 +118,7 @@ def test_e1_compares_every_policy_on_the_same_test_requests(world):
     assert all(v["reward"] <= best + 1e-9 and v["regret"] >= -1e-9 for v in p.values())
     v2 = p["router v2, quality floor 0.50"]
     assert v2["vs_baseline"]["reward_ci"][0] <= v2["vs_baseline"]["reward_diff"] <= v2["vs_baseline"]["reward_ci"][1]
-    # Difficulty matters in this world: routing beats always using any single model.
+    # Routing beats single models.
     assert v2["reward"] > max(v["reward"] for k, v in p.items() if k.startswith("only"))
 
 
@@ -129,14 +129,14 @@ def test_e2_a_weak_model_in_the_strong_tier_is_noticed_by_v2_not_by_inherited_we
     p = out["policies"]
     inherited = p["baseline: inherited per-tier weights (old lineup)"]
     assert out["outgoing"] == KEY["big-27b"] and out["calibration_pool"] == 48
-    # The inherited weights still trust the strong slot; it now holds an expensive weak model.
+    # Inherited weights mislead.
     assert inherited["share"]["strong"] > 0.1
     for name in ("v2: calibrated, 40 questions", "v2: full refit"):
         assert p[name]["reward"] > inherited["reward"], name
         assert p[name]["share"]["strong"] < inherited["share"]["strong"], name
-    # A few calibration questions recover what a full refit on all the new model's answers gives.
+    # Calibration recovers.
     assert p["v2: calibrated, 20 questions"]["reward"] >= p["v2: full refit"]["reward"] - 0.01
-    assert "v2: old model's card" in p  # the v2 equivalent of inheriting, reported for comparison
+    assert "v2: old model's card" in p  # Inherited card
 
 
 def test_e3_calibration_beats_the_prior_for_an_unusual_model(world):

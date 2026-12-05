@@ -114,8 +114,7 @@ def apply_pending_updates(db: Session, cfg: PolicyConfig, force: bool = False) -
             RoutingEvent.reward.is_not(None),
             RoutingEvent.reward_applied.is_(False),
             RoutingEvent.chosen_model.is_not(None),
-            # Benchmark runs must never train the live learner: they include the
-            # held-out test split, and the learner is evaluated on it by replay.
+            # Benchmarks never train.
             RoutingEvent.source != "eval",
         )
         .order_by(RoutingEvent.created_at)
@@ -130,7 +129,7 @@ def apply_pending_updates(db: Session, cfg: PolicyConfig, force: bool = False) -
         d = len(usable[0][0].features)
         for name in LEARNERS:
             arms, _ = load_arms(db, name, d, cfg.ridge_lambda)
-            arms = arms.copy()  # never mutate the instance other requests are reading
+            arms = arms.copy()  # Copy on write
             gamma = cfg.linucb_gamma if name == "linucb" else 1.0
             applied = 0
             for event, y in usable:

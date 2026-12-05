@@ -28,7 +28,7 @@ from app.db import SessionLocal, create_all
 from app.evaluation import router_v2_training as T
 from app.evaluation.workload import ensure_documents, ensure_eval_user, request_for
 
-# Code is never in the bank: grading it means running model code, which the gateway must not do.
+# Code never enters the bank.
 BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric", "math", "finance"}
 
 

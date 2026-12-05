@@ -21,10 +21,10 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Finding:
-    type: str  # canonical type, see policy_config.ENTITY_TYPES
+    type: str  # Canonical type
     start: int
     end: int
-    source: str  # "regex" | "presidio" | "gliner"
+    source: str  # regex | presidio | gliner
     score: float = 1.0
 
 
@@ -39,20 +39,18 @@ class ScanResult:
         return sorted({f.type for f in self.findings})
 
 
-# --------------------------------------------------------------------------- regex
+# Regex
 
 _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-# Pakistani CNIC: 5-7-1 digits. The undashed form must start with a province digit 1-7,
-# which excludes ISBN-13 numbers (they start with 978 or 979).
+# CNIC, excluding ISBN-13.
 _CNIC_DASHED = re.compile(r"(?<!\d)\d{5}-\d{7}-\d(?!\d)")
-# The lookarounds reject digits that are part of a longer number or a decimal
-# (0.4210112345671, 4210112345671.5) but accept a sentence-ending full stop.
+# Whole numbers only.
 _CNIC_PLAIN = re.compile(r"(?<!\d)(?<!\d\.)[1-7]\d{12}(?!\d)(?!\.\d)")
 _PK_PHONE = re.compile(r"(?<![\d+])(?:\+92|0092|0)[ -]?3\d{2}[ -]?\d{7}(?!\d)")
 _INTL_PHONE = re.compile(r"(?<![\w+])\+\d{1,3}[ -]?(?:\(?\d{2,4}\)?[ -]?){2,4}\d{2,4}(?!\d)")
 _CARD = re.compile(r"(?<![\d-])(?:\d{4}[ -]?){3}\d{1,7}(?![\d-])")
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2} ?(?:[A-Z0-9]{4} ?){2,7}[A-Z0-9]{1,4}\b")
-# A person name directly followed by a citation marker is a cited author, not a data subject.
+# Cited authors.
 _CITATION_AFTER = re.compile(r"^\s*(?:et al\b|(?:(?:and|&)\s+[A-Z][\w-]+\s*)?[,(\[]?\s*\(?(?:19|20)\d{2})")
 
 
@@ -100,7 +98,7 @@ def regex_findings(text: str) -> list[Finding]:
     return out
 
 
-# ------------------------------------------------------------------- ML detectors
+# ML detectors
 
 _PRESIDIO_MAP = {
     "PERSON": "PERSON",
@@ -137,7 +135,7 @@ class PrivacyScanner:
         self._presidio = None
         self._gliner = None
 
-    # -- lazy loaders -------------------------------------------------------
+    # Lazy loaders
     def _load_presidio(self):
         if self._presidio is None:
             with self._lock:
@@ -146,9 +144,7 @@ class PrivacyScanner:
                     from presidio_analyzer import AnalyzerEngine
                     from presidio_analyzer.nlp_engine import NlpEngineProvider
 
-                    # Presidio downloads a missing spaCy model on the fly, and spaCy's
-                    # downloader ends with sys.exit on failure. Refuse instead: no network
-                    # calls from the privacy gate, and a plain exception keeps fail-closed.
+                    # No downloads from the gate.
                     model = self.settings.pii_spacy_model
                     if not spacy.util.is_package(model):
                         raise RuntimeError(
@@ -171,8 +167,7 @@ class PrivacyScanner:
                     from gliner import GLiNER
 
                     model = GLiNER.from_pretrained(self.settings.pii_gliner_model)
-                    # GLiNER loads on the CPU; on the GPU server that costs seconds per
-                    # long document on every request.
+                    # GPU when available.
                     device = self.settings.pii_gliner_device
                     if device == "auto":
                         device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -187,7 +182,7 @@ class PrivacyScanner:
         if self.settings.pii_gliner:
             self._load_gliner()
 
-    # -- detectors ----------------------------------------------------------
+    # Detectors
     def _presidio_findings(self, text: str) -> list[Finding]:
         analyzer = self._load_presidio()
         results = analyzer.analyze(
@@ -218,7 +213,7 @@ class PrivacyScanner:
                 break
         return out
 
-    # -- public API ---------------------------------------------------------
+    # Public API
     def scan(self, text: str) -> ScanResult:
         if not text or not text.strip():
             return ScanResult()
@@ -228,7 +223,7 @@ class PrivacyScanner:
                 findings += self._presidio_findings(text)
             if self.settings.pii_gliner:
                 findings += self._gliner_findings(text)
-        except Exception as exc:  # fail closed on ANY detector problem
+        except Exception as exc:  # Fail closed
             log.exception("privacy scanner failure")
             return ScanResult(failed=True, failure_reason=f"{type(exc).__name__}: {exc}"[:200])
         findings = [f for f in findings if not _is_cited_author(text, f) and not _is_not_a_name(text, f)]
@@ -239,10 +234,7 @@ def _is_cited_author(text: str, f: Finding) -> bool:
     return f.type == "PERSON" and bool(_CITATION_AFTER.match(text[f.end : f.end + 40]))
 
 
-# Words that are never a person's name on their own. GLiNER labels short greetings as
-# PERSON with high confidence (measured on Kaggle: "hi" 0.90, "hello" 0.76, while a real
-# name scored 0.96), so a score threshold cannot separate them; a PERSON span made only
-# of these words is dropped instead. A span with any other word ("Aman", "Mr Khan") is kept.
+# Greetings are not names.
 _NOT_A_NAME = frozenset("""
 hi hello hey hiya howdy yo greetings salam salaam assalam assalamualaikum aoa
 thanks thank thx ty bye goodbye cheers welcome ok okay yes no yeah please sorry
@@ -278,7 +270,7 @@ def mask(text: str, findings: list[Finding]) -> str:
     out, cursor = [], 0
     for f in sorted(findings, key=lambda f: (f.start, -f.end)):
         if f.start < cursor:
-            continue  # overlapping span already masked
+            continue  # Already masked
         out.append(text[cursor : f.start])
         out.append(f"[{f.type}]")
         cursor = f.end

@@ -1,7 +1,6 @@
-// SmartRoute FYP-I evaluation deck (7 December 2026), built from docs/SmartRoute_Project_Record.md.
-// Run: NODE_PATH=<node_modules with pptxgenjs, jszip, react, react-dom, react-icons, sharp>
-//      PPTX_SKILL=<pptx skill dir> node fyp1_presentation_deck.js <output.pptx>
-// Shapes named "a<N>:..." fade in on click N (added after writing; see addAnimations).
+// SmartRoute FYP-I evaluation deck.
+// Usage: NODE_PATH=<modules> PPTX_SKILL=<skill dir> node fyp1_presentation_deck.js <out.pptx>
+// Shapes named "a<N>:..." appear on click N.
 const pptxgen = require("pptxgenjs");
 const JSZip = require("jszip");
 const fs = require("fs");
@@ -12,7 +11,7 @@ const Fi = require("react-icons/fi");
 const { applyTheme } = require(process.env.PPTX_SKILL + "/scripts/apply_theme.js");
 
 const OUT = process.argv[2];
-// Light: Navy and White, as in the app. Signal yellow only on the dark slides.
+// Light theme: Navy and White.
 const HEX = {
   navy: "13294B", white: "FFFFFF", page: "EDEFF2", tint: "E3E5E9", line: "D5D8DF", line2: "BDC3CD",
   muted: "4E5E78", faint: "717F93", mid: "44597A", soft: "7D8BA0", pale: "B4BDCA", yellow: "FEE715", ink2: "2B3E5D",
@@ -32,7 +31,7 @@ pres.company = "FAST NUCES Karachi";
 const C = pres.SchemeColor;
 const SH = pres.shapes;
 
-/* ------------------------------------------------------------------ layouts */
+/* Layouts */
 pres.defineSlideMaster({
   title: "DARK", background: { color: HEX.navy },
   objects: [
@@ -50,7 +49,7 @@ pres.defineSlideMaster({
   slideNumber: { x: 12.2, y: 7.05, w: 0.5, h: 0.28, fontSize: 10, color: HEX.faint, align: "right" },
 });
 
-/* ------------------------------------------------------------------ helpers */
+/* Helpers */
 const shadow = () => ({ type: "outer", color: HEX.navy, opacity: 0.12, blur: 8, offset: 2, angle: 90 });
 const nm = (a, label) => (a ? `a${a}:${label}` : label);
 function T(slide, text, o) {
@@ -68,7 +67,7 @@ async function iconPng(name, color) {
   }
   return iconCache[k];
 }
-// The motif: an icon in a filled circle.
+// Icon in a circle.
 async function badge(slide, name, x, y, d, a, label, dark) {
   slide.addShape(SH.OVAL, { x, y, w: d, h: d, fill: { color: dark ? HEX.yellow : HEX.navy }, line: { color: dark ? HEX.yellow : HEX.navy }, objectName: nm(a, label + " circle") });
   const p = d * 0.25;
@@ -95,7 +94,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
 (async () => {
   const LOGO_W = await logo(HEX.white), LOGO_Y = await logo(HEX.yellow), LOGO_N = await logo(HEX.navy);
 
-  /* ================================================================ 1 title */
+  /* Slide 1: title */
   pres.addSection({ title: "Introduction" });
   {
     const s = pres.addSlide({ masterName: "DARK", sectionTitle: "Introduction" });
@@ -107,7 +106,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Good morning. We are presenting SmartRoute: a self-hosted gateway that decides, for every request, which language model should answer it: a local model on our own server, a cheap cloud model or a strong cloud model. Privacy is a hard rule, not a preference.");
   }
 
-  /* ================================================================ 2 problem */
+  /* Slide 2: problem */
   {
     const s = content("One model for everything is the wrong answer", "Most requests are easy, a few are hard, and some are confidential", "Introduction");
     const items = [
@@ -126,7 +125,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Three forces pull against each other. Always using the strongest model wastes money and time. Always using a small model gives wrong answers on hard questions. And confidential content must not reach a cloud provider without the organisation's control. Our goal is to choose per request.");
   }
 
-  /* ================================================================ 3 what it is */
+  /* Slide 3: overview */
   {
     const s = content("SmartRoute picks one of three tiers for every request", "One model per tier, chosen by the superadmin; two ways in, one pipeline", "Introduction");
     const tiers = [
@@ -157,7 +156,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Exactly one model per tier, and only the superadmin chooses it. In the demo the cheap and strong tiers are Google Gemini on the free tier; in the evaluation they were local models with simulated cloud prices, because we had no cloud keys yet. The same gateway serves the chat and an OpenAI-compatible API, and both run through one pipeline.");
   }
 
-  /* ================================================================ 4 pipeline */
+  /* Slide 4: pipeline */
   pres.addSection({ title: "Design" });
   {
     const s = content("Privacy is checked before any routing", "Every request, from the chat or the API, goes through the same pipeline", "Design");
@@ -193,7 +192,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("This is the heart of the design. Detection and enforcement come before routing, so a model the policy forbids is removed before any router sees the request: no router, no exploration and no retry can choose it. Then a final check runs on the exact text being sent. If nothing permitted can answer, we refuse with a reason; there is never a silent cloud fallback.");
   }
 
-  /* ================================================================ 5 permission */
+  /* Slide 5: permission */
   {
     const s = content("Who may send confidential text to the cloud", "Only the superadmin decides; the strictest rule wins", "Design");
     const det = [["Regex with checksums", "CNIC, phones, email, cards (Luhn), IBAN"], ["Presidio + spaCy", "Names, places, organisations"], ["GLiNER", "Names, addresses, identifiers (learned)"], ["Labels", "Documents, Confidential option, local-only chat"]];
@@ -224,7 +223,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Detection uses regular expressions with checksums for structured identifiers, and Presidio and GLiNER on the server for names and addresses. Enforcement is a fixed order of rules: the master switch, local-only mode, whether anything is confidential, the superadmin's permission for that user, and the user's consent for that message. Only if all pass may confidential text go to the cloud, and it is audited.");
   }
 
-  /* ================================================================ 6 reward */
+  /* Slide 6: reward */
   {
     const s = content("One reward decides which model answers", "Every router scores the models the privacy gate allowed", "Design");
     card(s, 0.6, 1.95, 12.1, 1.35, 1, "equation card", HEX.navy);
@@ -250,7 +249,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Every learned router uses one reward: half quality, then cost and speed. Cost and latency are calculated from prices and measurements; only quality is learned. This split differs from the proposal, which learned the whole reward, and we declare it. The quality floor stops the router choosing a model that is likely to be wrong just because it is cheap.");
   }
 
-  /* ================================================================ 7 router evolution */
+  /* Slide 7: router evolution */
   pres.addSection({ title: "Routing" });
   {
     const s = content("Each router fixes the previous one's weakness", "Project milestones: from a per-tier baseline to model cards and an LLM router", "Routing");
@@ -274,7 +273,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Router v1 was our baseline: one ridge regression per tier. Its weakness: the weights belong to the tier, so when the superadmin changes a tier's model, the router keeps predicting the old model. Router v2 models question difficulty and model ability separately, so a new model only needs a short calibration. Version 2.1 added hard, objectively graded questions and is the active default. The last milestone, 20 November, was the LLM router.");
   }
 
-  /* ================================================================ 8 router v2.1 */
+  /* Slide 8: Router v2.1 */
   {
     const s = content("Router v2.1: question difficulty × model ability", "Item response theory applied to routing (as in IRT-Router, ACL 2025)", "Routing");
     card(s, 0.6, 1.95, 12.1, 1.2, 1, "formula card", HEX.navy);
@@ -303,7 +302,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Router v2.1 predicts the chance of a correct answer from the question's difficulty and skills and the model's abilities. The question side is learned once from several models of different strength. Each model is just a small card with its abilities and their uncertainty. When the superadmin puts a new model in a tier, it starts from the average card and is calibrated with 20 to 60 automatically scored questions instead of retraining.");
   }
 
-  /* ================================================================ 9 LLM router */
+  /* Slide 9: LLM router */
   {
     const s = content("LLM router: one prompt in, one model out", "A small model on our own server reads a structured prompt · running in the demo", "Routing");
     const parts = [["1", "Request", "Task type, size, difficulty estimate, the text"], ["2", "Available models", "Only those the privacy gate allowed, with Router v2.1's estimate, cost, latency, c and l"],
@@ -343,7 +342,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("New since the last review: the LLM router. A small model on our own server, qwen3 1.7B, gets a structured prompt in four parts: the request, the models the privacy gate allowed with Router v2.1's estimates and their cost and latency terms, the reward equation with the floor, and the answer format. Its answer is constrained by a JSON schema, so the model field can only name an allowed model. Because the router model reads the request, it must run locally. Any failure falls back to Router v2.1. It is not yet part of the offline evaluation.");
   }
 
-  /* ================================================================ 10 LLM router example */
+  /* Slide 10: LLM router example */
   {
     const s = content("Example: a hard maths question", "\"Find all positive integers n such that n² + 12n − 2007 is a perfect square. Show every step.\"", "Routing");
     const head = ["Tier", "Router v2.1", "Q (router)", "Est. cost", "c", "Latency", "l", "R"];
@@ -368,7 +367,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Here is what the route details show for the hard question. The table is the reward the router's own estimates imply. The free local model would score highest on R, but its predicted quality, 0.44, is below the floor, and so is the cheap model's. Only the strong model clears it, so it is chosen. In everyday use most requests stay on the free local model.");
   }
 
-  /* ================================================================ 11 data */
+  /* Slide 11: data */
   pres.addSection({ title: "Evaluation" });
   {
     const s = content("Data: 5,792 graded answers from four models", "Every model answered every question, so any routing decision can be scored afterwards", "Evaluation");
@@ -395,10 +394,10 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("We collected our own answers: four models answered every question, 5,792 answers in all, on Kaggle. Multiple-choice and numeric answers are graded automatically, free-form answers by two judges from model families we did not grade, and code by unit tests in a sandbox. Why judges and not word overlap: word overlap said the local model was worse; the judge showed it was the most accurate.");
   }
 
-  /* ================================================================ 11b dataset samples */
+  /* Slide 11b: dataset samples */
   {
     const s = content("What the questions look like", "One real item from each dataset, with the expected answer and how it is graded", "Evaluation");
-    // Real items, copied from results/2026-11-29_router_v2/raw (workload, general) and 2026-11-30_router_v2_hard/raw (hard).
+    // Real items from the committed results.
     const items = [
       ["QASPER", "Research papers · 588", "Which pre-trained English NER model do they use?", "Flair's BiLSTM model · judges"],
       ["MMLU", "General · 80", "How long is the time on an NBA shot clock?  A) 18 s  B) 24 s  C) 30 s  D) 35 s", "B · automatic"],
@@ -432,7 +431,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("These are real items from our data. The first row: QASPER asks about a research paper we give the model; MMLU, ARC and GSM8K are general knowledge and school maths. The second row adds free-form Dolly questions, long stories from QuALITY and financial reports from FinQA, then competition maths. The last row is the hard reasoning and code: code is graded by running unit tests in a sandbox on Kaggle, never on our server.");
   }
 
-  /* ================================================================ 12 specialisation */
+  /* Slide 12: specialisation */
   {
     const s = content("On hard questions the models specialise", "Quality on the 600-item hard set; no single model is best everywhere", "Evaluation");
     const labels = ["FinQA", "QuALITY", "MMLU-Pro", "MATH-500", "HumanEval", "MBPP"];
@@ -459,7 +458,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("On our first data, QASPER, all models scored within three points of each other, so a router had nothing to choose. We added 600 hard items graded without judges. Now the models differ by up to 0.4 and specialise: qwen on documents, phi4 on hard multiple choice, gpt-oss on maths and code.");
   }
 
-  /* ================================================================ 13 E1 */
+  /* Slide 13: E1 */
   {
     const s = content("Router v2.1 has the highest quality of any router", "E1: same models, 291 test requests, 95% intervals clustered by paper or document", "Evaluation");
     const labels = ["Only local", "Only cheap", "Only strong", "Rules", "Router v1", "Retrained ridge", "Router v2.1", "Oracle (bound)"];
@@ -488,7 +487,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Same models, same 291 test requests. Router v2.1 has the highest quality of any router, 0.706, and beats Router v1 with the server weights on reward and quality; both intervals exclude zero. The free local model alone is a strong baseline because it is accurate and free. The per-tier ridge retrained on the same data is slightly higher on reward; where Router v2.1 wins is when a model changes, on the next slide.");
   }
 
-  /* ================================================================ 14 E2 */
+  /* Slide 14: E2 */
   {
     const s = content("A new model needs 60 questions, not a retrain", "E2: a never-seen model (llama3.2:3b) swapped into a tier · quality on the test split", "Evaluation");
     const labels = ["Local tier", "Cheap tier"];
@@ -517,7 +516,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("This is the result that matters for our requirement that the superadmin can change a tier's model. We swapped a model the router had never seen into each tier. Router v1 keeps the old model's weights. Router v2.1, after 60 calibration questions, recovers most of what a full retrain gets, and a full retrain needs every answer from the new model. With fewer questions it can get worse, so 60 is the default.");
   }
 
-  /* ================================================================ 15 privacy results */
+  /* Slide 15: privacy results */
   {
     const s = content("Privacy suite: no unauthorised dispatch", "200 cases on the GPU server with all detectors (regex, Presidio, GLiNER)", "Evaluation");
     const st = [
@@ -537,7 +536,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("The privacy suite has 150 cases that must not reach the cloud and 50 harmless look-alikes. With all detectors there were zero unauthorised dispatches and every name was found. The cost is over-blocking: 14 harmless academic texts were kept local because GLiNER read numbers as identifiers. That errs on the safe side; how to reduce it is an open decision.");
   }
 
-  /* ================================================================ 16 demo */
+  /* Slide 16: demo */
   pres.addSection({ title: "Demo and close" });
   {
     const s = pres.addSlide({ masterName: "DARK", sectionTitle: "Demo and close" });
@@ -553,7 +552,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Now the live demo. If the Kaggle session is not available, the offline demo file SmartRoute_Jury_Demo.html covers the same steps, chapters 2 to 9. Order: the tiers and calibration, an easy request, a hard request with the LLM router's reason, the same with Router v2.1, a CNIC that stays local with its audit row, an OCR photo, and the router API.");
   }
 
-  /* ================================================================ 17 objectives */
+  /* Slide 17: objectives */
   {
     const s = content("Objectives: where we stand", "From the proposal, plus one added during FYP-I", "Demo and close");
     const rows = [
@@ -572,7 +571,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Our objectives from the proposal. Cost and privacy are met, with the caveat that cloud prices were simulated. Adaptation under drift was shown for Router v1 and has to be repeated for Router v2. The audit and the API are built and tested. And the objective we added, swapping a model without retraining, is met by Router v2.1's calibration.");
   }
 
-  /* ================================================================ 18 limits and next */
+  /* Slide 18: limits and next steps */
   {
     const s = content("Limits today and the plan for FYP-II", "What we say plainly", "Demo and close");
     const lim = ["Cheap and strong were local stand-ins with simulated prices", "Quality comes from judges; 108 blinded answers ready for human raters", "The LLM router is not yet in the offline evaluation", "Detectors over-block 14 of 50 harmless texts", "OCR was added after the proposal (scope change)"];
@@ -589,7 +588,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("We want to be clear about the limits. The evaluation used local models in the cloud tiers with simulated prices; the judges are models, and the human ratings are prepared but not collected. The LLM router is new and not yet evaluated offline. In FYP-II we connect real cloud tiers, collect human ratings, evaluate the LLM router, settle the detector decision and deploy with Docker on Linux.");
   }
 
-  /* ================================================================ 19 close */
+  /* Slide 19: close */
   {
     const s = pres.addSlide({ masterName: "DARK", sectionTitle: "Demo and close" });
     s.addImage({ data: LOGO_Y, x: 0.8, y: 1.35, w: 1.0, h: 1.0, altText: "SmartRoute logo" });
@@ -599,22 +598,21 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     s.addNotes("Thank you. We are happy to take questions. Useful answers: the LLM router is new and not in the offline evaluation; the evaluation used simulated cloud prices; OCR is a scope change from the proposal; quality labels came from two judges, with human ratings prepared.");
   }
 
-  /* ================================================================ write, theme, animations */
+  /* Write, theme, animations */
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);
   await addAnimations(OUT);
   console.log("wrote " + OUT);
 })();
 
-/* Fade transition on every slide; shapes named "a<N>:..." fade in together on click N. */
+/* Fade transitions and click animations. */
 async function addAnimations(file) {
   const zip = await JSZip.loadAsync(fs.readFileSync(file));
   const slides = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
   let total = 0;
   for (const p of slides) {
     let xml = await zip.file(p).async("string");
-    // pptxgenjs can give two shapes the same id (e.g. a table and a later shape); an animation
-    // aimed at that id then plays on the wrong shape. Number every shape uniquely first.
+    // Unique shape ids, so animations hit the right shape.
     let nextId = 1;
     xml = xml.replace(/<p:cNvPr id="\d+"/g, () => `<p:cNvPr id="${nextId++}"`);
     const groups = {};

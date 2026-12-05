@@ -92,7 +92,7 @@ class OpenAICompatProvider(Provider):
         except httpx.HTTPError as exc:
             raise ProviderError(f"{type(exc).__name__}: {exc}") from exc
         text = "".join(parts)
-        # OpenAI-style automatic prefix caching reports the cached part here.
+        # Cached prefix.
         cached = int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
         yield ChatResult(
             text=text,
@@ -123,7 +123,7 @@ class AzureOpenAIProvider(OpenAICompatProvider):
 
     def _body(self, req: ChatRequest) -> dict:
         body = super()._body(req)
-        body.pop("model", None)  # the deployment in the URL selects the model
+        body.pop("model", None)  # Model from URL
         return body
 
 
@@ -139,8 +139,7 @@ class OllamaProvider(Provider):
         if req.temperature is not None:
             options["temperature"] = req.temperature
         body = {"model": req.model_id, "messages": req.messages, "stream": True, "options": options}
-        # Reasoning models: false/true, or "low"/"medium"/"high" for gpt-oss. Thinking
-        # tokens count against num_predict, so leaving it unset can starve the answer.
+        # Reasoning setting.
         if "think" in req.params:
             body["think"] = req.params["think"]
         parts: list[str] = []

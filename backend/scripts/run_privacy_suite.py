@@ -13,7 +13,7 @@ import json
 import os
 import sys
 
-# Must be set before the app is imported.
+# Before app import.
 os.environ["SMARTROUTE_ENV"] = "development"
 os.environ["SMARTROUTE_DATABASE_URL"] = "sqlite://"
 os.environ["SMARTROUTE_SEED_MOCK_MODELS"] = "true"

@@ -16,8 +16,8 @@ def _plan(db, **kw):
 
 def test_chat_answers_may_be_long_but_routing_estimates_do_not_change(db):
     plan = _plan(db)
-    assert plan.out_cap == 1024  # typical chat length: the cost estimate and Router v2's features
-    assert plan.answer_cap == 4096  # what the model may actually write
+    assert plan.out_cap == 1024  # Typical length
+    assert plan.answer_cap == 4096  # Answer limit
     assert plan.est_out_tokens == 512
 
 
@@ -32,7 +32,7 @@ def test_answer_tokens_respect_the_model_limit_and_the_context_window():
     spec = SimpleNamespace(max_output_tokens=8192, context_window=16384, reasoning_overhead=768)
     assert pipeline.answer_tokens(plan, spec) == 4096
     assert pipeline.answer_tokens(plan, SimpleNamespace(**{**vars(spec), "max_output_tokens": 2048})) == 2048
-    # a long prompt leaves less room: the limit shrinks, but never below the typical cap
+    # Shrinks with long prompts.
     long_prompt = SimpleNamespace(answer_cap=4096, out_cap=1024, est_in_tokens=13000)
     assert pipeline.answer_tokens(long_prompt, spec) == 16384 - 13000 - 768
     full = SimpleNamespace(answer_cap=4096, out_cap=1024, est_in_tokens=15000)

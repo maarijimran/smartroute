@@ -49,7 +49,7 @@ def main() -> None:
         bootstrap(db)
         tiers = export.get("tiers")
         if not tiers:
-            # Older exports have no tier map; use the registry entries of the same names.
+            # Legacy exports.
             entries = {m.name: m.tier for m in db.execute(select(ModelEntry)).scalars()}
             missing = [m for m in export["models"] if m not in entries]
             if missing:

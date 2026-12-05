@@ -34,7 +34,7 @@ import urllib.request
 import zipfile
 
 import _common
-from build_general_set import _load  # same folder: one style of item
+from build_general_set import _load  # Shared loader
 
 from app.core.routing.calibration import _math_value, normalize_math
 
@@ -46,11 +46,10 @@ QUALITY_SUFFIX = ('\n\nAnswer from the document. Think briefly, then finish with
                   "where X is the letter of the correct option.")
 FINQA_SUFFIX = ("\n\nAnswer from the document (its text and table). Show the calculation briefly, then put "
                 "the final answer as a number in \\boxed{} (a percentage as a number with %).")
-QUALITY_PER_ARTICLE = 3  # at most this many questions per article, so many articles are covered
+QUALITY_PER_ARTICLE = 3  # Per-article cap
 
 LETTERS10 = "ABCDEFGHIJ"
-# Ask for the working: with a bare "give the answer" prompt, qwen3.5:9b (thinking off) replied to
-# GSM8K with a single guessed number and scored 0.16 against 0.93 for the others.
+# Ask for the working.
 MATH_SUFFIX = "\n\nSolve the problem step by step, then put the final answer in \\boxed{}."
 PRO_SUFFIX = '\n\nThink step by step, then finish with "The answer is (X)" where X is the letter of the correct option.'
 CODE_SUFFIX = "\n\nWrite the Python code in a ```python code block."
@@ -58,7 +57,7 @@ CODE_SUFFIX = "\n\nWrite the Python code in a ```python code block."
 
 def math_items(n: int, rng: random.Random) -> list[dict]:
     rows = [r for r in _load("HuggingFaceH4/MATH-500") if _math_value(normalize_math(str(r["answer"]))) is not None]
-    # Even spread over difficulty levels 1-5.
+    # Even difficulty spread.
     by_level: dict[int, list] = {}
     for r in rows:
         by_level.setdefault(int(r["level"]), []).append(r)
@@ -106,7 +105,7 @@ def mbpp_items(n: int, rng: random.Random) -> list[dict]:
     return out
 
 
-# ------------------------------------------------------------- hard documents
+# Hard documents
 
 
 def _download(url: str) -> bytes:
@@ -135,8 +134,7 @@ def quality_rows() -> list[dict]:
         for name in z.namelist():
             if not name.endswith(("htmlstripped.train", "htmlstripped.dev")):
                 continue
-            # split("\n"), not splitlines(): articles contain characters such as U+2028 that
-            # splitlines() treats as line breaks, which cuts JSON records in half.
+            # Keep U+2028 intact.
             for line in z.read(name).decode("utf-8").split("\n"):
                 if not line.strip():
                     continue
@@ -227,7 +225,7 @@ def finqa_items(n: int, rng: random.Random, rows: list[dict] | None = None) -> l
         for r in page[: min(2, n - len(out))]:
             out.append({"source": "finqa", "category": "hard_doc_finqa", "kind": "finance", "task": "doc_qa",
                         "doc_id": doc_id, "prompt": r["qa"]["question"].strip() + FINQA_SUFFIX,
-                        # as text, like every other source; score_finance reads it as a number
+                        # Stored as text
                         "golds": [repr(_number(r["qa"]["exe_ans"]))]})
     return out
 
@@ -252,7 +250,7 @@ def split_hard(items: list[dict], rng: random.Random) -> list[dict]:
     return out
 
 
-# ---------------------------------------------------------------------- main
+# Main
 
 
 def main() -> None:
@@ -278,7 +276,7 @@ def main() -> None:
             got = fn(n, rng)
             items += got
             print(f"  {name}: {len(got)} items")
-        except Exception as exc:  # one unavailable source must not stop the others
+        except Exception as exc:  # Skip failed source
             skipped.append(name)
             print(f"WARNING: {name} skipped: {type(exc).__name__}: {exc}")
     if not items:
@@ -286,8 +284,7 @@ def main() -> None:
     items = split_hard(items, rng)
     with open(args.out, "w", encoding="utf-8") as fh:
         for i, it in enumerate(items, start=1):
-            # max_tokens: step-by-step working needs more room than the chat cap of 1,024 tokens;
-            # a cut-off answer would count as a failure. 2,048 is the tiers' limit on Kaggle.
+            # Room for working.
             row = {"item_id": f"{it['category']}-{i:04d}", "doc_id": it.get("doc_id"), "split": it["split"],
                    "category": it["category"], "task": it.get("task", "chat"), "prompt": it["prompt"],
                    "golds": it["golds"], "unanswerable": False, "mode": "none", "kind": it["kind"],

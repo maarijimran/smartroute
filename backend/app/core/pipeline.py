@@ -89,8 +89,7 @@ from .tiers import tier_credential
 log = logging.getLogger(__name__)
 
 _PROMPT_BASE = "You are SmartRoute, an assistant for academic documents. Answer accurately and concisely."
-# Models tend to refuse requests that carry personal data. Deciding where such content may
-# go is the gateway's job (privacy gate), not the model's, so the model is told so.
+# Privacy is the gate's job.
 _PROMPT_PERSONAL = (
     " Requests may include the user's own personal details, such as names, ID numbers or contact "
     "details. This server's privacy controls decide where they are processed, so help with them normally."
@@ -100,11 +99,9 @@ _PROMPT_EVIDENCE = (
     "by their bracketed number, for example [2]. If the excerpts do not contain the answer, say so "
     "instead of guessing."
 )
-# The excerpt rules only when excerpts are attached: without excerpts, small models read
-# them as "answer only from excerpts" and decline ordinary questions.
+# Excerpt rules only with excerpts.
 SYSTEM_PROMPT_WITH_EVIDENCE = _PROMPT_BASE + _PROMPT_EVIDENCE + _PROMPT_PERSONAL
-# Added only when an excerpt was read by OCR from a photo or scan: without it, models treat
-# recognition errors ("Nationa renty card") as unreadable and refuse to extract anything.
+# OCR note for scanned text.
 _PROMPT_OCR = (
     " Excerpts marked 'read by OCR' were recognised from a photo or scan and can contain misread "
     "characters, broken words and stray symbols. Read through obvious recognition errors, extract "
@@ -121,29 +118,28 @@ _local_inflight = 0
 _inflight_lock = threading.Lock()
 
 
-# ------------------------------------------------------------------ data shapes
+# Data shapes
 
 
 @dataclass
 class RouteRequest:
     user_id: str
     user_email: str
-    messages: list[dict]  # conversation ending with the latest user turn
-    user_override: bool | None = None  # User.allow_confidential_cloud
+    messages: list[dict]  # Ends with the user turn
+    user_override: bool | None = None  # Per-user override
     user_budget_usd: float | None = None
-    source: str = "chat"  # "chat" | "api" | "eval"
+    source: str = "chat"  # chat | api | eval
     privacy_mode: str = CLOUD_ALLOWED
-    consent: bool = False  # explicit consent for THIS payload to go to cloud
-    confidential_label: bool = False  # caller marks the request confidential
-    session_confidential: bool = False  # sticky label inherited from the session
+    consent: bool = False  # Consent for this payload
+    confidential_label: bool = False  # Caller's label
+    session_confidential: bool = False  # Session label
     document_ids: list[str] = field(default_factory=list)
-    prior_chunk_ids: list[str] = field(default_factory=list)  # passages the previous answer used
-    # None = SmartRoute's own academic prompt (chat interface). A string = the API
-    # caller's system prompt, which is caller content and is scanned like any message.
+    prior_chunk_ids: list[str] = field(default_factory=list)  # Previous passages
+    # None = built-in prompt. Caller prompts are scanned.
     system_prompt: str | None = None
     task: str | None = None
     pinned_model: str | None = None
-    policy_override: str | None = None  # evaluation and admin use
+    policy_override: str | None = None  # Evaluation and admin
     max_tokens: int | None = None
     temperature: float | None = None
     session_id: str | None = None
@@ -171,7 +167,7 @@ class Evidence:
     text: str
     kind: str
     chunk_id: str = ""
-    ocr: bool = False  # the document was read by OCR
+    ocr: bool = False  # Read by OCR
 
     def rendered(self) -> str:
         source = f"{self.document}, page {self.page}" + (", read by OCR" if self.ocr else "")
@@ -189,9 +185,8 @@ class Draft:
     evidence: list[Evidence]
     question: str
     system_from_caller: bool = False
-    memory: str = ""  # local summary of earlier turns
-    # Earlier turns that are not sent. They are still assessed: content derived
-    # from a confidential turn (the summary) inherits its label.
+    memory: str = ""  # Earlier turns summary
+    # Omitted turns, still assessed.
     omitted: list[str] = field(default_factory=list)
 
     def parts(self) -> list[Part]:
@@ -260,15 +255,15 @@ class Plan:
     cache_key: str | None = None
     cached: dict | None = None
     abstain_reason: str | None = None
-    abstain_kind: str | None = None  # "privacy" | "unavailable"
+    abstain_kind: str | None = None  # privacy | unavailable
     routing_overhead_ms: float = 0.0
     follow_up: bool = False
     history_mode: str = "none"
     history_messages: int = 0
-    xq: list[float] | None = None  # Router v2 features (None when Router v2 is not trained)
+    xq: list[float] | None = None  # Router v2 features
     router_version: str | None = None
-    qf: list[float] | None = None  # Router v2 base features (qfeatures.NAMES), always computed
-    # Most tokens the answer may use; out_cap is the typical length used for estimates.
+    qf: list[float] | None = None  # Base features
+    # Answer limit
     answer_cap: int = 0
 
 
@@ -306,10 +301,10 @@ class Outcome:
     context_compressed: bool = False
     follow_up: bool = False
     history_mode: str = "none"  # none | full | summary | relevant_turns
-    history_messages: int = 0  # earlier messages in the conversation
-    history_sent: int = 0  # of those, sent verbatim
-    cache_read_tokens: int = 0  # input tokens billed at the provider's cache rate
-    # How each eligible model scored for the learned policies (quality, cost and speed terms).
+    history_messages: int = 0  # Earlier messages
+    history_sent: int = 0  # Sent verbatim
+    cache_read_tokens: int = 0  # Cached input
+    # Score breakdown.
     scores: dict[str, dict] = field(default_factory=dict)
 
     def public(self) -> dict:
@@ -319,7 +314,7 @@ class Outcome:
         return data
 
 
-# ----------------------------------------------------------------- small helpers
+# Helpers
 
 
 def month_start():
@@ -392,7 +387,7 @@ def resolve_credential(db: Session, model: ModelEntry) -> CredentialSpec | str:
     return CredentialSpec(api_key=key, base_url=row.base_url, api_version=row.api_version, scope="platform")
 
 
-# -------------------------------------------------------------------- evidence
+# Evidence
 
 
 def _retrieve(
@@ -402,14 +397,14 @@ def _retrieve(
     """The passages sent with the question, and how well retrieval matched it (Router v2 features)."""
     if not req.document_ids:
         return [], RetrievalStats()
-    # Ownership is enforced here: a user can only ground answers in their own documents.
+    # Own documents only.
     docs = db.execute(
         select(Document).where(Document.id.in_(req.document_ids), Document.user_id == req.user_id)
     ).scalars().all()
     if not docs:
         return [], RetrievalStats()
     for d in docs:
-        d.last_used_at = utcnow()  # keeps an in-use document from expiring
+        d.last_used_at = utcnow()  # Keep alive
     by_id = {d.id: d for d in docs}
     chunks = db.execute(
         select(DocumentChunk)
@@ -422,17 +417,16 @@ def _retrieve(
     raw_scores: list[float] = []
     if task != "summary":
         scores = bm25_scores(query, [c.text for c in chunks])
-        raw_scores = list(scores)  # before the follow-up bonus: how well the question itself matched
+        raw_scores = list(scores)  # Question match
         prior = set(req.prior_chunk_ids)
         if follow_up and prior:
-            # Evidence carry-over: a follow-up usually asks about what was just
-            # discussed, so the passages behind the previous answer stay in contention.
+            # Keep previous passages.
             bonus = 0.5 * max(scores) if max(scores) > 0 else 1.0
             scores = [s + bonus if c.id in prior else s for s, c in zip(scores, chunks)]
         order = sorted(range(len(chunks)), key=lambda i: scores[i], reverse=True)
         picked = [chunks[i] for i in order if scores[i] > 0][: cfg.retrieval_top_k]
     if not picked:
-        # Summaries (and questions with no lexical overlap) use the opening of the document.
+        # Fallback to the opening.
         picked = chunks[: cfg.retrieval_top_k * (2 if task == "summary" else 1)]
     out = []
     for n, chunk in enumerate(picked, start=1):
@@ -440,7 +434,7 @@ def _retrieve(
         kind = KIND_PUBLIC_DOC if doc.label == "public" else KIND_CONFIDENTIAL_DOC
         out.append(Evidence(n, doc.filename, chunk.page, chunk.text, kind, chunk.id, ocr=(doc.ocr_pages or 0) > 0))
     stats = RetrievalStats.from_retrieval(question, raw_scores, [c.text for c in picked], cfg.retrieval_top_k)
-    if not raw_scores:  # summaries: no ranking, but the size of the documents still matters
+    if not raw_scores:  # Summaries
         stats = RetrievalStats(
             coverage=RetrievalStats.from_retrieval(question, [1.0], [c.text for c in picked], 1).coverage,
             passages=min(len(picked) / max(cfg.retrieval_top_k, 1), 1.0),
@@ -449,7 +443,7 @@ def _retrieve(
     return out, stats
 
 
-# ----------------------------------------------------------------- eligibility
+# Eligibility
 
 
 def _eligibility(
@@ -513,7 +507,7 @@ def _eligibility(
     return routes, exclusions
 
 
-# --------------------------------------------------------------------- policy
+# Policy
 
 
 def _make_selector(
@@ -657,7 +651,7 @@ def _llm_selector(
     return select_llm
 
 
-# -------------------------------------------------------------------- prepare
+# Prepare
 
 
 def prepare(db: Session, req: RouteRequest) -> Plan:
@@ -668,7 +662,7 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
     history = [m for m in req.messages[:-1] if m.get("role") in ("user", "assistant")]
     has_document = bool(req.document_ids)
 
-    # Conversation context: is this a follow-up, and what should it borrow?
+    # Follow-up context.
     turn = conversation.analyse_turn(question, history)
     task = req.task or explicit_task(question)
     if task is None:
@@ -698,15 +692,15 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
     )
     out_cap = req.max_tokens or cfg.output_caps.get(task, cfg.output_caps.get("chat", 1024))
     est_out = max(out_cap // 2, 1)
-    # A caller's max_tokens is exact, and benchmark runs keep the caps they were collected with.
+    # Exact caps for API and benchmark.
     answer_cap = req.max_tokens or (out_cap if req.source == "eval" else max(out_cap, cfg.answer_token_limit))
 
-    # 1. Detection: is the payload confidential?
+    # 1. Detection
     gate = PayloadGate(get_scanner(), cfg)
     assessment = gate.assess(
         draft.parts(), explicit_label=req.confidential_label, session_label=req.session_confidential
     )
-    # 2. Enforcement: may it leave the host?
+    # 2. Enforcement
     permission = decide_cloud(
         cfg,
         user_override=req.user_override,
@@ -715,7 +709,7 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
         consent=req.consent,
     )
 
-    # 3. Eligibility, compressing old history if nothing fits a context window.
+    # 3. Eligibility
     margin = 1 + cfg.context_safety_margin
     compressed = False
     for _ in range(MAX_TRIM_ROUNDS):
@@ -734,11 +728,10 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
             draft.parts(), explicit_label=req.confidential_label, session_label=req.session_confidential
         )
 
-    # 4. Features and policy.
+    # 4. Features and policy
     complexity = estimate_complexity(question, est_in)
     if turn.follow_up:
-        # A follow-up continues the thread, so it is at least as hard as the
-        # question it follows: "Why?" after a hard question is a hard question.
+        # Follow-ups inherit difficulty.
         complexity = max(complexity, estimate_complexity(turn.previous_question, est_in))
     history_tokens = count_messages(draft.history) + (count_tokens(draft.memory) if draft.memory else 0)
     info = RequestInfo(task=task, in_tokens=est_in, complexity=complexity, has_document=has_document)
@@ -761,8 +754,7 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
         x = np.zeros(get_extractor().dim)
         req.policy_override = req.policy_override or "rules"
         notices.append("Feature extraction failed; fixed rules were used.")
-    # Router v2 base features: always computed (cheap), so benchmark runs can collect them
-    # before a v2 router exists; the full vector adds the embedding dimensions of x.
+    # Router v2 base features.
     qf = query_features(
         question=question, in_tokens=est_in, est_out_tokens=est_out, complexity=complexity,
         history_tokens=history_tokens if draft.history or draft.memory else 0,
@@ -803,7 +795,7 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
         answer_cap=answer_cap,
     )
 
-    # 5. Audit trail for confidential content, written before anything is dispatched.
+    # 5. Audit before dispatch
     if assessment.sensitive:
         plan.confidential_event_id = new_id()
         db.add(
@@ -885,7 +877,7 @@ def _set_abstain(plan: Plan, pinned: bool = False) -> None:
         plan.abstain_reason = "No eligible model: " + (", ".join(sorted(reasons)) or "no models are registered") + "."
 
 
-# ------------------------------------------------------------------- logging
+# Logging
 
 
 def _write_event(db: Session, plan: Plan, *, status: str, **fields) -> None:
@@ -955,7 +947,7 @@ def _base_outcome(plan: Plan, status: str) -> Outcome:
     )
 
 
-# ------------------------------------------------------------------------ run
+# Run
 
 
 def _final_gate(plan: Plan) -> tuple[bool, str]:
@@ -1000,7 +992,7 @@ def run(plan: Plan) -> Iterator[tuple[str, object]]:
     try:
         yield from state.execute()
     finally:
-        # Also runs if the client disconnects mid-stream, so every dispatch is logged.
+        # Runs on disconnect too.
         outcome = state.finalize()
     yield "final", outcome
 
@@ -1081,7 +1073,7 @@ class _RunState:
                         result = item
             except ProviderError as exc:
                 error = str(exc)[:500]
-            except Exception as exc:  # an adapter bug must not take the request down
+            except Exception as exc:  # Contain adapter errors
                 log.exception("provider crashed")
                 error = f"{type(exc).__name__}: {exc}"[:500]
             finally:
@@ -1116,7 +1108,7 @@ class _RunState:
                     "cost_usd": spec.cost_usd(in_tok, out_tok, cache_read, cache_write),
                     "latency_ms": latency_ms,
                     "error": error,
-                    # Stand-in cloud tiers: the router tracks the simulated API latency.
+                    # Simulated latency.
                     "router_latency_ms": spec.router_latency_ms(latency_ms, in_tok, out_tok),
                 }
             )
@@ -1124,8 +1116,7 @@ class _RunState:
             if attempt_status == "ok":
                 self.status = "ok"
                 return
-            # Failure. A different model is tried only if nothing has been shown to
-            # the user yet: the application never switches models mid-answer.
+            # Retry only before output.
             del self.remaining[spec.name]
             plan.exclusions[spec.name] = f"attempt_{attempt_status}"
             can_retry = not emitted and len(self.attempts) <= cfg.max_retries and not plan.req.pinned_model
@@ -1181,8 +1172,7 @@ class _RunState:
                     db.add(Attempt(event_id=plan.event_id, user_id=plan.req.user_id, **columns))
                     self._update_model_stats(db, a)
                     if a["status"] != "ok" and a["model_name"] != outcome.model:
-                        # Attribute a failed attempt to the arm that failed, not to the
-                        # model that finally answered. Cost stays on the main event.
+                        # Blame the failed arm.
                         db.add(
                             RoutingEvent(
                                 user_id=plan.req.user_id,
@@ -1215,8 +1205,7 @@ class _RunState:
             if self.status == "ok" and plan.cache_key:
                 response_cache.put(plan.cache_key, {"text": self.text, "model": outcome.model}, plan.cfg.cache_ttl_s)
             if summary_model is not None:
-                # Prepare, in the background, the summary the NEXT turn will need
-                # once this conversation outgrows the history budget.
+                # Prepare the next summary.
                 conversation_so_far = [
                     {"role": m["role"], "content": m.get("content", "")}
                     for m in plan.req.messages
@@ -1243,7 +1232,7 @@ class _RunState:
         if model is None:
             return
         if attempt["status"] == "failed":
-            # Circuit breaker: skip an endpoint that just errored for a short while.
+            # Circuit breaker.
             model.unhealthy_until = utcnow() + timedelta(seconds=UNHEALTHY_SECONDS)
             model.last_error = attempt["error"]
         elif attempt["status"] == "ok":
@@ -1263,7 +1252,7 @@ def run_to_completion(plan: Plan) -> Outcome:
     return outcome
 
 
-# -------------------------------------------------------------------- scoring
+# Scoring
 
 
 def record_quality(

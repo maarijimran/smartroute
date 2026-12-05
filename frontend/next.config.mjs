@@ -1,10 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  output: "standalone", // small production image, see frontend/Dockerfile
+  output: "standalone", // Standalone build
   devIndicators: false,
   async redirects() {
-    // Settings is a dialog over the chat (?settings=<tab>); older page addresses open it.
+    // Legacy settings redirects.
     return [
       { source: "/settings", destination: "/chat?settings=general", permanent: false },
       { source: "/settings/:tab(files|api|analytics|users|audit|policy|models)", destination: "/chat?settings=:tab", permanent: false },

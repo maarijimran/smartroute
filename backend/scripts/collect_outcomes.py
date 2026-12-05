@@ -47,7 +47,7 @@ def _warm_up(entry: ModelEntry) -> None:
     try:
         for _ in build_provider(spec, None).stream(request):
             pass
-    except Exception as exc:  # the real call will record the failure properly
+    except Exception as exc:  # Recorded later
         print(f"  warm-up of {entry.name} failed: {exc}")
 
 
@@ -85,13 +85,13 @@ def main() -> int:
         bootstrap(db)
         user = ensure_eval_user(db)
         registry = {m.name: m for m in db.execute(select(ModelEntry)).scalars()}
-        # Tier names resolve to the model the superadmin has set for that tier.
+        # Resolve tier names.
         args.models = [slot(db, m).name if m in TIERS and m not in registry and slot(db, m) else m for m in args.models]
         missing = [m for m in args.models if m not in registry or not registry[m].enabled]
         if missing:
             return sys.exit(f"Not registered or not enabled: {missing}")
         for m in args.models:
-            # Rows written before model ids were recorded (None) are taken to be the same model.
+            # Legacy rows.
             other = {i for i in seen_ids.get(m, set()) if i is not None and i != registry[m].model_id}
             if other:
                 return sys.exit(
@@ -101,7 +101,7 @@ def main() -> int:
         doc_map = ensure_documents(db, user, {i["doc_id"] for i in items if i.get("doc_id")}, args.docs_dir)
         total = len(items) * len(args.models)
         n = len(done)
-        start = n  # rows already in the file (possibly from another workload)
+        start = n  # Existing rows
         print(f"{total} model calls planned, {n} already done, ${spent:.4f} spent so far")
         if args.by_model:
             pairs = [(item, model) for model in args.models for item in items]
@@ -115,7 +115,7 @@ def main() -> int:
             if (item["item_id"], model) in done:
                 continue
             if args.by_model and model != warmed and registry[model].is_local:
-                _warm_up(registry[model])  # keep the model's load time out of its first latency
+                _warm_up(registry[model])  # Warm up
                 warmed = model
             if spent >= args.budget_usd:
                 print(f"Budget of ${args.budget_usd:.2f} reached after {n} calls. Re-run to resume.")
@@ -132,13 +132,13 @@ def main() -> int:
                 "tier": registry[model].tier, "is_local": registry[model].is_local,
                 "status": outcome.status, "quality": auto, "quality_source": "auto",
                 "cost_usd": outcome.cost_usd, "est_cost_usd": route.est_cost_usd if route else 0.0,
-                # Stand-in cloud tiers get their simulated API latency; the real one is kept.
+                # Simulated latency.
                 "latency_ms": pipeline.spec_from_entry(registry[model]).router_latency_ms(
                     outcome.latency_ms, outcome.in_tokens, outcome.out_tokens),
                 "measured_latency_ms": outcome.latency_ms, "ttft_ms": outcome.ttft_ms,
                 "in_tokens": outcome.in_tokens, "out_tokens": outcome.out_tokens,
                 "features": plan.x,
-                "qf": plan.qf,  # Router v2 base features; the embedding dimensions are the tail of "features"
+                "qf": plan.qf,  # Base features
                 "kind": item.get("kind"),
                 "info": {"in_tokens": plan.est_in_tokens, "complexity": plan.info.complexity,
                          "has_document": plan.info.has_document},

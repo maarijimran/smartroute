@@ -65,7 +65,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** Sends a chat message and calls `onEvent` for every server-sent event. */
+/** Streams a chat reply. */
 export async function streamChat(
   sessionId: string,
   body: { content: string; consent: boolean; confidential: boolean; model: string | null },
@@ -113,5 +113,5 @@ export const fmtPct = (value: number | null | undefined) =>
   value === null || value === undefined ? "n/a" : `${(value * 100).toFixed(1)}%`;
 export const fmtMs = (value: number | null | undefined) =>
   value === null || value === undefined ? "n/a" : value >= 1000 ? `${(value / 1000).toFixed(1)} s` : `${Math.round(value)} ms`;
-/** Server timestamps are naive UTC. */
+/** Naive UTC timestamps. */
 export const fmtTime = (iso: string) => new Date(iso.endsWith("Z") ? iso : `${iso}Z`).toLocaleString();

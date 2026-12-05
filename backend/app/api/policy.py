@@ -43,7 +43,7 @@ def policy_history(limit: int = Query(100, le=500), _: User = Depends(require_ad
     ]
 
 
-# ---------------------------------------------------------------- learner state
+# Learner state
 
 
 @router.get("/policy/learner")
@@ -92,7 +92,7 @@ def learner_apply(_: User = Depends(require_superadmin), db: Session = Depends(g
     return {"applied": learner_state.apply_pending_updates(db, load_policy(db), force=True)}
 
 
-# ------------------------------------------------------------------- audit log
+# Audit log
 
 
 @router.get("/audit/confidential")

@@ -8,7 +8,7 @@ to swap in NVIDIA's prompt-task-and-complexity classifier on the GPU server.
 import math
 import re
 
-TASKS = ["doc_qa", "summary", "explain"]  # one-hot order used by the feature vector
+TASKS = ["doc_qa", "summary", "explain"]  # Feature order
 TASK_CHAT = "chat"
 
 _SUMMARY = re.compile(r"\b(summar(?:y|ise|ize|ies)|tl;?dr|overview of|key points|main points|abstract of)\b", re.I)
@@ -45,7 +45,7 @@ def estimate_complexity(prompt: str, in_tokens: int) -> float:
     score = 0.25
     score += 0.12 * min(len(_HARD.findall(prompt)), 3)
     score -= 0.10 * min(len(_EASY.findall(prompt)), 2)
-    score += 0.08 * max(prompt.count("?") - 1, 0)  # several questions in one prompt
+    score += 0.08 * max(prompt.count("?") - 1, 0)  # Several questions
     score += 0.10 * min(math.log1p(len(prompt.split())) / math.log1p(120), 1.0)
     score += 0.10 * min(math.log1p(in_tokens) / math.log1p(8000), 1.0)
     return float(min(max(score, 0.0), 1.0))

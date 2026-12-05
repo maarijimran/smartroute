@@ -37,8 +37,8 @@ from app.core.policy_config import load_policy
 from app.db import SessionLocal, create_all
 from app.models import PolicyState
 
-REPO = os.path.dirname(_common.BACKEND_DIR)  # backend/ -> repo root
-SMALL = [  # copied as they are when present
+REPO = os.path.dirname(_common.BACKEND_DIR)  # Repo root
+SMALL = [  # Copied as is
     "evaluation_report.json", "evaluation_report_judge.json", "evaluation_report_wordoverlap.json",
     "privacy_report.json", "policy.json", "pilot_summary.json",
     "router_v2_training_report.json", "router_v2_eval.json", "router_v2_eval.md",

@@ -15,10 +15,10 @@ INSECURE_SECRET = "dev-only-secret-change-me-before-production-use"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SMARTROUTE_", extra="ignore")
 
-    env: str = "development"  # "development" | "production"
+    env: str = "development"  # development | production
     database_url: str = "sqlite:///./smartroute.db"
-    secret_key: str = INSECURE_SECRET  # signs login tokens
-    encryption_key: str = ""  # Fernet key that encrypts stored provider API keys
+    secret_key: str = INSECURE_SECRET  # Token signing
+    encryption_key: str = ""  # Encrypts provider keys
     access_token_minutes: int = 480
     cors_origins: str = "http://localhost:3000"
 
@@ -26,40 +26,34 @@ class Settings(BaseSettings):
     bootstrap_admin_password: str = ""
 
     # Local inference
-    # 127.0.0.1, not localhost: on Windows "localhost" tries IPv6 first, and Ollama
-    # listens on IPv4 only, which costs ~2 s per request before the fallback.
+    # IPv4 avoids a slow localhost lookup.
     ollama_base_url: str = "http://127.0.0.1:11434"
     local_model: str = "llama3.1:8b"
-    seed_mock_models: bool | None = None  # default: on in development, off in production
+    seed_mock_models: bool | None = None  # On in development only
 
-    # Privacy detectors. Regex patterns are always on. A detector that is enabled here
-    # but fails to load or run makes the scan fail, which blocks cloud dispatch.
+    # Privacy detectors. A failing detector blocks cloud.
     pii_presidio: bool = False
     pii_gliner: bool = False
     pii_gliner_model: str = "nvidia/gliner-pii"
     pii_gliner_threshold: float = 0.5
-    pii_gliner_device: str = "auto"  # "auto" (GPU when available) | "cuda" | "cpu"
+    pii_gliner_device: str = "auto"  # auto | cuda | cpu
     pii_spacy_model: str = "en_core_web_lg"
 
-    # OCR for photos and scanned PDFs: "off" | "tesseract" (local program, CPU) |
-    # "vllm" (Unlimited-OCR on the GPU server) | "mock" (development only).
-    # The vLLM server must run inside the trusted boundary (localhost, private
-    # network or a Docker service name); production refuses anything else.
+    # OCR: off | tesseract | vllm | mock
+    # vLLM must stay local.
     ocr_backend: str = "off"
     ocr_base_url: str = "http://localhost:8001/v1"
     ocr_model: str = "baidu/Unlimited-OCR"
     ocr_prompt: str = "<image>document parsing."
     ocr_max_tokens: int = 8192
     ocr_timeout_s: float = 300.0
-    ocr_max_pages: int = 20  # scanned pages OCR'd per upload
+    ocr_max_pages: int = 20  # Pages per upload
     ocr_tesseract_cmd: str = "tesseract"
     ocr_tesseract_lang: str = "eng"
 
-    # LLM router (routing policy "llm"): a small model on the local Ollama server reads a
-    # structured prompt (request, available models, reward equation) and names one model.
-    # It reads the request, so it must run inside the trusted boundary like OCR.
+    # LLM router. Must stay local.
     router_llm_model: str = "qwen3:1.7b"
-    router_llm_base_url: str | None = None  # None = ollama_base_url
+    router_llm_base_url: str | None = None  # None = Ollama URL
     router_llm_timeout_s: float = 20.0
 
     # Router features
@@ -73,8 +67,7 @@ class Settings(BaseSettings):
     request_timeout_s: float = 120.0
     rate_limit_rpm: int = 120
 
-    # Claude models that support it re-run a safety-declined request on a fallback model.
-    # Turn off for benchmark runs so every answer comes from the model that was routed to.
+    # Claude safety fallback.
     anthropic_refusal_fallbacks: bool = True
 
     @property

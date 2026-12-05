@@ -46,7 +46,7 @@ def test_epsilon_schedule():
     assert epsilon(cfg, 0) == pytest.approx(0.10)
     assert epsilon(cfg, 500) == pytest.approx(0.06)
     assert epsilon(cfg, 1000) == pytest.approx(0.02)
-    assert epsilon(cfg, 5000) == pytest.approx(0.02)  # never reaches zero, so IPS stays valid
+    assert epsilon(cfg, 5000) == pytest.approx(0.02)  # Never zero
 
 
 def test_ridge_arm_recovers_a_linear_function():
@@ -73,7 +73,7 @@ def test_forgetting_tracks_a_change():
 def test_epsilon_greedy_propensities_match_empirical_frequencies():
     cfg = PolicyConfig(eps_start=0.3, eps_end=0.3)
     arms = ArmSet(2)
-    arms.arm("cheap").b = np.array([10.0, 0.0])  # makes "cheap" the greedy arm
+    arms.arm("cheap").b = np.array([10.0, 0.0])  # Greedy cheap
     x = np.array([1.0, 0.0])
     rng = np.random.default_rng(1)
     policy = EpsilonGreedyPolicy()
@@ -108,15 +108,15 @@ def test_linucb_prefers_the_uncertain_arm_and_frozen_does_not():
     x = np.array([1.0])
     for _ in range(300):
         arms.arm("cheap").update(x, 0.7)
-    arms.arm("strong").update(x, 0.66)  # seen once: large uncertainty bonus
+    arms.arm("strong").update(x, 0.66)  # Exploration bonus
     two = CANDS[1:]
     assert FrozenPolicy().select(x, two, arms, cfg).arm == "cheap"
     assert LinUCBPolicy().select(x, two, arms, cfg).arm == "strong"
 
 
 def test_budget_pacer():
-    assert pacer_lambda(10, 100, 0.5) == 0.0  # under pace
-    assert 0 < pacer_lambda(75, 100, 0.5) <= 1.0  # ahead of pace
+    assert pacer_lambda(10, 100, 0.5) == 0.0  # Under pace
+    assert 0 < pacer_lambda(75, 100, 0.5) <= 1.0  # Ahead of pace
     assert pacer_lambda(10, None, 0.5) == 0.0
 
 
@@ -127,7 +127,7 @@ def test_rules_policy():
     assert rules.select(short, CANDS).arm == "local"
     assert rules.select(hard, CANDS).arm == "strong"
     assert rules.select(RequestInfo("summary", 2000, 0.3, True), CANDS).arm == "cheap"
-    # With cloud removed by the eligibility filter, rules stay inside what is left.
+    # Rules stay eligible.
     assert rules.select(hard, CANDS[:1]).arm == "local"
 
 
@@ -167,4 +167,4 @@ def test_score_breakdown_explains_every_learned_decision():
             assert parts == pytest.approx(p["total"], abs=1e-3)
             assert p["total"] == pytest.approx(d.scores[name], abs=1e-4)
             assert p["tier"] == name
-    assert decisions[0].breakdown["local"]["cost"] == pytest.approx(cfg.weights.cost)  # free model: full cost score
+    assert decisions[0].breakdown["local"]["cost"] == pytest.approx(cfg.weights.cost)  # Free model

@@ -18,21 +18,14 @@ from ..core.policy_config import PolicyConfig, RewardWeights
 from .analysis import OutcomeTable, load_outcomes
 
 MODELS = [
-    # name, tier, is_local, price_in, price_out, latency mean (s), skill, sensitivity to difficulty
+    # Model specs.
     ("sim-local", "local", True, 0.0, 0.0, 1.5, 0.92, 1.20),
     ("sim-cheap", "cheap", False, 0.10, 0.50, 2.0, 0.90, 0.80),
     ("sim-strong", "strong", False, 4.00, 20.00, 6.0, 0.88, 0.10),
 ]
 
-# Reward settings calibrated to the synthetic prices above. With the default
-# C_ref = $0.002 a request on the strong model (about $0.01) always scores zero on
-# the cost term, the strong model is never reward-optimal, and every router
-# collapses to the cheap model. C_ref must be set near the typical cost of the
-# most expensive model, from pilot data, before any experiment is run.
-# The model skills are chosen so that the reward-optimal model changes with
-# difficulty (local for the easiest requests, strong for the hardest); with
-# flatter skill curves the gap between the oracle and the best single model
-# shrinks to almost nothing, and no router can show a benefit.
+# Synthetic reward settings.
+# Difficulty-dependent skills.
 SYNTHETIC_CFG = PolicyConfig(weights=RewardWeights(quality=0.7, cost=0.2, latency=0.1), c_ref_usd=0.01)
 
 
@@ -44,7 +37,7 @@ def synthetic_rows(n_docs: int = 200, per_doc: int = 3, seed: int = 0) -> list[d
                 for r, d in enumerate(docs)}
     rows = []
     for doc in range(n_docs):
-        doc_shift = rng.normal(scale=0.08)  # questions on one paper share difficulty
+        doc_shift = rng.normal(scale=0.08)  # Paper difficulty
         for q in range(per_doc):
             difficulty = float(np.clip(rng.uniform() + doc_shift, 0, 1))
             task = str(rng.choice(TASKS + ["doc_qa"]))

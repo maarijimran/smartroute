@@ -14,7 +14,7 @@ class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# ---- auth and users
+# Auth and users
 class LoginIn(BaseModel):
     email: str
     password: str
@@ -53,13 +53,13 @@ class UserUpdate(BaseModel):
     is_active: bool | None = None
     monthly_budget_usd: float | None = None
     clear_budget: bool = False
-    # Superadmin only:
+    # Superadmin only
     role: Role | None = None
     allow_confidential_cloud: bool | None = None
     inherit_confidential_default: bool = False
 
 
-# ---- model registry
+# Model registry
 class ModelUpdate(BaseModel):
     """Small edits to a tier's model. Changing its provider or model goes through
     PUT /api/tiers/{tier}, which also resets health and keeps the trained weights."""
@@ -115,11 +115,11 @@ class TierOut(BaseModel):
     key_vendor: str | None = None
     key_hint: str | None = None
     api_version: str | None = None
-    card: dict | None = None  # Router v2: the model's card status (uncalibrated, calibrating, calibrated, ...)
+    card: dict | None = None  # Card status
     calibrating: bool = False
 
 
-# ---- credentials and API keys
+# Credentials and API keys
 class CredentialOut(ORM):
     id: str
     user_id: str | None
@@ -147,10 +147,10 @@ class ApiKeyOut(ORM):
 
 
 class ApiKeyCreated(ApiKeyOut):
-    key: str  # shown exactly once
+    key: str  # Shown once
 
 
-# ---- documents and chat
+# Documents and chat
 class DocumentOut(ORM):
     id: str
     filename: str
@@ -198,8 +198,8 @@ class MessageOut(ORM):
 class ChatIn(BaseModel):
     content: str = Field(min_length=1, max_length=100_000)
     consent: bool = False
-    confidential: bool = False  # the user marks this message confidential
-    model: str | None = None  # pin a registry model
+    confidential: bool = False  # Confidential flag
+    model: str | None = None  # Pinned model
 
 
 class FeedbackIn(BaseModel):
@@ -211,7 +211,7 @@ class FeedbackIn(BaseModel):
     comment: str = ""
 
 
-# ---- OpenAI-compatible router API
+# Router API
 class OAIMessage(BaseModel):
     model_config = ConfigDict(extra="allow")
     role: str

@@ -95,10 +95,7 @@ class PayloadGate:
         preview = ""
         for part in parts:
             if part.kind == KIND_SYSTEM:
-                # The gateway's own fixed instructions, never user content. Scanning them only
-                # yields false positives: GLiNER reads "SmartRoute" as a person's name, which
-                # made every request confidential. A caller-supplied system prompt is marked
-                # KIND_CONVERSATION and is still scanned.
+                # Built-in prompt, not scanned.
                 continue
             if part.kind == KIND_CONFIDENTIAL_DOC and "confidential_document" not in triggers:
                 triggers.append("confidential_document")
@@ -110,7 +107,7 @@ class PayloadGate:
             if blocking:
                 types.update(f.type for f in blocking)
             if part.kind == KIND_CONVERSATION:
-                preview = mask(part.text, result.findings)  # last conversation part wins
+                preview = mask(part.text, result.findings)  # Last part wins
         if types:
             triggers.append("pii_detected")
         if explicit_label:
@@ -153,11 +150,11 @@ def decide_cloud(
 ) -> CloudPermission:
     """May this payload be sent to ANY cloud model? Order matters: the strictest rule wins."""
     if not cfg.cloud_enabled:
-        return CloudPermission(False, "institutional_policy")  # overrides user consent
+        return CloudPermission(False, "institutional_policy")  # Overrides consent
     if privacy_mode != CLOUD_ALLOWED:
-        return CloudPermission(False, "local_only_mode")  # independent of detector output
+        return CloudPermission(False, "local_only_mode")  # Ignores detectors
     if assessment.scan_failed:
-        return CloudPermission(False, "scanner_failure")  # fail closed
+        return CloudPermission(False, "scanner_failure")  # Fail closed
     if not assessment.sensitive:
         return CloudPermission(True, "not_confidential")
     if not user_may_send_confidential(user_override, cfg):

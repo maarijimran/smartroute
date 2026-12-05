@@ -105,14 +105,14 @@ def send_message(session_id: str, body: ChatIn, user: User = Depends(get_current
     stored = db.execute(
         select(ChatMessage).where(ChatMessage.session_id == session.id).order_by(ChatMessage.created_at)
     ).scalars().all()
-    # Refusals and failed answers are shown in the chat but never replayed to a model.
+    # Skip refusals and failures.
     history = [
         {"role": m.role, "content": m.content}
         for m in stored
         if m.role == "user" or (m.role == "assistant" and m.meta.get("status") in ("ok", "cache_hit"))
     ]
     messages = history + [{"role": "user", "content": body.content}]
-    # Passages behind the previous answer, so a follow-up can keep using them.
+    # Evidence for follow-ups.
     last_answer = next(
         (m for m in reversed(stored) if m.role == "assistant" and m.meta.get("status") in ("ok", "cache_hit")), None
     )
@@ -141,7 +141,7 @@ def send_message(session_id: str, body: ChatIn, user: User = Depends(get_current
     )
     plan = pipeline.prepare(db, request)
     if plan.assessment.sensitive and not session.confidential:
-        session.confidential = True  # the label propagates to everything derived later
+        session.confidential = True  # Sticky label
         db.commit()
 
     def stream():

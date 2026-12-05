@@ -23,7 +23,7 @@ def ensure_superadmin(db: Session) -> None:
     password = settings.bootstrap_admin_password
     if not password:
         password = secrets.token_urlsafe(12)
-        # Development convenience only; production startup refuses an empty password.
+        # Development only.
         log.warning("Created superadmin %s with generated password: %s", settings.bootstrap_admin_email, password)
     db.add(
         User(
@@ -65,6 +65,6 @@ def seed_models(db: Session) -> None:
 
 
 def bootstrap(db: Session) -> None:
-    load_policy(db)  # creates the default policy row
+    load_policy(db)  # Default policy row
     ensure_superadmin(db)
     seed_models(db)

@@ -24,7 +24,7 @@ def model_id(client, headers, name):
     return next(m["id"] for m in client.get("/api/models", headers=headers).json() if m["name"] == name)
 
 
-# ----------------------------------------------------------------------- RBAC
+# RBAC
 
 
 def test_unauthenticated_requests_are_rejected(client):
@@ -40,7 +40,7 @@ def test_only_superadmin_changes_privacy_policy(client, root):
 
     assert client.get("/api/policy", headers=user).status_code == 403
     assert client.put("/api/policy", json=policy, headers=user).status_code == 403
-    assert client.get("/api/policy", headers=admin).status_code == 200  # admins may read
+    assert client.get("/api/policy", headers=admin).status_code == 200  # Admins read
     assert client.put("/api/policy", json=policy, headers=admin).status_code == 403
     assert client.put("/api/policy", json=policy, headers=root).status_code == 200
 
@@ -60,9 +60,9 @@ def test_confidential_permission_is_a_superadmin_decision(client, root):
     assert client.get("/api/auth/permissions", headers=user).json()["may_send_confidential_to_cloud"] is False
     assert client.patch(f"/api/users/{uid}", json=grant, headers=root).status_code == 200
     assert client.get("/api/auth/permissions", headers=user).json()["may_send_confidential_to_cloud"] is True
-    # Admins manage ordinary users but cannot touch admins or create them.
+    # Admins manage users only.
     assert client.patch(f"/api/users/{uid}", json={"is_active": False}, headers=admin).status_code == 200
-    assert client.get("/api/auth/me", headers=user).status_code == 401  # disabled immediately
+    assert client.get("/api/auth/me", headers=user).status_code == 401  # Disabled at once
     assert client.patch(f"/api/users/{admin['x-user-id']}", json={"name": "x"}, headers=admin).status_code == 403
     body = {"email": "a2@test.local", "password": "password-12", "role": "admin"}
     assert client.post("/api/users", json=body, headers=admin).status_code == 403
@@ -98,14 +98,14 @@ def test_tiers_and_keys_are_superadmin_only(client, root):
     assert r.status_code == 200 and r.json()["key_hint"] == "3456" and r.json()["model"]["enabled"]
     assert "sk-test" not in client.get("/api/tiers", headers=root).text
     assert "sk-test" not in client.get("/api/credentials", headers=root).text
-    # A cloud model can never take the local tier (that would bypass the privacy gate).
+    # Local tier stays local.
     assert client.put("/api/tiers/local", json={**cheap, "vendor": "openai"}, headers=root).status_code == 422
-    # A new provider needs its key.
+    # Key required.
     assert client.put("/api/tiers/strong", json={"vendor": "anthropic", "model_id": "claude-x"}, headers=root).status_code == 422
     assert client.get("/api/audit/confidential", headers=user).status_code == 403
 
 
-# ----------------------------------------------------------------------- chat
+# Chat
 
 
 def test_chat_stream_and_feedback(client, root):
@@ -139,7 +139,7 @@ def test_confidential_chat_is_blocked_from_cloud_audited_and_sticky(client, root
     assert done["meta"]["model"] == "mock-local" and done["meta"]["sensitive"]
     assert MockProvider.dispatched == []
 
-    # The label is sticky: a later harmless message in the same chat stays local.
+    # Sticky label.
     done = sse_events(client.post(url, json={"content": HARD}, headers=user))[-1]
     assert done["meta"]["model"] == "mock-local" and MockProvider.dispatched == []
     assert client.get("/api/chat/sessions", headers=user).json()[0]["confidential"] is True
@@ -170,7 +170,7 @@ def test_document_upload_and_grounded_answer(client, root):
     assert stolen.status_code == 404
 
 
-# ----------------------------------------------------------------- router API
+# Router API
 
 
 def api_key(client, headers, **body) -> dict:
@@ -190,7 +190,7 @@ def test_router_api_non_streaming_and_streaming(client, root):
     assert data["object"] == "chat.completion" and data["model"] == "mock-strong"
     assert data["choices"][0]["message"]["content"] and data["usage"]["total_tokens"] > 0
     assert data["smartroute"]["event_id"] == response.headers["x-smartroute-event-id"]
-    # The caller's system prompt is forwarded instead of SmartRoute's own.
+    # Caller prompt forwarded.
     assert MockProvider.dispatched[-1]["messages"][0] == {"role": "system", "content": "Be brief."}
 
     streamed = client.post("/v1/chat/completions", json={**body, "stream": True, "smartroute": {"cache": False}}, headers=key)
@@ -209,18 +209,18 @@ def test_router_api_privacy_controls(client, root):
     key = api_key(client, user)
     confidential = {"messages": [{"role": "user", "content": f"{HARD} CNIC {CNIC}"}]}
 
-    # Confidential content is answered locally, not sent to the developer's cloud key.
+    # Confidential stays local.
     data = client.post("/v1/chat/completions", json=confidential, headers=key).json()
     assert data["model"] == "mock-local" and MockProvider.dispatched == []
 
-    # With no local model the API refuses with a privacy error instead of using cloud.
+    # Refuse without local.
     client.patch(f"/api/models/{model_id(client, root, 'mock-local')}", json={"enabled": False}, headers=root)
     refused = client.post("/v1/chat/completions", json=confidential, headers=key)
     assert refused.status_code == 403 and refused.json()["error"]["type"] == "privacy_policy_block"
     assert MockProvider.dispatched == []
     client.patch(f"/api/models/{model_id(client, root, 'mock-local')}", json={"enabled": True}, headers=root)
 
-    # Consent alone is not enough; the superadmin must permit the user.
+    # Consent needs permission.
     with_consent = {**confidential, "model": "mock-strong", "smartroute": {"consent": True}}
     assert client.post("/v1/chat/completions", json=with_consent, headers=key).status_code == 403
     client.patch(f"/api/users/{user['x-user-id']}", json={"allow_confidential_cloud": True}, headers=root)

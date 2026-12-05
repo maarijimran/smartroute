@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 export type ThemeChoice = "light" | "dark" | "system";
 const KEY = "smartroute.theme";
 
-/** Runs before the first paint (inlined in the root layout) so the page never flashes the wrong theme. */
+/** No theme flash. */
 export const THEME_INIT = `(function(){try{var t=localStorage.getItem("${KEY}");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})();`;
 
 const systemTheme = () => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -14,7 +14,7 @@ function apply(choice: ThemeChoice) {
   document.documentElement.dataset.theme = choice === "system" ? systemTheme() : choice;
 }
 
-/** Current theme choice and a setter that persists it (system = follow the OS). */
+/** Theme state. */
 export function useTheme() {
   const [choice, setChoice] = useState<ThemeChoice>("system");
   const [resolved, setResolved] = useState<"light" | "dark">("light");
@@ -46,7 +46,7 @@ export function useTheme() {
       if (next === "system") localStorage.removeItem(KEY);
       else localStorage.setItem(KEY, next);
     } catch {
-      /* the choice lasts for this page only */
+      /* Page only */
     }
     apply(next);
     setChoice(next);

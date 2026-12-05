@@ -20,25 +20,25 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-OOD_THRESHOLD = 4.0  # mean squared standardised feature value above which a request is "unusual"
+OOD_THRESHOLD = 4.0  # Unusual request
 
 
 def sigmoid(x):
     return 1.0 / (1.0 + np.exp(-np.clip(x, -30.0, 30.0)))
 
 
-# --------------------------------------------------------------------- query model
+# Query model
 
 
 @dataclass
 class QueryModel:
     names: list[str]
-    mean: np.ndarray  # (p,) feature means of the training data
-    scale: np.ndarray  # (p,) feature standard deviations
-    W: np.ndarray  # (k, p) skill profile s(x) = W z
-    w_d: np.ndarray  # (p,)  difficulty d(x) = w_d · z
-    prior_mean: np.ndarray  # (k+1,) the average training model's card
-    prior_cov: np.ndarray  # (k+1, k+1) spread of the training models' cards
+    mean: np.ndarray  # (p,) means
+    scale: np.ndarray  # (p,) scales
+    W: np.ndarray  # (k, p) skills
+    w_d: np.ndarray  # (p,) difficulty
+    prior_mean: np.ndarray  # (k+1,) prior card
+    prior_cov: np.ndarray  # (k+1, k+1) prior spread
     meta: dict = field(default_factory=dict)
 
     @property
@@ -75,14 +75,14 @@ class QueryModel:
         )
 
 
-# ---------------------------------------------------------------------- model card
+# Model card
 
 
 @dataclass
 class ModelCard:
-    theta: np.ndarray  # (k+1,) abilities and level
-    cov: np.ndarray  # (k+1, k+1) uncertainty about theta
-    n: int = 0  # answers this card has learned from
+    theta: np.ndarray  # (k+1,) abilities
+    cov: np.ndarray  # (k+1, k+1) uncertainty
+    n: int = 0  # Answers seen
 
     @classmethod
     def prior(cls, qm: QueryModel) -> "ModelCard":
@@ -94,7 +94,7 @@ class ModelCard:
         phi, d = qm.project(x)
         eta = phi @ self.theta - d
         var = np.einsum("...i,ij,...j->...", phi, self.cov, phi) + extra_var
-        mean = sigmoid(eta / np.sqrt(1.0 + math.pi * var / 8.0))  # probit approximation
+        mean = sigmoid(eta / np.sqrt(1.0 + math.pi * var / 8.0))  # Probit approximation
         p = sigmoid(eta)
         return mean, p * (1.0 - p) * np.sqrt(var)
 
@@ -130,7 +130,7 @@ class ModelCard:
         return cls(np.array(d["theta"]), np.array(d["cov"]), int(d.get("n", 0)))
 
 
-# ------------------------------------------------------------------------ training
+# Training
 
 
 def fit_query_model(
@@ -173,7 +173,7 @@ def fit_query_model(
         W, w_d, A, B = params["W"], params["w_d"], params["A"], params["B"]
         S = Z @ W.T  # (n, k)
         eta = np.sum(A[m_idx] * S, axis=1) + B[m_idx] - Z @ w_d
-        g = (sigmoid(eta) - y) / n  # d loss / d eta
+        g = (sigmoid(eta) - y) / n  # Gradient
         grads = {
             "W": (A[m_idx] * g[:, None]).T @ Z + l2 * W,
             "w_d": -(Z.T @ g) + l2 * w_d,
@@ -191,18 +191,18 @@ def fit_query_model(
     thetas = np.column_stack([params["A"], params["B"]])
     prior_mean = thetas.mean(axis=0)
     spread = np.cov(thetas.T) if M >= 3 else np.zeros((k + 1, k + 1))
-    prior_cov = spread + var_floor * np.eye(k + 1)  # a new model may be stronger or weaker than all seen so far
+    prior_cov = spread + var_floor * np.eye(k + 1)  # Wide prior
     qm = QueryModel(list(names), mean, scale, params["W"], params["w_d"], prior_mean, prior_cov,
                     meta={"k": k, "l2": l2, "steps": steps, "models": models, "rows": int(n)})
     cards = {}
     for i, m in enumerate(models):
         rows = m_idx == i
-        start = ModelCard(thetas[i].copy(), 10.0 * np.eye(k + 1), 0)  # weak prior: the data decides
+        start = ModelCard(thetas[i].copy(), 10.0 * np.eye(k + 1), 0)  # Weak prior
         cards[m] = start.update(qm, X[rows], y[rows])
     return qm, cards
 
 
-# ----------------------------------------------------------------- calibration
+# Calibration
 
 
 def select_items(qm: QueryModel, card: ModelCard, X_pool, n: int, exclude: set[int] | None = None) -> list[int]:

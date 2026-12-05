@@ -65,10 +65,10 @@ def score_answer(prediction: str, golds: list[str], unanswerable: bool = False, 
         reference = golds[0]
         recall = token_recall(prediction, reference)
         length_ratio = len(normalize(prediction)) / max(len(normalize(reference)), 1)
-        return recall / max(1.0, length_ratio / 2)  # no penalty up to twice the reference length
+        return recall / max(1.0, length_ratio / 2)  # Length allowance
     best = 0.0
     for gold in golds:
-        gold = str(gold)  # a numeric reference (FinQA) is compared as text here
+        gold = str(gold)  # Numeric as text
         g = gold.strip().lower()
         if g in ("yes", "no"):
             match = _YES.search(prediction) if g == "yes" else _NO.search(prediction)

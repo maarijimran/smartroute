@@ -14,7 +14,7 @@ import UsersPage from "@/components/settings/users";
 import { useAuth } from "@/lib/auth";
 import type { Role } from "@/lib/types";
 
-/** Settings open as a dialog over the current page (`?settings=<tab>`), so the chat stays behind it. */
+/** Settings dialog over the page. */
 export type SettingsTab = "general" | "files" | "api" | "analytics" | "users" | "audit" | "policy" | "models";
 
 interface TabDef {
@@ -38,7 +38,7 @@ const TABS: TabDef[] = [
   { id: "models", label: "Models", icon: <ChipIcon size={17} />, page: ModelsPage, roles: ["superadmin"], group: "Admin", keywords: "tiers local cheap strong provider key calibrate card" },
 ];
 
-/** The address of the current page with the settings dialog open on `tab`. */
+/** Page URL with settings open. */
 export function useSettingsHref() {
   const pathname = usePathname();
   const params = useSearchParams();

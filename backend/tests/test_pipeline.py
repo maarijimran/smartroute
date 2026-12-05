@@ -55,7 +55,7 @@ def audit(db) -> ConfidentialEvent:
     return db.execute(select(ConfidentialEvent)).scalars().one()
 
 
-# ------------------------------------------------------------------ routing
+# Routing
 
 
 def test_rules_route_easy_to_local_and_hard_to_strong(db):
@@ -77,7 +77,7 @@ def test_event_is_logged_with_propensity_and_eligible_set(db):
     assert len(event.features) == 11 and event.policy_name == "bandit"
 
 
-# ------------------------------------------------------------------ privacy
+# Privacy
 
 
 def test_local_only_mode_never_reaches_cloud(db):
@@ -146,7 +146,7 @@ def test_safe_abstention_when_no_local_model_can_take_a_confidential_request(db)
 def test_final_gate_blocks_a_payload_that_changed_after_selection(db):
     plan = pipeline.prepare(db, make_request(db, HARD))
     assert plan.decision.arm == "mock-strong"
-    plan.draft.question += f" CNIC {CNIC}"  # simulates content added after eligibility
+    plan.draft.question += f" CNIC {CNIC}"  # Late content
     outcome = pipeline.run_to_completion(plan)
     assert MockProvider.dispatched == []
     assert outcome.status == "ok" and outcome.model == "mock-local"
@@ -179,7 +179,7 @@ def test_confidential_document_blocks_cloud_and_other_users_documents_are_ignore
     db.commit()
 
     plan, outcome = go(db, make_request(db, HARD, document_ids=[theirs.id]))
-    assert plan.draft.evidence == []  # ownership enforced inside the pipeline
+    assert plan.draft.evidence == []  # Ownership
 
     plan, outcome = go(db, make_request(db, HARD, document_ids=[mine.id]))
     assert [e.document for e in plan.draft.evidence] == ["grades.txt"]
@@ -187,7 +187,7 @@ def test_confidential_document_blocks_cloud_and_other_users_documents_are_ignore
     assert "confidential_document" in audit(db).triggers
 
 
-# ------------------------------------------------------- failures and limits
+# Failures and limits
 
 
 def test_failed_model_falls_back_and_is_attributed_separately(db):
@@ -198,7 +198,7 @@ def test_failed_model_falls_back_and_is_attributed_separately(db):
     failed = db.execute(select(RoutingEvent).where(RoutingEvent.status == "attempt_failed")).scalars().one()
     assert failed.chosen_model == "mock-strong" and failed.reward == -1.0
     strong = db.execute(select(ModelEntry).where(ModelEntry.name == "mock-strong")).scalars().one()
-    assert strong.unhealthy_until is not None  # circuit breaker
+    assert strong.unhealthy_until is not None  # Circuit breaker
     plan2, _ = go(db, make_request(db, HARD + " again"))
     assert plan2.exclusions["mock-strong"] == "unhealthy"
 
@@ -255,14 +255,14 @@ def test_exact_cache_hits_only_for_non_confidential_requests(db):
     assert again.status == "ok"
 
 
-# ------------------------------------------------------------------ learning
+# Learning
 
 
 def test_scored_outcomes_update_the_bandit_in_batches(db):
     set_policy(db, routing_policy="bandit", update_batch_size=2, cache_enabled=False)
     plans = [go(db, make_request(db, f"{HARD} v{i}", seed=i))[0] for i in range(2)]
     pipeline.record_quality(db, plans[0].event_id, human=0.75)
-    assert db.execute(select(PolicyState)).scalars().all() == []  # batch not full yet
+    assert db.execute(select(PolicyState)).scalars().all() == []  # Batch not full
     event = pipeline.record_quality(db, plans[1].event_id, human=0.5, auto=1.0)
     assert event.quality == 0.7 * 0.5 + 0.3 * 1.0 and event.quality_source == "human+auto"
     state = db.execute(
@@ -270,7 +270,7 @@ def test_scored_outcomes_update_the_bandit_in_batches(db):
     ).scalars().one()
     assert state.version == 1 and state.state["n_scored"] == 2
     assert all(e.reward_applied for e in db.execute(select(RoutingEvent)).scalars())
-    # The next decision is made by the updated policy version.
+    # Updated policy.
     plan, _ = go(db, make_request(db, HARD + " v9", seed=9))
     assert plan.policy_version == 1
 

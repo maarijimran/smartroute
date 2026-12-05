@@ -40,7 +40,7 @@ export default function ChatPage() {
   );
 }
 
-/** Settings chosen before the first message of a new chat. */
+/** New chat settings. */
 interface Draft {
   privacy_mode: PrivacyMode;
   document_ids: string[];
@@ -61,7 +61,7 @@ function ChatView() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loadingThread, setLoadingThread] = useState(false);
   const [docs, setDocs] = useState<Doc[]>([]);
-  // Files already sent in this chat: they stay attached (follow-ups use them) but leave the composer.
+  // Sent files stay attached.
   const [sentDocs, setSentDocs] = useState<string[]>([]);
   const [models, setModels] = useState<Model[]>([]);
   const [input, setInput] = useState("");
@@ -74,8 +74,7 @@ function ChatView() {
   const abort = useRef<AbortController | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
-  // Files and models, loaded on open and again whenever the settings dialog closes
-  // (a tier or file may have changed there while this page stayed mounted).
+  // Reload on dialog close.
   useEffect(() => {
     if (settingsOpen) return;
     void (async () => {
@@ -89,7 +88,7 @@ function ChatView() {
     })();
   }, [settingsOpen]);
 
-  // Follow the ?c= parameter (sidebar links, back/forward).
+  // Follow ?c=
   useEffect(() => {
     if (requested === activeId.current) return;
     activeId.current = requested;
@@ -128,7 +127,7 @@ function ChatView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requested]);
 
-  // Keep the open chat in step with renames and deletions from the sidebar.
+  // Sync with sidebar.
   useEffect(() => {
     if (!active) return;
     const fresh = chats.sessions.find((s) => s.id === active.id);
@@ -173,7 +172,7 @@ function ChatView() {
         activeId.current = session.id;
         setActive(session);
         chats.upsert(session);
-        // update the address without remounting the page mid-stream
+        // Keep the stream alive
         window.history.replaceState(null, "", `/chat?c=${session.id}`);
       }
       const stamp = new Date().toISOString();
@@ -197,7 +196,7 @@ function ChatView() {
         },
         controller.signal,
       );
-      setConsent(false); // consent covers one message only
+      setConsent(false); // One-message consent
       setConfidential(false);
       const list = await chats.refresh();
       const fresh = list.find((s) => s.id === session.id);
@@ -252,7 +251,7 @@ function ChatView() {
     />
   );
 
-  // New chat: greeting with the composer in the middle of the page.
+  // New chat
   if (!active && !requested) {
     const first = (user?.name || "").split(" ")[0];
     return (
@@ -303,7 +302,7 @@ function greeting() {
   return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-/* ------------------------------------------------------------------ header */
+/* Header */
 
 function ChatHeader({ session, onRename, onDelete }: { session: Session | null; onRename: (title: string) => void; onDelete: () => void }) {
   const menu = usePopover();
@@ -388,7 +387,7 @@ function Pill({ children, tone = "slate", onClear }: { children: React.ReactNode
   );
 }
 
-/* ------------------------------------------------------------------ composer */
+/* Composer */
 
 function Composer(props: {
   value: string;
@@ -543,7 +542,7 @@ function AttachMenu({
     try {
       const form = new FormData();
       form.append("file", file);
-      form.append("label", "confidential"); // chat uploads are confidential by default
+      form.append("label", "confidential"); // Confidential by default
       onUploaded(await api<Doc>("/api/documents", { method: "POST", form }));
       menu.setOpen(false);
     } catch (e) {
@@ -669,7 +668,7 @@ function ModelMenu({ models, pinned, setPinned }: { models: Model[]; pinned: str
   );
 }
 
-/* ------------------------------------------------------------------ messages */
+/* Messages */
 
 function MessageView({ message }: { message: Message }) {
   if (message.role === "user") {
@@ -724,9 +723,7 @@ function MessageView({ message }: { message: Message }) {
   );
 }
 
-/** What the answer is doing while it generates: Routing (privacy check and model choice),
- *  Thinking (model chosen, no text yet: reasoning models think before writing) and Writing,
- *  with the model and a seconds counter so a long wait is visibly progress, not a hang. */
+/** Generation status: Routing, Thinking, Writing. */
 function GeneratingStatus({ phase, model, started }: { phase: "routing" | "thinking" | "writing"; model?: string | null; started?: number }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -813,7 +810,7 @@ function RouteDetails({ meta }: { meta: Partial<RouteMeta> }) {
   rows.push(["Timing", `First token ${fmtMs(meta.ttft_ms)} · routing ${fmtMs(meta.routing_overhead_ms)}${(meta.cache_read_tokens ?? 0) > 0 ? ` · cached ${meta.cache_read_tokens}` : ""}`]);
   if (meta.notices?.length) rows.push(["Notes", meta.notices.join(" ")]);
   if (meta.error) rows.push(["Error", meta.error]);
-  // Models that clear the quality floor first (only they can win), then by score.
+  // Floor first, then score.
   const scored = Object.entries(meta.scores ?? {}).sort(
     (a, b) => Number(!!a[1].below_floor) - Number(!!b[1].below_floor) || b[1].total - a[1].total,
   );
@@ -833,9 +830,7 @@ function RouteDetails({ meta }: { meta: Partial<RouteMeta> }) {
 const TIER_NAME: Record<string, string> = { local: "Local", cheap: "Cheap", strong: "Strong" };
 const f3 = (v: number | undefined) => (v === undefined ? "–" : v.toFixed(3));
 
-/* Each eligible model's score and the terms it is made of: quality = 0.5 x predicted
-   quality, cost and speed = their weighted scores, plus LinUCB's exploration bonus and
-   budget pacer. The highest total wins (except when epsilon-greedy explores). */
+/* Score breakdown per model. */
 function ScoreTable({ scored, chosen }: { scored: [string, ScoreParts][]; chosen: string | null }) {
   const full = scored.some(([, p]) => p.predicted_reward !== undefined);
   const linucb = scored.some(([, p]) => p.bonus !== undefined);

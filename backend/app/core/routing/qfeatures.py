@@ -25,7 +25,7 @@ _NUMERIC = re.compile(r"\b(how (many|much|long|large|big|often)|what (percentage
 _EXTRACTIVE = re.compile(r"^\s*(which|what|who|where|when|name|list)\b", re.I)
 _ABSTRACTIVE = re.compile(r"\b(why|how (does|do|did|is|are|can)|explain|describe|discuss|summar\w*|compare|contrast|what (are|is) the (main|key) )\b", re.I)
 
-# Order is fixed: a trained query model refers to features by name.
+# Fixed order.
 NAMES = (
     "log_in_tokens", "log_out_tokens", "complexity", "log_history_tokens",
     "has_document", "follow_up", "task_doc_qa", "task_summary", "task_explain",
@@ -65,11 +65,11 @@ def question_type(question: str) -> dict[str, float]:
 class RetrievalStats:
     """How well retrieval matched the question. All zero when no document is attached."""
 
-    top: float = 0.0  # best BM25 score, squashed to [0, 1)
-    gap: float = 0.0  # (best − second best) / best: a clear winner means a findable answer
-    coverage: float = 0.0  # share of the question's content words present in the passages sent
-    passages: float = 0.0  # passages sent / retrieval top-k
-    log_doc_chunks: float = 0.0  # size of the attached documents
+    top: float = 0.0  # Best BM25
+    gap: float = 0.0  # Score gap
+    coverage: float = 0.0  # Word coverage
+    passages: float = 0.0  # Passage share
+    log_doc_chunks: float = 0.0  # Document size
 
     @classmethod
     def from_retrieval(cls, question: str, scores: list[float], passages: list[str], top_k: int) -> "RetrievalStats":

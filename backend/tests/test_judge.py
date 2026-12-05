@@ -13,7 +13,7 @@ def test_prompt_is_blind_and_carries_the_reference():
     user = msgs[1]["content"]
     assert "Alternative 1: SQuAD" in user and "Alternative 2: SQuAD v1.1" in user
     assert "They use SQuAD." in user
-    # The judge never learns which model wrote the answer.
+    # Judge is blind.
     assert "model" not in user.lower().replace("models", "")
 
 
@@ -31,10 +31,10 @@ def test_checklist_decides_the_grade():
 
     assert parse(reply(["yes", "yes"])).score == 5
     assert parse(reply(["yes", "yes", "yes", "partly"])).score == 4
-    # The judge said 5 although half the points are missing: the checklist wins.
+    # Checklist wins.
     j = parse(reply(["yes", "no"], score=5))
     assert j.score == 3 and j.judge_score == 5
-    assert parse(reply(["no"])).score == 2  # honest "not found": no contradiction
+    assert parse(reply(["no"])).score == 2  # Honest not found
     assert parse(reply(["yes", "yes"], contradicts=True)).score == 1
 
 
@@ -62,7 +62,7 @@ def test_judge_grade_replaces_word_overlap(tmp_path):
     _write(judgements, [
         {"item_id": "i1", "model": "a", "judge_model": "j", "judge_version": JUDGE_VERSION, "score": 5},
         {"item_id": "i1", "model": "b", "judge_model": "j", "judge_version": JUDGE_VERSION, "score": 1},
-        {"item_id": "i1", "model": "b", "judge_model": "j", "judge_version": "old", "score": 5},  # ignored
+        {"item_id": "i1", "model": "b", "judge_model": "j", "judge_version": "old", "score": 5},  # Ignored
     ])
     word = an.load_outcomes(str(outcomes))
     judged = an.load_outcomes(str(outcomes), judgements=load_judgements(str(judgements)))

@@ -125,7 +125,7 @@ def main() -> None:
             return int.from_bytes(h[:4], "big") / 2**32 < args.sample
 
         todo = [r for r in todo if in_sample(r)]
-    random.Random(13).shuffle(todo)  # blind to model and order: answers of all models interleaved
+    random.Random(13).shuffle(todo)  # Blind order
     todo = todo[: args.limit] if args.limit else todo
     if not args.summary_only:
         print(f"{len(todo)} answers to grade with {args.judge} ({args.workers} in parallel); "
@@ -138,7 +138,7 @@ def main() -> None:
 
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futures = [pool.submit(grade, r) for r in todo]
-            for future in as_completed(futures):  # only this thread writes the file
+            for future in as_completed(futures):  # Single writer
                 if deadline and time.time() > deadline:
                     for f in futures:
                         f.cancel()
@@ -147,7 +147,7 @@ def main() -> None:
                 n += 1
                 try:
                     r, g = future.result()
-                except Exception as exc:  # keep going; a rerun retries what is missing
+                except Exception as exc:  # Retry later
                     errors += 1
                     print(f"  grading failed: {exc}")
                     continue

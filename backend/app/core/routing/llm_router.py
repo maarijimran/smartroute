@@ -184,7 +184,7 @@ class LlmRouter:
         try:
             r = self._post(body)
             if r.status_code == 400 and "think" in r.text.lower():
-                body.pop("think")  # a model without a thinking switch
+                body.pop("think")  # No thinking switch
                 r = self._post(body)
         except httpx.HTTPError as exc:
             raise RouterModelError(f"router model unreachable ({type(exc).__name__})") from exc
@@ -237,7 +237,7 @@ class LlmRoutingPolicy:
             if "predicted_quality" in p0:
                 p["prior_quality"] = p0["predicted_quality"]
             parts[c.name] = p
-        # The floor applies first, as the prompt says: a model below it counts only if no model reaches it.
+        # Quality floor first.
         allowed = [n for n in parts if not parts[n]["below_floor"]] or list(parts)
         best_by_equation = max(allowed, key=lambda n: parts[n]["total"])
         text = f"LLM router ({choice.router_model}, {choice.latency_s:.1f} s): {choice.reason or 'no reason given'}"

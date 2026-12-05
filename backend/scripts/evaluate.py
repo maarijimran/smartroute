@@ -49,8 +49,7 @@ def static_test(table, cfg, seeds: int, n_boot: int) -> dict:
     policies["knn"] = an.choose_knn(test, train, cfg)
     policies["oracle"] = an.choose_oracle(test, cfg)
 
-    # Adaptive policies: warm start from the frozen router, keep learning on the
-    # validation stream, then run over the test split once (predict, then update).
+    # Warm start, then test once.
     adaptive: dict[str, list[dict]] = {"bandit": [], "linucb": []}
     for name in adaptive:
         for seed in range(seeds):
@@ -115,8 +114,7 @@ def stream_experiments(table, cfg, seeds: int, epochs: int) -> dict:
     for label, (order, drift) in scenarios.items():
         out[label] = {"change": None if drift is None else f"{drift.kind} of {drift.model} x{drift.factor} at 50%"}
         for policy in STREAM_POLICIES:
-            # "-cold" variants start the same learner from empty weights instead of the
-            # frozen router: the gap shows what offline pre-training is worth.
+            # Cold-start variants.
             base, start = (policy[: -len("-cold")], None) if policy.endswith("-cold") else (policy, arms)
             after, first, total, regret = [], [], [], []
             for seed in range(seeds):

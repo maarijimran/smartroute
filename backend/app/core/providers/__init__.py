@@ -30,10 +30,10 @@ DEFAULT_AZURE_API_VERSION = "2024-10-21"
 @dataclass(frozen=True)
 class Vendor:
     label: str
-    adapter: str  # "openai_compat" | "azure_openai" | "anthropic" | "ollama" | "mock"
+    adapter: str  # openai_compat | azure_openai | anthropic | ollama | mock
     base_url: str | None = None
     needs_key: bool = True
-    needs_base_url: bool = False  # the credential must supply the endpoint
+    needs_base_url: bool = False  # Endpoint from credential
     max_tokens_field: str = "max_tokens"
 
 

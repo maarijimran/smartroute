@@ -60,7 +60,7 @@ export function Badge({ tone = "slate", children }: { tone?: Tone; children: Rea
   return <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
 }
 
-/** On/off switch. */
+/** Toggle switch. */
 export function Switch({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string }) {
   return (
     <button
@@ -77,7 +77,7 @@ export function Switch({ checked, onChange, disabled, label }: { checked: boolea
   );
 }
 
-/** A labelled setting row: text on the left, switch on the right. */
+/** Setting row. */
 export function Toggle({
   checked,
   onChange,
@@ -153,7 +153,7 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
   );
 }
 
-/** Open/close state for a popover menu that closes on an outside click or Escape. */
+/** Popover state. */
 export function usePopover<T extends HTMLElement = HTMLDivElement>() {
   const [open, setOpen] = useState(false);
   const ref = useRef<T>(null);

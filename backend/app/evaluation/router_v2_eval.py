@@ -36,15 +36,14 @@ from . import router_v2_training as T
 
 SLOT = {"local": "local-default", "cheap": "cheap", "strong": "strong"}
 TIER_ORDER = ("local", "cheap", "strong")
-BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric", "math", "finance"}  # as scripts/build_calibration_bank.py
-# (USD per million input tokens, per million output tokens, simulated latency or None = measured);
-# the same values as scripts/set_tiers.py
+BANK_KINDS = {"yes_no", "unanswerable", "extractive", "mc", "numeric", "math", "finance"}  # Bank kinds
+# Tier prices and latency.
 TIER_PRICES = {
     "local": (0.0, 0.0, None),
     "cheap": (0.10, 0.50, {"base_s": 0.5, "prefill_tps": 20000, "decode_tps": 150}),
     "strong": (4.00, 20.00, {"base_s": 1.2, "prefill_tps": 8000, "decode_tps": 60}),
 }
-FIT_SPLITS = ("train", "validation")  # what Router v2 is fitted on; test is never used for fitting
+FIT_SPLITS = ("train", "validation")  # Fit splits
 
 
 @dataclass
@@ -57,12 +56,12 @@ class Collected:
     splits: np.ndarray
     tasks: np.ndarray
     models: list[str]
-    lineups: dict[str, dict[str, str]]  # outcomes file -> {tier: model key} during that round
-    X: np.ndarray  # baseline router features (the frozen v3 input)
+    lineups: dict[str, dict[str, str]]  # Tier lineups
+    X: np.ndarray  # Baseline features
     XQ: np.ndarray  # Router v2 features
     quality: np.ndarray
-    calib_y: np.ndarray  # automatic score (what live calibration sees), NaN where none
-    in_pool: np.ndarray  # (n,) would be in the calibration bank
+    calib_y: np.ndarray  # Automatic score
+    in_pool: np.ndarray  # (n,) bank items
     failed: np.ndarray
     tok_in: np.ndarray
     tok_out: np.ndarray
@@ -72,7 +71,7 @@ class Collected:
     complexity: np.ndarray
     has_document: np.ndarray
     dropped: int = 0
-    groups: np.ndarray | None = None  # (n,) one of GROUPS
+    groups: np.ndarray | None = None  # (n,) groups
 
 
 GROUPS = ("documents", "hard documents", "general", "hard")
@@ -230,7 +229,7 @@ def remap_frozen(export: dict) -> ArmSet:
     return ArmSet.from_json(state)
 
 
-# ---------------------------------------------------------------------------- E1
+# E1
 
 FLOORS = (0.0, 0.3, 0.4, 0.5, 0.6)
 
@@ -301,7 +300,7 @@ def by_group(t: A.OutcomeTable, choices: np.ndarray, groups) -> dict:
     return out
 
 
-# ------------------------------------------------------------------------ E2, E3
+# E2, E3
 
 
 def held_out_query_model(col: Collected, held_out: str | None, names: list[str], k: int, l2: float, steps: int):
@@ -346,7 +345,7 @@ def e2(col: Collected, old: dict[str, str], tier: str, incoming: str, cfg: Polic
     test, keys = scenario(col, new, "test")
     fit_new, _ = scenario(col, new, FIT_SPLITS)
     fit_old, _ = scenario(col, old, FIT_SPLITS)
-    lat = A.mean_latency(fit_new)  # the live latency estimate converges within a few requests
+    lat = A.mean_latency(fit_new)  # Live estimate
     xq = col.XQ[col.splits == "test"]
     qm, cards = held_out_query_model(col, incoming, names, k, l2, steps)
     known = {key: cards[key] for key in new.values() if key in cards}
@@ -409,7 +408,7 @@ def default_swaps(lineup: dict[str, str], models: list[str]) -> list[tuple[str, 
     return [(tier, m) for m in unseen for tier in TIER_ORDER if tier in lineup]
 
 
-# ------------------------------------------------------------------------ report
+# Report
 
 
 def _ci(d: dict | None, key: str = "reward") -> str:

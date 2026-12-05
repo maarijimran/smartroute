@@ -41,14 +41,14 @@ from .documents import DocumentError
 log = logging.getLogger(__name__)
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp")
-MAX_IMAGE_SIDE = 2048  # longer side after downscaling; the model works on 1024 px views
-MAX_IMAGE_PIXELS = 60_000_000  # refuse decompression bombs
+MAX_IMAGE_SIDE = 2048  # Downscale limit
+MAX_IMAGE_PIXELS = 60_000_000  # Decompression guard
 PDF_RENDER_DPI = 200
 
 _DET = re.compile(r"<\|det\|>.*?<\|/det\|>", re.S)
 _REF = re.compile(r"<\|ref\|>(.*?)<\|/ref\|>", re.S)
 _TOKEN = re.compile(r"<\|[^|<>]{1,40}\|>")
-# Layout labels the model may put inside <|ref|> instead of real text.
+# Layout labels.
 _LAYOUT_LABELS = frozenset(
     "text title sub_title subtitle table image figure caption image_caption table_caption header footer "
     "page_header page_footer page_number list equation formula code abstract reference footnote".split()
@@ -154,8 +154,7 @@ class OcrClient:
             ],
             "max_tokens": self.max_tokens,
             "temperature": 0.0,
-            # Settings the model card requires: keep the grounding tokens so they can
-            # be removed reliably, and block repetition loops with the n-gram processor.
+            # Model card settings.
             "skip_special_tokens": False,
             "vllm_xargs": {"ngram_size": 35, "window_size": 128},
         }
@@ -184,7 +183,7 @@ class TesseractOcr:
 
     name = "tesseract"
     MODES = ("3", "11")
-    TARGET_SIDE = 2000  # enlarge images whose longer side is smaller than this
+    TARGET_SIDE = 2000  # Upscale target
     MAX_SCALE = 4.0
 
     def __init__(self, settings: Settings):
@@ -218,7 +217,7 @@ class TesseractOcr:
             raise OcrUnavailable(f"OCR failed ({type(exc).__name__})") from exc
         if r.returncode != 0:
             raise OcrUnavailable("OCR failed: " + r.stderr.decode("utf-8", "replace")[:200])
-        text = r.stdout.decode("utf-8", "replace").replace("\f", "\n")  # form feed between pages
+        text = r.stdout.decode("utf-8", "replace").replace("\f", "\n")  # Pages split by form feed
         text = re.sub(r"[ \t]+\n", "\n", text)
         return re.sub(r"\n{3,}", "\n\n", text).strip()
 

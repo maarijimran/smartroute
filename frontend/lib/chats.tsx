@@ -8,7 +8,7 @@ interface ChatsState {
   sessions: Session[];
   loaded: boolean;
   refresh: () => Promise<Session[]>;
-  /** Insert or replace one session and keep the list ordered by recent activity. */
+  /** Upsert, newest first. */
   upsert: (session: Session) => void;
   rename: (id: string, title: string) => Promise<void>;
   remove: (id: string) => Promise<void>;

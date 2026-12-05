@@ -17,18 +17,18 @@ BACKEND = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(BACKEND, "scripts"))
 
 
-# ------------------------------------------------------------------ maths
+# Maths
 
 
 @pytest.mark.parametrize("answer,gold,expected", [
     ("... so the result is \\boxed{\\frac{3}{4}}.", "\\frac34", 1.0),
     ("\\boxed{\\dfrac{3}{4}}", "\\frac{3}{4}", 1.0),
     ("\\boxed{0.75}", "\\frac{3}{4}", 1.0),
-    ("First \\boxed{2}, but correcting: \\boxed{5}", "5", 1.0),  # the last boxed answer counts
+    ("First \\boxed{2}, but correcting: \\boxed{5}", "5", 1.0),  # Last box
     ("\\boxed{-\\frac{1}{2}}", "-\\frac{1}{2}", 1.0),
     ("\\boxed{90^\\circ}", "90", 1.0),
     ("\\boxed{\\text{(C)}}", "\\text{(C)}", 1.0),
-    ("The answer is 12", "12", 1.0),  # no box: the last number
+    ("The answer is 12", "12", 1.0),  # Last number
     ("\\boxed{13}", "12", 0.0),
     ("I am not sure.", "12", 0.0),
 ])
@@ -41,16 +41,16 @@ def test_math_normalisation_is_stable():
     assert normalize_math("$\\left( 3, \\frac12 \\right)$") == "(3,\\frac{1}{2})"
 
 
-# ---------------------------------------------------------- multiple choice
+# Multiple choice
 
 
 def test_ten_options_need_an_explicit_choice():
     item = {"kind": "mc", "golds": ["I"], "n_options": 10}
     assert score_item(item, "Step by step... The answer is (I).") == 1.0
-    assert score_item(item, "I think it is option C. The answer is (C)") == 0.0  # "I" is a pronoun
+    assert score_item(item, "I think it is option C. The answer is (C)") == 0.0  # Pronoun
     assert score_item(item, "I would say so.") == 0.0
     assert score_item({**item, "golds": ["J"]}, "Final: \\boxed{J}") == 1.0
-    # the last explicit statement wins
+    # Last statement wins
     assert score_item({**item, "golds": ["F"]}, "The answer is (B)? No. The answer is (F).") == 1.0
 
 
@@ -67,7 +67,7 @@ def test_training_passes_the_option_count_to_the_scorer():
     assert score_item(T.scoring_item(item, "mc"), "The answer is (H)") == 1.0
 
 
-# ---------------------------------------------------------------- code
+# Code
 
 HUMANEVAL = {"kind": "code", "tests": {
     "style": "humaneval", "entry_point": "add",
@@ -86,7 +86,7 @@ def test_the_grader_refuses_without_the_sandbox_flag(monkeypatch):
 def test_code_extraction_and_programs():
     answer = "Sure:\n```python\ndef add(a, b):\n    return a + b\n```\nDone."
     assert code_grading.extract_code(answer) == "def add(a, b):\n    return a + b"
-    program = code_grading.program_for(HUMANEVAL, "```python\n    return a + b\n```")  # body only
+    program = code_grading.program_for(HUMANEVAL, "```python\n    return a + b\n```")  # Body only
     assert "def add(a, b):" in program and "check(add)" in program
     assert program.rstrip().endswith(f"print({code_grading.PASS_MARKER!r})")
 
@@ -115,7 +115,7 @@ def test_full_functions_keep_the_prompt_imports(sandbox):
         "style": "humaneval", "entry_point": "first",
         "prompt": 'from typing import List\n\n\ndef first(xs: List[int]) -> int:\n    """First item."""\n',
         "test": "def check(candidate):\n    assert candidate([4, 5]) == 4\n"}}
-    # a complete function without the import line, as chat models often reply
+    # Missing import
     assert code_grading.grade(item, "```python\ndef first(xs: List[int]) -> int:\n    return xs[0]\n```")[0]
 
 
@@ -129,7 +129,7 @@ def test_the_program_does_not_see_the_environment(sandbox, monkeypatch):
     assert code_grading.run_program(program)[0]
 
 
-# ------------------------------------------------------------ builder
+# Builder
 
 
 def test_builder_items(monkeypatch):
@@ -157,7 +157,7 @@ def test_builder_items(monkeypatch):
     assert {c["tests"]["style"] for c in code} == {"humaneval", "mbpp"} and all(c["kind"] == "code" for c in code)
 
 
-# ------------------------------------------------- code grades reach training
+# Code grades
 
 
 def test_code_grades_flow_into_training_rows(tmp_path, monkeypatch):
@@ -181,21 +181,21 @@ def test_code_grades_flow_into_training_rows(tmp_path, monkeypatch):
     assert all(g["judge_model"] == "unit-tests" and g["judge_version"] == JUDGE_VERSION for g in graded)
     built, _ = T.build_rows([(str(outcomes), [str(grades)])], items, embedding_dim=0)
     assert {b.model_key: b.y for b in built} == {"ollama:good": 1.0, "ollama:bad": 0.0}
-    # The LLM judges skip code answers.
+    # Judges skip code.
     assert "code" in T.NO_JUDGE_KINDS and "code" not in T.AUTO_KINDS
 
 
-# --------------------------------------------------------- hard documents
+# Hard documents
 
 
 @pytest.mark.parametrize("answer,gold,expected", [
-    (r"so the change is \boxed{14.1\%}", 0.14136, 1.0),       # ratio given as a percentage
+    (r"so the change is \boxed{14.1\%}", 0.14136, 1.0),       # Percentage
     (r"\boxed{0.1414}", 0.14136, 1.0),
     (r"The total is $1,234.5 million, so \boxed{1234.5}", 1234.5, 1.0),
-    (r"\boxed{1240}", 1234.5, 1.0),                              # within 1% (reports round)
+    (r"\boxed{1240}", 1234.5, 1.0),                              # Within 1%
     (r"\boxed{1300}", 1234.5, 0.0),
     (r"\boxed{-3.2}", -3.2, 1.0),
-    (r"Revenue was 120 in 2019; the answer is \boxed{0.2} after 3 steps", 0.2, 1.0),  # the box wins
+    (r"Revenue was 120 in 2019; the answer is \boxed{0.2} after 3 steps", 0.2, 1.0),  # Box wins
     ("no number here", 5.0, 0.0),
 ])
 def test_finance_answers(answer, gold, expected):
@@ -228,7 +228,7 @@ def test_quality_items_are_hard_document_questions(tmp_path, monkeypatch):
     for doc_id in per_doc:
         text = (tmp_path / f"{doc_id}.txt").read_text(encoding="utf-8")
         assert text.startswith("Story") and "Long article" in text
-    # Only the hard questions (q != 4 here) are used.
+    # Hard questions only.
     assert not any(it["prompt"].startswith("Q0.4") for it in items)
 
 
@@ -242,7 +242,7 @@ def test_finqa_items_keep_numeric_answers_and_the_table(tmp_path, monkeypatch):
              "table": [["", "2019", "2018"], ["revenue", "$ 120", "$ 100"]],
              "qa": {"question": "what was the growth?", "exe_ans": 0.2}},
             {"filename": "ABC/2019/page_3.pdf", "pre_text": ["revenue grew ."], "post_text": [], "table": [],
-             "qa": {"question": "did revenue grow?", "exe_ans": "yes"}},  # not numeric: left out
+             "qa": {"question": "did revenue grow?", "exe_ans": "yes"}},  # Not numeric
             {"filename": "XYZ/2017/page_9.pdf", "pre_text": ["costs ."], "post_text": [], "table": [["a", "1"]],
              "qa": {"question": "what were costs?", "exe_ans": "1,500"}}]
     items = B.finqa_items(10, random.Random(0), rows=rows)
@@ -344,7 +344,7 @@ def test_collection_runs_end_to_end_on_every_hard_kind(tmp_path):
     assert len(rows) == 10 and all(row["qf"] is not None for row in rows)
     by_item = {row["item_id"]: row for row in rows}
     assert by_item["hard_doc_quality-0004"]["status"] == "ok"
-    # Every row can be scored by training (code rows need the unit-test grades, given here).
+    # All rows scorable.
     grades = tmp_path / "grades.jsonl"
     grades.write_text("".join(json.dumps({"item_id": row["item_id"], "model": row["model"], "judge_model": "unit-tests",
                                           "judge_version": JUDGE_VERSION, "score": 1}) + "\n"

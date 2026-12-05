@@ -30,10 +30,10 @@ from .irt import ModelCard, QueryModel
 log = logging.getLogger(__name__)
 ARTIFACT_NAME = "router_v2.json"
 
-STATUS_TRAINED = "trained"  # part of the query model's training data
+STATUS_TRAINED = "trained"  # Trained
 STATUS_CALIBRATED = "calibrated"
 STATUS_CALIBRATING = "calibrating"
-STATUS_LEARNING = "learning"  # updated from ratings only
+STATUS_LEARNING = "learning"  # Ratings only
 STATUS_UNCALIBRATED = "uncalibrated"
 
 
@@ -46,8 +46,8 @@ class RouterV2:
     version: str
     qm: QueryModel
     embedding_dim: int
-    feature_version: str  # the features.json version whose PCA the embedding dimensions come from
-    cards: dict[str, ModelCard] = field(default_factory=dict)  # trained models, by model key
+    feature_version: str  # PCA version
+    cards: dict[str, ModelCard] = field(default_factory=dict)  # Cards by key
     meta: dict = field(default_factory=dict)
 
     def compatible(self, extractor) -> bool:

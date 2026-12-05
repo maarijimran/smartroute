@@ -31,7 +31,7 @@ def test_prompt_has_request_models_and_reward_equation():
     assert "Prove there are infinitely many primes." in text
     assert "R = 0.5 * Q + 0.3 * c + 0.2 * l" in text and "C_ref = $0.0014" in text and "L_ref = 10 s" in text
     assert "0.61 ± 0.08" in text and "gemini:gemini-3.8-flash" in text
-    # only the candidates it was given: a model the privacy gate removed never appears
+    # Eligible candidates only.
     assert "local-default" not in text and "gpt-oss" not in text
 
 
@@ -116,7 +116,7 @@ def test_reward_note_respects_the_quality_floor():
     assert d.explanation.endswith("(its own estimates give the highest reward to strong)")
 
 
-# ------------------------------------------------------------------ inside the gateway
+# Inside the gateway
 
 
 class Recorder:
@@ -152,7 +152,7 @@ def test_gateway_routes_with_the_llm_router(client, root, router_model):
     messages, names = router_model.calls[0]
     assert sorted(names) == sorted(meta["eligible"])
     assert "square root of 2" in messages[1]["content"]
-    # Router v2's estimates went into the prompt and stay visible in the score table
+    # Estimates kept.
     assert all("prior_quality" in p for p in meta["scores"].values())
 
 
@@ -169,5 +169,5 @@ def test_confidential_request_never_offers_cloud_models_to_the_router(client, ro
     set_policy(client, root, routing_policy="llm")
     meta = ask(client, root, "My CNIC is 42101-1234567-1, write a cover letter.")
     assert meta["model"] == "mock-local"
-    # only the local model was eligible, so the router model was not even asked
+    # Router not asked.
     assert router_model.calls == [] and "one eligible model" in meta["explanation"]

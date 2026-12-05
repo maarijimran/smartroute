@@ -23,7 +23,7 @@ _FINISH = {
     "max_tokens": FINISH_LENGTH,
     "refusal": FINISH_REFUSAL,
 }
-# Models where a safety decline can be re-run server-side on a fallback model.
+# Safety fallback models.
 _FALLBACK_MODELS = {"claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
@@ -43,10 +43,7 @@ def build_kwargs(req: ChatRequest, system: str, turns: list[dict]) -> dict:
     if system:
         kwargs["system"] = system
     if req.params.get("prompt_caching", True):
-        # Automatic prompt caching: the provider caches the request prefix (system
-        # prompt and earlier turns), so the next turn of the conversation re-reads
-        # it at a tenth of the input price and with a shorter time to first token.
-        # Prefixes below the model's minimum cacheable length are simply not cached.
+        # Prompt caching.
         kwargs["cache_control"] = {"type": "ephemeral"}
     kwargs.update(req.params.get("request", {}))
     return kwargs
@@ -64,8 +61,7 @@ class AnthropicProvider(Provider):
         system, turns = split_system(req.messages)
         if not turns:
             raise ProviderError("no user message to send")
-        # Sampling parameters such as temperature are rejected by current Claude
-        # models, so they are intentionally never forwarded.
+        # No sampling parameters.
         kwargs = build_kwargs(req, system, turns)
         parts: list[str] = []
         try:

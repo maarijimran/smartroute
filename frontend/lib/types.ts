@@ -76,7 +76,7 @@ export interface TierSlot {
   calibrating: boolean;
 }
 
-/* Router v2: what is known about a tier model's ability. */
+/* Router v2 card. */
 export interface ModelCardInfo {
   status: "trained" | "calibrated" | "calibrating" | "learning" | "uncalibrated" | "no_router";
   n?: number;
@@ -136,11 +136,11 @@ export interface Source {
   page: number;
 }
 
-/** Routing metadata returned with every answer (Outcome.public() on the server). */
+/** Route metadata. */
 export interface RouteMeta {
   event_id: string;
   status: string;
-  /** While an answer is generating (client only): routing → thinking → writing, and when it started. */
+  /** Generation status. */
   phase?: "routing" | "thinking" | "writing";
   started?: number;
   model: string | null;
@@ -178,7 +178,7 @@ export interface RouteMeta {
   scores: Record<string, ScoreParts>;
 }
 
-/* How one eligible model scored for a learned routing policy. */
+/* Model score. */
 export interface ScoreParts {
   tier: string;
   total: number;
@@ -189,7 +189,7 @@ export interface ScoreParts {
   pacer?: number;
   predicted_quality?: number;
   predicted_reward?: number;
-  /** LLM router: the router model's quality estimate, and Router v2's estimate it started from. */
+  /** LLM router estimates. */
   router?: "llm";
   router_quality?: number;
   prior_quality?: number;
@@ -207,7 +207,7 @@ export interface Message {
   event_id: string | null;
   meta: Partial<RouteMeta>;
   created_at: string;
-  /** Files sent with this message (shown on the bubble; the files stay attached to the chat). */
+  /** Attached files. */
   files?: string[];
 }
 

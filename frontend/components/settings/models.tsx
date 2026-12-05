@@ -46,7 +46,7 @@ function TierCard({ slot, title, hint, vendors, onSaved }: { slot: TierSlot; tit
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Reset the form only when the saved settings change, not on every progress refresh.
+  // Reset on saved changes.
   const savedForm = JSON.stringify(formFor(slot));
   useEffect(() => setForm(JSON.parse(savedForm) as Form), [savedForm]);
 
@@ -59,7 +59,7 @@ function TierCard({ slot, title, hint, vendors, onSaved }: { slot: TierSlot; tit
   const set = <K extends keyof Form>(key: K, value: Form[K]) =>
     setForm((f) => {
       const next = { ...f, [key]: value };
-      // A new provider or model should not keep showing the previous model's name.
+      // Clear the old name.
       if ((key === "vendor" || key === "model_id") && m && f.display_name === m.display_name) next.display_name = "";
       return next;
     });
@@ -108,7 +108,7 @@ function TierCard({ slot, title, hint, vendors, onSaved }: { slot: TierSlot; tit
     }
   }
 
-  // Poll while a calibration runs, so progress shows without reloading.
+  // Poll during calibration.
   useEffect(() => {
     if (!slot.calibrating) return;
     const timer = setInterval(() => void onSaved(), 3000);
@@ -245,11 +245,11 @@ const CARD_LABEL: Record<string, string> = {
   uncalibrated: "Uncalibrated",
 };
 
-/* Router v2: how well the router knows this model, and the Calibrate action. */
+/* Router v2 card and Calibrate. */
 function CardStatus({ slot, onCalibrate, onStop }: { slot: TierSlot; onCalibrate: () => void; onStop: () => void }) {
   const card = slot.card!;
   const c = card.calibration ?? {};
-  // Only a live calibration counts: a card left "calibrating" by a backend restart was interrupted.
+  // Live runs only.
   const running = slot.calibrating;
   const interrupted = !running && card.status === "calibrating";
   const tone = card.status === "uncalibrated" ? "amber" : card.status === "calibrated" || card.status === "trained" ? "green" : "slate";

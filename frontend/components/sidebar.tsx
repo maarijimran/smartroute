@@ -51,7 +51,7 @@ export function Sidebar() {
 
   return (
     <>
-      {/* collapsed rail, always present so the toggle never disappears */}
+      {/* Collapsed rail */}
       <aside className={`flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-slate-200 bg-sidebar py-2.5 ${open ? "max-md:flex md:hidden" : ""}`}>
         <button className="icon-btn" onClick={toggle} aria-label="Open sidebar" title="Open sidebar">
           <SidebarIcon />

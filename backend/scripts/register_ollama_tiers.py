@@ -30,26 +30,18 @@ from app.db import SessionLocal, create_all
 from app.core.tiers import set_tier
 from app.models import ModelEntry
 
-# tier, display name, Ollama tag, simulated $/Mtok in, out, extra params
+# Tier specs.
 TIERS = [
     ("local", "gpt-oss 20B", "gpt-oss:20b", 0.0, 0.0,
-     # gpt-oss cannot turn reasoning off; "low" keeps it short. Its reasoning tokens
-     # count against num_predict, so reserve room for them.
+     # Low reasoning for gpt-oss.
      {"think": "low", "reasoning_overhead_tokens": 768}),
     ("cheap", "Qwen3.5 9B", "qwen3.5:9b", 0.10, 0.50,
      {"think": False, "simulated_latency": {"base_s": 0.5, "prefill_tps": 20000, "decode_tps": 150}}),
     ("strong", "Qwen3.6 27B", "qwen3.6:27b", 4.00, 20.00,
      {"think": False, "simulated_latency": {"base_s": 1.2, "prefill_tps": 8000, "decode_tps": 60}}),
 ]
-# SIMULATED CLOUD LATENCY (an assumption; declare it in the evaluation protocol).
-# Locally the 27B model is the slowest tier, but as a hosted API it would answer
-# faster than this GPU serves it. The cheap/strong tiers therefore report
-#   base (network + queueing) + prompt / prefill speed + output / decode speed,
-# with figures typical of a small fast hosted model and a large frontier model.
-# The router's latency estimate and the outcomes' latency_ms use this; the
-# measured local latency is kept as measured_latency_ms. After changing these
-# numbers, rerun this script and scripts/apply_latency_model.py (no recollection).
-TYPICAL_TOKENS = (1500, 150)  # in, out: seeds the latency estimate before any traffic
+# Simulated cloud latency (declare it).
+TYPICAL_TOKENS = (1500, 150)  # Typical tokens
 
 
 def main() -> None:
@@ -74,7 +66,7 @@ def main() -> None:
             )
             sim = simulated_latency_ms(m.params, *TYPICAL_TOKENS)
             if sim is not None:
-                m.latency_ewma_ms = sim  # otherwise the estimate starts from local GPU timings
+                m.latency_ewma_ms = sim  # Seed estimate
         db.commit()
         for m in db.execute(select(ModelEntry).order_by(ModelEntry.tier)).scalars():
             print(f"{m.name:14} {m.tier:7} {m.model_id:28} ctx={m.context_window:<6} "

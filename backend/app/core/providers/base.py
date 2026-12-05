@@ -6,15 +6,11 @@ from dataclasses import dataclass, field
 from typing import Iterator
 
 FINISH_STOP = "stop"
-FINISH_LENGTH = "length"  # hit the output cap: treated as a truncated answer
+FINISH_LENGTH = "length"  # Output cap reached
 FINISH_REFUSAL = "refusal"
 FINISH_OTHER = "other"
 
-# Price multipliers for cached input tokens, as (read, write), relative to the
-# normal input price. Anthropic publishes 0.1x for cache reads and 1.25x for
-# 5-minute cache writes. For every other vendor the default is 1.0 (no discount
-# assumed), which overstates cost rather than understating it; set
-# "cache_read_multiplier" in the model's adapter options from its pricing page.
+# Cache price multipliers.
 CACHE_MULTIPLIERS = {"anthropic": (0.1, 1.25)}
 
 
@@ -36,8 +32,7 @@ class ModelSpec:
     latency_s: float
 
     def cost_usd(self, in_tokens: int, out_tokens: int, cache_read: int = 0, cache_write: int = 0) -> float:
-        # in_tokens is the total input; cache_read and cache_write are the parts
-        # of it billed at the provider's cache rates.
+        # Cache parts of input.
         read_mult, write_mult = CACHE_MULTIPLIERS.get(self.vendor, (1.0, 1.0))
         read_mult = float(self.params.get("cache_read_multiplier", read_mult))
         write_mult = float(self.params.get("cache_write_multiplier", write_mult))
@@ -80,13 +75,13 @@ class CredentialSpec:
     api_key: str
     base_url: str | None = None
     api_version: str | None = None
-    scope: str = "user"  # "user" (the caller's own key) | "platform"
+    scope: str = "user"  # user | platform
 
 
 @dataclass
 class ChatRequest:
     model_id: str
-    messages: list[dict]  # [{"role": "system"|"user"|"assistant", "content": str}]
+    messages: list[dict]  # Chat messages
     max_tokens: int
     temperature: float | None = None
     params: dict = field(default_factory=dict)
@@ -99,8 +94,8 @@ class ChatResult:
     out_tokens: int
     finish_reason: str = FINISH_STOP
     served_model: str | None = None
-    cache_read_tokens: int = 0  # included in in_tokens
-    cache_write_tokens: int = 0  # included in in_tokens
+    cache_read_tokens: int = 0  # Part of in_tokens
+    cache_write_tokens: int = 0  # Part of in_tokens
 
 
 class ProviderError(Exception):

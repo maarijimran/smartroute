@@ -39,7 +39,7 @@ log = logging.getLogger(__name__)
 BANK_NAME = "calibration_bank.json"
 MAX_ATTEMPTS = 4
 CALIBRATION_USER = "calibration"
-RATE_LIMIT_WAIT_S = 15.0  # after an HTTP 429: 15 s, 30 s, 45 s (free plans count requests per minute)
+RATE_LIMIT_WAIT_S = 15.0  # Rate limit backoff
 
 
 @dataclass
@@ -47,12 +47,12 @@ class CalibrationSettings:
     batch: int = 10
     min_items: int = 20
     max_items: int = 60
-    tolerance: float = 0.05  # mean standard deviation of predicted quality on the reference items
+    tolerance: float = 0.05  # Target uncertainty
     budget_usd: float = 1.0
     max_output_tokens: int = 512
 
 
-# ---------------------------------------------------------------------------- bank
+# Bank
 
 
 def bank_path() -> str:
@@ -73,7 +73,7 @@ def bank_compatible(bank: dict, router: RouterV2) -> bool:
     )
 
 
-# ------------------------------------------------------------------------- scoring
+# Scoring
 
 _CHOICE = re.compile(r"\b(?:answer|option|choice)?\s*(?:is|:)?\s*\(?([A-E])\)?(?:[.)\s]|$)")
 _NUMBER = re.compile(r"-?\d[\d,]*\.?\d*")
@@ -125,7 +125,7 @@ def normalize_math(s: str) -> str:
     for a, b in _MATH_REPLACE:
         s = s.replace(a, b)
     s = re.sub(r"\s+", "", s).rstrip(".")
-    s = re.sub(r"\\frac(\d)(\d)", r"\\frac{\1}{\2}", s)  # \frac12 -> \frac{1}{2}
+    s = re.sub(r"\\frac(\d)(\d)", r"\\frac{\1}{\2}", s)  # Fraction braces
     return s
 
 
@@ -191,7 +191,7 @@ def score_item(item: dict, answer: str) -> float:
     if kind == "mc":
         gold = str(item["golds"][0]).strip().upper()
         n_options = int(item.get("n_options") or 5)
-        if n_options <= 5:  # the original rule, unchanged for the existing items
+        if n_options <= 5:  # Original rule
             explicit = re.search(r"answer\s*(?:is|:)\s*\(?([A-E])\)?", answer, re.I)
             found = explicit.group(1).upper() if explicit else None
             if found is None:
@@ -219,7 +219,7 @@ def score_item(item: dict, answer: str) -> float:
     return float(score_answer(answer, item["golds"], bool(item.get("unanswerable")), "doc_qa"))
 
 
-# -------------------------------------------------------------------------- runner
+# Runner
 
 _running: dict[str, threading.Thread] = {}
 _running_lock = threading.Lock()
@@ -327,7 +327,7 @@ def calibrate_tier(db: Session, tier: str, actor_id: str | None = None,
                     if stop is not None and stop.is_set():
                         raise _Stopped()
                 result = _ask(provider, spec, items[i], settings)
-                last_call = time.monotonic()  # after any retries, so the next question also waits
+                last_call = time.monotonic()  # Pace the next call
                 record["asked"] += 1
                 if result is None:
                     record["failed"] += 1
@@ -356,7 +356,7 @@ def calibrate_tier(db: Session, tier: str, actor_id: str | None = None,
         record["note"] = f"stopped by the superadmin after {record['scored']} questions"
     except CalibrationError as exc:
         record["error"] = str(exc)
-    except Exception as exc:  # never leave a card stuck in "calibrating"
+    except Exception as exc:  # Never leave it stuck
         log.exception("calibration failed")
         record["error"] = f"{type(exc).__name__}: {exc}"[:300]
     record["finished_at"] = utcnow().isoformat()

@@ -34,5 +34,5 @@ def count_tokens(text: str) -> int:
 
 
 def count_messages(messages: list[dict]) -> int:
-    # ~4 tokens of framing per message, as in chat formats.
+    # Message framing.
     return sum(count_tokens(m.get("content", "")) + 4 for m in messages) + 2

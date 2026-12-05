@@ -28,8 +28,7 @@ def list_documents(user: User = Depends(get_current_user), db: Session = Depends
 @router.post("", response_model=DocumentOut, status_code=201)
 def upload_document(
     file: UploadFile = File(...),
-    # Confidential is the default: a document must be explicitly declared public
-    # before its text can be considered for cloud processing.
+    # Confidential by default.
     label: Literal["public", "confidential"] = Form("confidential"),
     persist: bool = Form(False),
     user: User = Depends(get_current_user),
