@@ -1110,7 +1110,7 @@ erDiagram
 | Router v2.1 results | `results/2026-11-30_router_v2_hard/` | `bd766a3` |
 | Evaluation code | `backend/app/evaluation/router_v2_eval.py` | first committed `11081ba` (before the data) |
 | Training notebook | `kaggle/router_v2_training.ipynb` (generator `make_training_notebook.py`) | latest `25cebe4` |
-| Plan and decisions | `docs/plan_router_v2.md`, `docs/next_steps.md` | — |
+| Plan and decisions | `docs/plan_router_v2.md`; remaining work in `PROGRESS.md` | — |
 | Work log | `PROGRESS.md`; setup guide `SETUP.md`; context `CLAUDE.md` | — |
 | Evaluation deck and jury demo | `FYP Prototypes/SmartRoute_FYP1_Final.pptx` (generator in `FYP Prototypes/source/`), `FYP Prototypes/SmartRoute_Jury_Demo.html` (offline, single file) | — |
 | LLM router | `backend/app/core/routing/llm_router.py`, tests `backend/tests/test_llm_router.py` | — |

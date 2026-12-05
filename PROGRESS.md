@@ -98,8 +98,6 @@ GLiNER ran on the CPU (now GPU, `SMARTROUTE_PII_GLINER_DEVICE`); Presidio tried 
 
 Before the router is changed, the 26 November results are frozen as the **baseline** in [`results/2026-11-26_baseline_per_tier_ridge/`](results/2026-11-26_baseline_per_tier_ridge/README.md): setup, all result tables, weight fingerprints, the laptop privacy report and the Kaggle greeting false positives. The code that produced them is tagged `baseline-per-tier-ridge` (commit `b564724`). The raw files are still only on the server; `scripts/snapshot_results.py` adds them to that folder (see its README). Every later run gets its own folder in `results/`, so improvements can be shown against this baseline.
 
-**Work list until the FYP-I evaluation on 7 December:** [`docs/next_steps.md`](docs/next_steps.md) (decisions, who does what, timeline).
-
 ## Router v2: difficulty and ability (28 November, Phases 1–2 built)
 
 Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is learned once, from models of different strength; each model gets a card of a few ability numbers, fitted from 20–60 automatically scored calibration questions. A tier's model can therefore be replaced without retraining the router.
@@ -340,6 +338,17 @@ Verified on the server since the laptop phase: the Ollama adapter with real mode
 - How far the judge agrees with human raters.
 
 ## Remaining work
+
+### Before the FYP-I evaluation (7 December)
+
+Moved here from `docs/next_steps.md`, which was removed on 5 December.
+
+- **Demo:** the Kaggle backend (Gemini tiers, LLM router, Tesseract OCR) with the laptop frontend. Follow [docs/demo_runbook.md](docs/demo_runbook.md): one rehearsal run, then save the calibrated database as a Kaggle dataset.
+- **Rehearse:** chat with route details (score table) and the Routing / Thinking / Writing status; a CNIC privacy refusal and the audit log; tier cards with Calibrate and Stop; Router v1 against Router v2.1 (record §15, chart data §21).
+- **Supervisor:** approval of the OCR scope change (excluded in the proposal, now built).
+- **Optional:** two raters fill `backend/data/ratings_sheet.csv` (108 blinded answers, on the server).
+- **Word/PDF reports:** built from `docs/SmartRoute_Report_Content.md` only when the team asks.
+- **Decisions already taken:** Router v2 was trained before the evaluation (v2.0 and v2.1 on Kaggle); grading runs in 4 parallel slots (`--workers 4`); the hard set was added; no protocol document was frozen, so later changes are reported as post hoc.
 
 ### On the server (see SETUP.md)
 

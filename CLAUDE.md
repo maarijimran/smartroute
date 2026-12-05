@@ -37,7 +37,7 @@ Read this first. It summarises the work on the development laptop (9–17 Novemb
   - the **LLM router** (`routing_policy="llm"`);
   - OCR on Kaggle with Tesseract (CPU, `SMARTROUTE_OCR_BACKEND=tesseract`, with a self-test).
   - Run-sheet: [docs/demo_runbook.md](docs/demo_runbook.md).
-- **Next:** see "Remaining work" in PROGRESS.md and [docs/next_steps.md](docs/next_steps.md). Open items:
+- **Next:** see "Remaining work" in PROGRESS.md. Open items:
   - the detector over-blocking decision;
   - cloud keys, then recollecting outcomes and recalibrating;
   - the human ratings;
@@ -106,7 +106,7 @@ results/                    one folder per run: 2026-11-26 baseline, 2026-11-29 
 kaggle/                     router_v2_training.ipynb (generator make_training_notebook.py): resumable training stages
                             smartroute_backend.ipynb: backend on Kaggle (T4 x2) + Cloudflare tunnel for the laptop frontend
 docs/                       SmartRoute_Project_Record.md (approach, stack, all results, charts, Mermaid diagrams),
-                            SmartRoute_Report_Content.md (SRS/SDS/Final Report content), plan_router_v2.md, next_steps.md
+                            SmartRoute_Report_Content.md (SRS/SDS/Final Report content), plan_router_v2.md, demo_runbook.md
 frontend/                   Next.js 15 + Tailwind; app/(app)/chat, components/settings-dialog.tsx + components/settings/*
 FYP Prototypes/             SmartRoute_Jury_Demo.html (jury demo, 11 chapters), SmartRoute_FYP1_Final.pptx (evaluation deck; source/ holds its generator), README
 ```
