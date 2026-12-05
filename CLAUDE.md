@@ -154,7 +154,7 @@ docker compose up -d --build
 - **Colours (light changed 5 December):** CSS variables in `frontend/app/globals.css`, mapped in `tailwind.config.ts`.
   - **Light (two colours only, Navy and White):**
     - **Base colours:** Navy `#13294B` and White; every shade is a mix of the two.
-    - **Surfaces:** white cards and dialogs, a 3% navy page `#F8F9FA`, a 6% navy sidebar `#F2F3F5`.
+    - **Surfaces:** white cards and dialogs, a 7.5% navy page `#EDEFF2`, a 12% navy sidebar `#E3E5E9`.
     - **Text and accents:** navy text, buttons, links and code blocks; borders and muted text are navy tints.
     - **Status badges:** warnings and errors are navy tints too, not amber or red.
   - **Dark:** Ink `#101820` surfaces (cards `#18222D`, sidebar `#0B1118`); Signal yellow `#FEE715` for buttons and accents; body text off-white `#F3F2E7`.

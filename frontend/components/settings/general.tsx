@@ -12,9 +12,9 @@ export default function GeneralSettings() {
   if (!user) return null;
 
   const modes: [ThemeChoice, string, React.ReactNode, string][] = [
-    ["light", "Light", <SunIcon key="l" />, "bg-[#f8f9fa] border-[#cbd0d7]"],
+    ["light", "Light", <SunIcon key="l" />, "bg-[#edeff2] border-[#bdc3cd]"],
     ["dark", "Dark", <MoonIcon key="d" />, "bg-[#101820] border-[#2a3441]"],
-    ["system", "System", <SettingsIcon key="s" />, "bg-[linear-gradient(135deg,#f8f9fa_50%,#101820_50%)] border-[#8994a5]"],
+    ["system", "System", <SettingsIcon key="s" />, "bg-[linear-gradient(135deg,#edeff2_50%,#101820_50%)] border-[#8994a5]"],
   ];
 
   const access: [string, string][] = permissions

@@ -4,7 +4,7 @@
 
 /*
  * Light: two colours only, Navy (#13294B) and White. Every shade is a mix of the two:
- *        white cards and dialogs, a 3% navy page, a 6% navy sidebar, navy-tinted borders and muted
+ *        white cards and dialogs, a 7.5% navy page, a 12% navy sidebar, navy-tinted borders and muted
  *        text, navy text, buttons, links and code blocks. Status badges are navy tints as well.
  * Dark:  Ink (#101820) surfaces with Signal yellow (#FEE715) accents and off-white text.
  * Every Tailwind colour reads one of these variables (see tailwind.config.ts).
@@ -16,47 +16,47 @@
 :root {
   color-scheme: light;
   --white: 255 255 255;
-  --sidebar: 242 243 245;
-  --sidebar-active: 229 231 235;
-  --bubble: 237 239 242;
+  --sidebar: 227 229 233;
+  --sidebar-active: 210 214 221;
+  --bubble: 220 223 228;
   --onbrand: 255 255 255;
-  --slate-50: 248 249 250;
-  --slate-100: 240 241 243;
-  --slate-200: 224 227 232;
-  --slate-300: 203 208 215;
-  --slate-400: 137 148 165;
-  --slate-500: 95 109 133;
-  --slate-600: 73 90 116;
+  --slate-50: 237 239 242;
+  --slate-100: 228 230 234;
+  --slate-200: 213 216 223;
+  --slate-300: 189 195 205;
+  --slate-400: 113 127 147;
+  --slate-500: 78 94 120;
+  --slate-600: 61 80 107;
   --slate-700: 52 71 100;
   --slate-800: 36 56 88;
   --slate-900: 19 41 75;
-  --brand-50: 241 242 244;
-  --brand-100: 229 231 235;
+  --brand-50: 231 234 237;
+  --brand-100: 217 221 226;
   --brand-500: 54 73 102;
   --brand-600: 19 41 75;
   --brand-700: 19 41 75;
-  --emerald-50: 241 242 244;
-  --emerald-100: 231 234 237;
-  --emerald-200: 203 208 215;
+  --emerald-50: 231 234 237;
+  --emerald-100: 222 225 230;
+  --emerald-200: 194 199 208;
   --emerald-700: 52 71 100;
   --emerald-800: 36 56 88;
   --emerald-900: 19 41 75;
-  --amber-50: 236 238 241;
-  --amber-100: 224 227 232;
-  --amber-200: 184 191 201;
+  --amber-50: 227 229 233;
+  --amber-100: 213 216 223;
+  --amber-200: 175 182 194;
   --amber-800: 19 41 75;
   --amber-900: 19 41 75;
-  --red-50: 241 242 244;
-  --red-100: 231 234 237;
-  --red-200: 184 191 201;
+  --red-50: 231 234 237;
+  --red-100: 222 225 230;
+  --red-200: 175 182 194;
   --red-600: 19 41 75;
   --red-700: 19 41 75;
   --red-800: 19 41 75;
   --red-900: 19 41 75;
   --chart-main: #13294b;
-  --chart-muted: #8994a5;
-  --chart-grid: #e0e3e8;
-  --chart-axis: #5f6d85;
+  --chart-muted: #717f93;
+  --chart-grid: #d5d8df;
+  --chart-axis: #4e5e78;
   /* code blocks: navy with white text */
   --code-bg: #13294b;
   --code-head: #2b3e5d;
