@@ -888,7 +888,7 @@ Alternate scenarios and exceptions
 | 1b | A calibration is already running. | Returns HTTP 409. |
 | 2a | The model is a cloud model. | Skips the confidential bank questions. |
 | 2b | The budget cap is reached. | Stops and keeps the partial card. |
-| 2c | The superadmin presses Stop (`DELETE /api/tiers/{tier}/calibrate`). | Ends calibration after the current question and keeps the card. |
+| 2c | The superadmin presses Stop (`DELETE /api/tiers/{tier}/calibrate`). | Ends calibration after the current question. With at least 10 scored questions the card is saved as Calibrated. Otherwise the earlier card is kept. |
 
 #### UC-SYS-01: Route request
 

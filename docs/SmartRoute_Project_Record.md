@@ -58,14 +58,15 @@
 | What | Number |
 |---|---|
 | Router versions built and evaluated | 3: Router v1 (baseline), Router v2.0, Router v2.1 (active) |
+| Further routing option | The LLM router: a small local model (qwen3:1.7b) chooses with Router v2.1's estimates. Built and unit tested, active in the Kaggle demo, not part of the offline evaluation. |
 | Answers collected from real models | 1,764 (server) + 3,392 (Kaggle, Router v2.0) + 2,400 (Kaggle, hard set) |
 | Graded answers behind Router v2.1 | 5,792 from 4 models over 1,448 questions (4,628 used for fitting, 1,164 held out for testing) |
 | Datasets | 11: QASPER, MMLU, ARC-Challenge, GSM8K, Dolly, QuALITY, FinQA, MATH-500, MMLU-Pro, HumanEval, MBPP |
 | Router v2.1 vs the previous router (server weights), same test set | reward **+0.041** [+0.010, +0.077], quality **+0.036** [+0.010, +0.064] |
 | Router v2.1, a new model swapped into the local tier | **+9.8** quality points after 60 calibration questions (full retrain: +10.7) |
 | Privacy suite, all detectors (200 cases) | **0 / 150** unauthorised cloud dispatches; names detected 10 / 10 |
-| Automated backend tests | **234** passing |
-| Code size | backend app 9,608 lines, scripts 2,783, tests 2,896; frontend 3,709 (TypeScript/TSX) |
+| Automated backend tests | **258** passing |
+| Code size | backend app 10,098 lines, scripts 2,786, tests 3,268; frontend about 3,960 (TypeScript/TSX) |
 
 ---
 
@@ -128,6 +129,8 @@ Exactly **one model per tier**, chosen only by the superadmin in Settings → Mo
 
 Supported providers: Ollama (local), Anthropic Claude, Google Gemini (OpenAI-compatible endpoint), Azure OpenAI, any OpenAI-compatible endpoint, and a mock provider for development. No cloud model is seeded: cheap and strong start as "Not set".
 
+**In the Kaggle demo**, when a Gemini key is attached, cheap is Gemini Flash-Lite and strong is Gemini Flash on Google's free tier (through the OpenAI compatible endpoint). Their paid list prices are used for routing and cost figures, so C_ref is set from the strong model's price to about $0.0014; the free tier bills nothing. Free tier prompts may be used by Google, so only demo data is used. Calibration calls are paced to the plan's requests per minute and wait out HTTP 429. This has not yet run against the real Gemini API.
+
 ---
 
 ## 4. Technology stack
@@ -145,14 +148,16 @@ Supported providers: Ollama (local), Anthropic Claude, Google Gemini (OpenAI-com
 | HTTP clients and providers | httpx; official `anthropic` SDK | — | Provider adapters (Ollama, OpenAI-compatible, Azure, Anthropic) |
 | Documents | pypdf, pypdfium2, Pillow; BM25 retrieval (own implementation) | ≤ 10 MB, 100 pages | Local text extraction, page rendering for OCR, image re-encoding |
 | Local inference | Ollama | — | Local tier and stand-in tiers on the GPU |
-| OCR (not run yet) | vLLM serving `baidu/Unlimited-OCR` (3B, MIT) | — | Photos and scanned PDFs, on the institution's server only |
+| OCR on the GPU (not run yet) | vLLM serving `baidu/Unlimited-OCR` (3B, MIT) | Not pinned | Photos and scanned PDFs, on the institution's server only |
+| OCR on the CPU | The Tesseract program (Apache 2.0), English; no Python package | Installed program | Reads photos and scans locally where no GPU is free for OCR; used in the Kaggle demo |
+| LLM router model | qwen3:1.7b through Ollama (`SMARTROUTE_ROUTER_LLM_MODEL`) | Temperature 0, JSON schema, 20 s timeout | A small local model that names one eligible model |
 | Privacy detection | Regex with checksums (Luhn, IBAN mod-97); Microsoft Presidio + spaCy `en_core_web_lg`; GLiNER (`nvidia/gliner-pii`) | Presidio 2.2, spaCy 3.8, GLiNER 0.2 | Exact identifiers plus learned name/address detection |
 | Features | sentence-transformers `all-MiniLM-L6-v2` (384-d) → PCA to 16 dims | `features.json` version `a38136b668fa` | Small local embeddings describe the request |
 | Learning | NumPy (ridge, LinUCB, IRT model, Adam, Laplace updates) | NumPy 2.1 | Closed-form, fast, inspectable; no GPU needed |
 | ML tooling | scikit-learn, pandas, Hugging Face `datasets`, tiktoken, PyTorch (server/Kaggle only) | torch 2.11 cu130 on Kaggle | Workload building, PCA, data loading |
 | Judges (grading) | gemma4:26b, mistral-small:24b via Ollama | Temperature 0, JSON schema | Correctness grades for free-form answers |
 | Code grading | Own sandbox (`app/evaluation/code_grading.py`) | CPU/memory/file limits, empty environment | Runs HumanEval/MBPP unit tests on model code (Kaggle only) |
-| Tests | pytest, FastAPI TestClient, SQLite in memory, mock providers | 234 tests | Laptop tests need no model, dataset or network |
+| Tests | pytest, FastAPI TestClient, SQLite in memory, mock providers | 258 tests | Laptop tests need no model, dataset or network |
 | Deployment | Docker Compose (postgres, ollama, ocr, backend, frontend), NVIDIA Container Toolkit | Not built yet: the server runs Windows without Docker | One-command install on Linux |
 | Training platform | Kaggle notebooks, GPU T4 × 2 | Stage-by-stage, resumable | Free GPU hours for collection and judging |
 | Collaboration | Git, GitHub (private), Claude Code with `CLAUDE.md` | — | History, review, shared context |
@@ -171,11 +176,11 @@ Supported providers: Ollama (local), Anthropic Claude, Google Gemini (OpenAI-com
 |---|---|
 | `core/pipeline.py` | One pipeline for chat, API and benchmark: context, evidence, privacy gate, eligibility, policy, final check, dispatch, retry, logging, learning |
 | `core/privacy/scanner.py`, `gate.py` | Detection (regex, Presidio, GLiNER) and enforcement (`decide_cloud`), kept separate |
-| `core/routing/` | `policies.py` (rules, fixed, frozen, epsilon-greedy, LinUCB, calibrated), `arms.py` (ridge arms), `state.py` (versioned learner state, batch updates), `reward.py`, `qfeatures.py`, `irt.py`, `router_v2.py`, `calibration.py` |
+| `core/routing/` | `policies.py` (rules, fixed, frozen, epsilon-greedy, LinUCB, calibrated), `llm_router.py` (LLM router), `arms.py` (ridge arms), `state.py` (versioned learner state, batch updates), `reward.py`, `qfeatures.py`, `irt.py`, `router_v2.py`, `calibration.py` |
 | `core/tiers.py` | The three tier slots; `set_tier()`; per-tier keys; weight remapping on import |
 | `core/providers/` | Adapters: ollama, openai-compatible, azure, anthropic, mock |
 | `core/context.py` | Follow-up detection, token-budgeted history, rolling local summary |
-| `core/documents.py`, `core/ocr.py` | Extraction, chunking, BM25; OCR client (vLLM) |
+| `core/documents.py`, `core/ocr.py` | Extraction, chunking, BM25; OCR backends: the Tesseract program (`TesseractOcr`) and the vLLM client (`OcrClient`) |
 | `core/features.py` | Router v1 features (27-d) |
 | `core/retention.py` | Expiry of chats, documents, metadata and audit rows |
 | `api/` | auth, chat, documents, registry (tiers, keys), policy (policy, audit, learner), analytics, openai_compat (`/v1`) |
@@ -187,19 +192,20 @@ Supported providers: Ollama (local), Anthropic Claude, Google Gemini (OpenAI-com
 |---|---|
 | `/login` | Sign in |
 | `/chat` (`?c=<id>`) | Chat-first page: greeting, composer (+ files, options menu, model picker), streamed Markdown answers, copy / rate / details, score table in the route details |
-| `/settings` | General (theme) |
-| `/settings/files` | Uploaded documents |
-| `/settings/api` | SmartRoute API keys and quickstart |
-| `/settings/analytics` | Cost, local share, latency, confidential counts, cost against a strong-only estimate |
-| `/settings/users` (admin) | Users, roles, confidential permission (superadmin) |
-| `/settings/audit` (admin) | Confidential audit log |
-| `/settings/policy` (superadmin) | Privacy and routing policy, learner versions, quality floor |
-| `/settings/models` (superadmin) | One card per tier: provider, model, key, card status, **Calibrate** |
+| Settings dialog (`?settings=<tab>`) | Opens over the current page, with search and icon navigation; old `/settings/...` addresses redirect to it |
+| Settings, General | Theme |
+| Settings, Files | Uploaded documents |
+| Settings, API | SmartRoute API keys and quickstart |
+| Settings, Analytics | Cost, local share, latency, confidential counts, cost against a strong-only estimate |
+| Settings, Users (admin) | Users, roles, confidential permission (superadmin) |
+| Settings, Audit (admin) | Confidential audit log |
+| Settings, Policy (superadmin) | Privacy and routing policy (seven policies), learner versions, quality floor |
+| Settings, Models (superadmin) | One card per tier: provider, model, key, card status, **Calibrate** and **Stop** |
 
 **Design language:**
-- **Light theme:** ivory `#faf9f5` background, text `#141413`.
-- **Dark theme:** charcoal `#262624`, sidebar `#1f1e1d`, cards `#30302e`.
-- **Accent:** terracotta `#c96442` / `#d97757`; serif type for answers and headings.
+- **Light theme:** two colours only, Navy `#13294B` and White; every shade is a mix of the two. White cards and dialogs, page `#EDEFF2`, sidebar `#E3E5E9`; navy text, buttons, links and code blocks; status badges are navy tints too.
+- **Dark theme:** Ink `#101820` surfaces (cards `#18222D`, sidebar `#0B1118`), Signal yellow `#FEE715` for buttons and accents, body text `#F3F2E7`.
+- **Type and contrast:** serif type for answers and headings; every text pair meets WCAG AA.
 - **Branding and wording:** SmartRoute's own route-mark logo; short labels and no "AI" wording.
 
 ---
@@ -210,7 +216,7 @@ Supported providers: Ollama (local), Anthropic Claude, Google Gemini (OpenAI-com
 |---|---|---|---|
 | Laptop (development) | Windows 11, Python 3.13 venv, Node | Code, unit tests with mock models and SQLite, CPU-only evaluation of collected data | Model downloads or model runs |
 | GPU server (lab) | Windows 11, NVIDIA RTX 4000 Ada 20 GB, 32 GB RAM, Python 3.11, PyTorch cu130, SQLite; files on D: | First real run: Ollama tiers, Presidio + GLiNER, embeddings, QASPER, judge, frozen router | Docker, PostgreSQL, OCR (vLLM needs Linux) |
-| Kaggle | 2 × NVIDIA T4 (16 GB each), Linux, Python 3.13 | Router v2 data collection, judging, code grading, training (Router v2.0 and v2.1); also hosted the backend for a laptop-frontend demo via a Cloudflare tunnel | — |
+| Kaggle | 2 × NVIDIA T4 (16 GB each), Linux, Python 3.13 | Router v2 data collection, judging, code grading, training (Router v2.0 and v2.1); also hosts the backend for the demo with the laptop frontend through a Cloudflare tunnel: Ollama serves only gpt-oss:20b and the router model qwen3:1.7b, OCR is Tesseract on the CPU (switched on only if a test image reads back correctly), and cheap and strong are Gemini when a key is attached | — |
 
 ---
 
@@ -223,7 +229,7 @@ Supported providers: Ollama (local), Anthropic Claude, Google Gemini (OpenAI-com
 5. **Decide** (`decide_cloud`), in order: cloud switched off → local-only mode → nothing sensitive → user not permitted → consent missing.
 6. **Write an audit row** if the content is confidential (before anything is dispatched).
 7. **Eligibility filter:** remove models that are not permitted, unhealthy, missing a key, too small for prompt plus reserved output, or over a user or platform budget. Removed models are excluded **before** any policy runs.
-8. **Routing policy** chooses among the eligible models (rules, frozen, bandit, LinUCB, calibrated, calibrated UCB, or a pinned model).
+8. **Routing policy** chooses among the eligible models (rules, frozen, bandit, LinUCB, calibrated, calibrated UCB, the LLM router, or a pinned model). The LLM router is asked once per request; any failure falls back to Router v2 and then the rules.
 9. **Final outbound check:** re-scan the exact payload just before any cloud call; abort if no longer permitted.
 10. **Dispatch** with streaming; on failure, mark the model unhealthy for 60 s and retry once with another eligible model.
 11. **Refuse** with a reason if nothing is eligible (API: HTTP 403 `privacy_policy_block`). There is never a silent cloud fallback.
@@ -242,7 +248,8 @@ Supported providers: Ollama (local), Anthropic Claude, Google Gemini (OpenAI-com
   - if no permitted model can answer, the request is refused with a reason (HTTP 403 `privacy_policy_block`);
   - there is never a silent cloud fallback.
 - **Derived content stays confidential:** summarised or dropped turns are still scanned; only a local model may write conversation summaries; a chat that once held confidential content stays confidential.
-- **OCR stays local:** a non-local OCR endpoint is refused, and the mock OCR is refused in production; images are re-encoded, which strips EXIF/GPS metadata.
+- **OCR stays local:** a non-local OCR endpoint is refused, and the mock OCR is refused in production; images are re-encoded, which strips EXIF/GPS metadata. Tesseract runs as a local program, so nothing leaves the machine.
+- **The LLM router's model stays local:** it reads the request, so its endpoint must be on this server or the private network, and production refuses to start otherwise.
 - **The gateway's own system prompt is not scanned** (GLiNER read "SmartRoute" as a person); a caller's system prompt is scanned.
 
 ### 7.2 Detectors
@@ -282,6 +289,7 @@ All three periods are configurable by the superadmin.
 | **Router v1 (baseline)** | One ridge regressor per tier ("frozen"), plus epsilon-greedy and LinUCB warm-started from it | 345 QASPER training requests × 3 server models | weights `frozen_router_v3.json` (v1/v2 were word-overlap versions) | Kept for comparison (Frozen policy) |
 | **Router v2.0** | Query difficulty × model ability cards (IRT) | 3,392 answers, 4 models, QASPER + general | `v2-2026-11-29-3c927c2e` | Replaced; in git history |
 | **Router v2.1** | Same method, plus the hard set | 5,792 answers, 4 models, + hard documents, maths, reasoning, code | `v2-2026-11-30-83c41eca` | **Active** (`backend/artifacts/router_v2.json`), default policy `calibrated` |
+| **LLM router** | A small local model reads a structured prompt with Router v2.1's estimates and names one model | Not trained; uses Router v2.1's cards | policy `llm`, model `qwen3:1.7b` | Selectable; active in the Kaggle demo; not in the offline evaluation |
 
 ### 8.2 Reward (shared by every learned router)
 - **Reward:** R = 0.5·Q + 0.3·c + 0.2·l
@@ -346,6 +354,7 @@ This is Item Response Theory applied to routing, the approach published as **IRT
 - **Choice:** chosen by **D-optimal design**, i.e. the most informative question for the current card (p(1−p)·φᵀΣφ).
 - **Updates and stopping:** asked in batches of 10, the card updated each time, stopping after 20–60 questions or when the uncertainty is small.
 - **Safeguards:** a budget cap, the privacy rule (confidential bank items are skipped for cloud models), and costs logged as purpose "calibration".
+- **Only on request:** calibration never starts by itself. The superadmin presses Calibrate, and **Stop** (`DELETE /api/tiers/{tier}/calibrate`) ends it after the current question; with at least 10 scored questions the card is saved as calibrated, otherwise the earlier card is kept. A card left calibrating by a backend restart shows as Interrupted and can be started again.
 
 **Policy (`CalibratedPolicy`)** uses the same utility as the baseline (predicted quality, cost and latency terms), plus:
 - a **quality floor** (default 0.5): a model predicted below the floor for this request is not chosen while another model clears it;
@@ -372,7 +381,26 @@ This is Item Response Theory applied to routing, the approach published as **IRT
 | 11 | 116 test requests give wide intervals | Expand QASPER to ~300 papers | Partly: test grew to 291 requests through the general and hard sets |
 | 12 | Choices made after seeing test results | Freeze `PROTOCOL_v2.md` before any test run | **Not done**; design fixed in code committed before the data (`11081ba`) |
 
-### 8.6 Related approaches considered (LLMRouter, ulab-uiuc)
+### 8.6 LLM router (routing policy `llm`)
+**Idea.** A small model on the local Ollama server (`qwen3:1.7b` by default, set by `SMARTROUTE_ROUTER_LLM_MODEL`) reads a structured prompt and names the model to use (`core/routing/llm_router.py`).
+
+**The prompt has four parts:**
+1. the request: task, size, difficulty estimate and the question itself, shortened to 1,500 characters;
+2. the eligible models only (after the privacy, context, health and budget filters), each with Router v2.1's quality estimate, its cost and latency, and the cost and latency terms already worked out;
+3. the reward equation R = 0.5·Q + 0.3·c + 0.2·l and the quality floor;
+4. the answer format.
+
+**The answer** is JSON constrained by a schema (Ollama structured output): a quality estimate per model, one model name and a reason. The model field is an enum of the eligible names, so the router model cannot name anything else. It runs at temperature 0 with at most 256 output tokens.
+
+**When it is asked:** once per request; not when only one model is eligible, and not for a retry.
+
+**Fallback:** a timeout (20 s), an answer that cannot be read or a refused endpoint returns nothing, and the pipeline uses Router v2, then the rules.
+
+**Privacy:** the router model reads the user's question, so its endpoint must be local; production refuses to start with any other.
+
+**Status:** 11 unit tests with a mock router model; active in the Kaggle demo; not part of the offline evaluation (E1 to E3).
+
+### 8.7 Related approaches considered (LLMRouter, ulab-uiuc)
 LLMRouter (MIT, arXiv 2608.06867) implements 16+ routers (kNN, SVM, MLP, matrix factorisation, Elo, RouterDC, GraphRouter, AutoMix, Hybrid LLM, …). Its main finding matches ours: *"No router dominates every deployment. Rankings change across tasks and reverse as cost constraints become tighter."* Ideas taken forward as future work:
 - cost-versus-quality curves instead of one reward;
 - kNN, MLP and matrix-factorisation baselines on our data;
@@ -392,7 +420,9 @@ LLMRouter (MIT, arXiv 2608.06867) implements 16+ routers (kNN, SVM, MLP, matrix 
 | Rolling summary | Written by the **local** model in the background after each answer; in memory only, never stored |
 | Provider prompt caching | Claude requests cache the conversation prefix (a tenth of the input price on re-reads) |
 | Documents | PDF/TXT ≤ 10 MB, ≤ 100 pages; chunked; BM25 top-5 passages with page references; labelled confidential by default |
-| OCR (built, **not run yet**) | Photos (PNG, JPG, WebP, TIFF, BMP) and scanned PDF pages (≤ 20 per upload) read by `baidu/Unlimited-OCR` through vLLM on the server; images re-encoded first; recognised text goes through the privacy gate. **Scope change from the proposal: tell the supervisor.** |
+| OCR | Photos (PNG, JPG, WebP, TIFF, BMP) and scanned PDF pages (≤ 20 per upload), read locally by one of two backends; images re-encoded first; recognised text goes through the privacy gate. **Scope change from the proposal: tell the supervisor.** |
+| OCR on the GPU (built, **not run yet**) | `baidu/Unlimited-OCR` through vLLM on the server. It needs BF16 and Linux, so it could not run on the T4s or the Windows server. |
+| OCR on the CPU (Tesseract, run in the Kaggle demo) | The image is turned grey, contrast-stretched and enlarged up to 4× to about 2,000 px, then read in two modes (page and sparse text); the reading with more real words is kept. An image with fewer than 3 readable words is refused with a clear message. Passages read by OCR are marked so the answering model reads through recognition errors. |
 
 ---
 
@@ -404,6 +434,7 @@ LLMRouter (MIT, arXiv 2608.06867) implements 16+ routers (kNN, SVM, MLP, matrix 
 - **Policy:** all settings in one validated document (`PolicyConfig`); every change is recorded with author, old and new value.
 - **Learners:** versioned; the superadmin can roll back, warm-start the bandits from the frozen router, or apply a partial batch.
 - **Analytics:** measured cost, latency and local share, plus a clearly labelled strong-only cost estimate.
+- **Calibration:** only the superadmin starts it (Calibrate) and can stop it (Stop).
 - **Activation script:** `scripts/activate_router_v2.py` switches an existing database to Router v2 (`--check`, `--ucb`, `--rules`).
 
 ---
@@ -693,15 +724,16 @@ All 14 over-blocks are academic text with numbers. GLiNER labels token counts as
 - privacy gate, audit and retention;
 - RBAC with three roles;
 - tier slots with org-only keys;
-- six routing policies (rules, frozen, epsilon-greedy, LinUCB, calibrated, calibrated UCB);
+- seven routing policies (rules, frozen, epsilon-greedy, LinUCB, calibrated, calibrated UCB, LLM router);
 - conversation context;
 - documents with BM25;
-- OCR (built, not run);
+- OCR: Tesseract on the CPU (run in the Kaggle demo) and Unlimited-OCR through vLLM (built, not run);
+- Gemini free tier cheap and strong tiers for the demo (not yet run against the real API);
 - the web interface and developer API;
 - the complete evaluation and training tooling;
 - a resumable Kaggle training pipeline;
 - a sandboxed code grader;
-- 234 automated tests;
+- 258 automated tests;
 - results folders with fingerprints for every run.
 
 ---
@@ -718,7 +750,8 @@ All 14 over-blocks are academic text with numbers. GLiNER labels token counts as
 8. **Calibration is unreliable for very different models** below 60 questions (E3).
 9. **No pre-registered protocol document:** the design was fixed in code committed before the data. Later changes are reported as post hoc.
 10. **A small label-free leak:** the embedding PCA (`features.json`) was fitted on the first QASPER workload's train split, which overlaps some new test papers. It uses no labels and is reported.
-11. **Not run yet:** any cloud API, OCR, Docker, PostgreSQL, the human ratings, E4/E5 and the ablations.
+11. **Not run yet:** any cloud API (including the Gemini demo tiers), the Unlimited-OCR model, the LLM router with a real router model, Docker, PostgreSQL, the human ratings, E4/E5 and the ablations.
+13. **The LLM router is not evaluated offline:** it has no E1 to E3 numbers; its choices are only seen in the demo.
 12. **Single domain for documents** (NLP papers, stories, financial reports); English only.
 
 ---
@@ -752,6 +785,7 @@ All 14 over-blocks are academic text with numbers. GLiNER labels token counts as
 **Before or around the FYP-I evaluation (7 Dec):**
 - Activate Router v2.1 on the server (`activate_router_v2.py`) and calibrate the server's strong model (qwen3.6:27b).
 - Prepare the demo and results slides.
+- First real run of the Kaggle demo with the LLM router, Tesseract OCR and the Gemini tiers (`docs/demo_runbook.md`).
 - Two raters fill the human rating sheet.
 - Email the supervisor about the OCR scope change.
 
@@ -764,6 +798,7 @@ All 14 over-blocks are academic text with numbers. GLiNER labels token counts as
   - E4 (quality drift during use) and E5 (everyday chat);
   - ablations (no retrieval features; difficulty only);
   - cost-versus-quality curves;
+  - the LLM router in the offline evaluation;
   - kNN / MLP / matrix-factorisation baselines.
 - **Routing improvements:**
   - per-model average output length in the cost estimate;
@@ -775,7 +810,7 @@ All 14 over-blocks are academic text with numbers. GLiNER labels token counts as
   - mask-then-send with consent;
   - Urdu detection.
 - **Deployment:**
-  - Linux / WSL2 for Docker, PostgreSQL and OCR;
+  - Linux / WSL2 for Docker, PostgreSQL and the Unlimited-OCR model;
   - HTTPS, backups, monitoring;
   - Alembic migrations;
   - a shared rate limiter and cache for several workers;
@@ -908,7 +943,8 @@ flowchart LR
   D["Developer application"] -->|"/v1, sr- key"| SR
   A["Admin / Superadmin"] -->|"Settings"| SR
   SR --> L[("Local model: Ollama on GPU")]
-  SR --> O[("OCR: vLLM, private network")]
+  SR --> O[("OCR: Tesseract or vLLM, local")]
+  SR --> RM[("Router model: qwen3:1.7b on Ollama")]
   SR -->|"only if permitted"| C1[("Cheap cloud model")]
   SR -->|"only if permitted"| C2[("Strong cloud model")]
   SR --> DB[("PostgreSQL / SQLite")]
@@ -925,7 +961,7 @@ flowchart TD
   DEC --> ELIG["Eligibility filter: privacy, health, key, context, budget"]
   AUD --> ELIG
   ELIG -->|"none eligible"| REF["Refuse with reason (HTTP 403 on the API)"]
-  ELIG --> POL["Routing policy: rules, Router v1, bandits, Router v2"]
+  ELIG --> POL["Routing policy: rules, Router v1, bandits, Router v2, LLM router"]
   POL --> FIN{"Final outbound check"}
   FIN -->|"blocked"| REF
   FIN --> DIS["Dispatch and stream the answer"]
@@ -1021,6 +1057,7 @@ stateDiagram-v2
   Uncalibrated --> Calibrating: Calibrate pressed
   Calibrating --> Calibrated: questions answered
   Calibrating --> Uncalibrated: failed / cancelled
+  Calibrating --> Calibrated: Stop pressed after 10 or more questions
   Trained --> Learning: ratings update the card
   Calibrated --> Learning: ratings update the card
 ```
@@ -1076,6 +1113,8 @@ erDiagram
 | Plan and decisions | `docs/plan_router_v2.md`, `docs/next_steps.md` | — |
 | Work log | `PROGRESS.md`; setup guide `SETUP.md`; context `CLAUDE.md` | — |
 | Evaluation deck and jury demo | `FYP Prototypes/SmartRoute_FYP1_Final.pptx` (generator in `FYP Prototypes/source/`), `FYP Prototypes/SmartRoute_Jury_Demo.html` (offline, single file) | — |
+| LLM router | `backend/app/core/routing/llm_router.py`, tests `backend/tests/test_llm_router.py` | — |
+| Kaggle backend demo | `kaggle/smartroute_backend.ipynb`, run-sheet `docs/demo_runbook.md` | — |
 | Human rating sheet | `backend/data/ratings_sheet.csv` (108 answers); key `ratings_key.json` must not be shown to raters | on the server |
 
 ---
@@ -1087,6 +1126,7 @@ erDiagram
 | Tier | One of three model slots: local, cheap, strong |
 | Router v1 | Baseline: one ridge regressor per tier ("frozen v3" weights) |
 | Router v2.0 / v2.1 | Difficulty × model-ability router; v2.1 adds the hard set |
+| LLM router | Routing policy `llm`: a small local model reads a structured prompt and names one eligible model |
 | Model card | A model's ability numbers and uncertainty in Router v2 |
 | Calibration | Asking a new model 20–60 automatically scored questions to fit its card |
 | Calibration bank | The validation questions used for calibration (165) |
