@@ -785,7 +785,19 @@ All 14 over-blocks are academic text with numbers. GLiNER labels token counts as
 
 ## 20. Timeline
 
-| Date (2026) | Milestone |
+**Project milestones:**
+
+| Milestone | Date (2026) |
+|---|---|
+| Router v1 (baseline) | 10 Oct |
+| Router v2.0 | 18 Oct |
+| Router v2.1 | 1 Nov |
+| LLM router | 20 Nov |
+| FYP-I evaluation | 7 Dec |
+
+**Work log:**
+
+| Date (2026) | Work |
 |---|---|
 | Sep | Proposal submitted (FYP-I begins in August) |
 | 9–17 Nov | Build sessions on the laptop: gateway, privacy, routing, frontend, evaluation tooling, OCR, context |

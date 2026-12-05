@@ -185,6 +185,10 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
   - **Navigation:** chapter list, arrow keys, number keys, Play, presenter view (P); links open a chapter (`#privacy/3`).
   - **Honesty:** chat chapters are marked "Illustrative run"; the Results chapter ("Measured") uses only numbers from `results/2026-11-30_router_v2_hard/`.
   - The older click-through prototype (`SmartRoute_Prototype.html`) is kept.
+- **Evaluation deck (5 December):** `FYP Prototypes/SmartRoute_FYP1_Final.pptx`, 20 slides with click animations and speaker notes, built by `FYP Prototypes/source/fyp1_presentation_deck.js` (edit the generator, not the pptx).
+  - **Router timeline (slide 7):** shows the project milestones: Router v1 10 October, Router v2.0 18 October, Router v2.1 1 November, LLM router 20 November.
+  - **Dataset samples (slide 12):** one real item per dataset, copied from the committed `results/` files.
+  - **Animations:** shapes named `a<N>:...` fade in on click N; shape ids are renumbered first, because pptxgenjs can repeat an id and the animation then plays on the wrong shape.
 - **Interface colours:** Buttercream with Deep teal (light), Ink with Signal yellow (dark), all text pairs checked against WCAG AA; the layout is unchanged.
 - **Settings as a dialog:** Settings opens over the chat (`?settings=<tab>`) with search and icon navigation, instead of a separate page; old addresses redirect; the chat refreshes its files and models when the dialog closes.
 - **Generating status:** Routing → Thinking (with the model; "Still thinking" after 20 s) → Writing, with a seconds counter, because gpt-oss reasons silently before its first word.

@@ -1588,7 +1588,7 @@ Use Record §15. Suggested content:
 | A3 | Server integration and baseline run | Aman Malik | Nov 2026–Jan 2027 | Baseline done (26 Nov); Linux and Docker pending |
 | A4 | Performance tuning and deployment | Aman Malik | Feb–May 2027 | Planned |
 | M1 | Literature review and reward specification | Muhammad Maarij | Aug–Oct 2026 | Done |
-| M2 | Calibration, evaluation protocol, Router v2 design and training | Muhammad Maarij | Nov–Dec 2026 | Done (v2.0, v2.1 trained and evaluated) |
+| M2 | Calibration, evaluation protocol, Router v2 design and training | Muhammad Maarij | Oct–Nov 2026 | Done (v2.0, v2.1 trained and evaluated) |
 | M3 | Learning on real cloud outcomes | Muhammad Maarij | Jan–Feb 2027 | Planned |
 | M4 | Experiments (E4, E5, ablations) and statistical analysis | Muhammad Maarij | Mar–May 2027 | Planned |
 | T1 | User interface and document processing | Syed Tuaha Ahmed | Aug–Oct 2026 | Done |
@@ -1597,8 +1597,10 @@ Use Record §15. Suggested content:
 | T4 | Regression testing, documentation and demo | Syed Tuaha Ahmed | Apr–May 2027 | Planned |
 
 **Fig.** Gantt chart (FYP-I Aug–Dec 2026; FYP-II Jan–May 2027). **Milestones:**
-- baseline run 26 Nov;
-- Router v2.1 30 Nov;
+- Router v1 (baseline) 10 Oct;
+- Router v2.0 18 Oct;
+- Router v2.1 1 Nov;
+- LLM router 20 Nov;
 - FYP-I evaluation 7 Dec;
 - adaptive router on real cloud tiers 28 Feb;
 - experiments complete 30 Apr;
