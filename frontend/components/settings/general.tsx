@@ -12,9 +12,9 @@ export default function GeneralSettings() {
   if (!user) return null;
 
   const modes: [ThemeChoice, string, React.ReactNode, string][] = [
-    ["light", "Light", <SunIcon key="l" />, "bg-[#ffdfb9] border-[#e4b48c]"],
+    ["light", "Light", <SunIcon key="l" />, "bg-[#f8f9fa] border-[#cbd0d7]"],
     ["dark", "Dark", <MoonIcon key="d" />, "bg-[#101820] border-[#2a3441]"],
-    ["system", "System", <SettingsIcon key="s" />, "bg-[linear-gradient(135deg,#ffdfb9_50%,#101820_50%)] border-[#9c5e68]"],
+    ["system", "System", <SettingsIcon key="s" />, "bg-[linear-gradient(135deg,#f8f9fa_50%,#101820_50%)] border-[#8994a5]"],
   ];
 
   const access: [string, string][] = permissions
@@ -53,7 +53,7 @@ export default function GeneralSettings() {
                   theme.choice === value ? "ring-2 ring-brand-600 ring-offset-2 ring-offset-white" : "group-hover:opacity-90"
                 }`}
               >
-                <span className="rounded-full bg-[#a4193d] p-1.5 text-[#ffdfb9]">{icon}</span>
+                <span className="rounded-full bg-brand-600 p-1.5 text-onbrand">{icon}</span>
               </span>
               <span className={`mt-2 block text-center text-sm ${theme.choice === value ? "font-medium text-slate-900" : "text-slate-600"}`}>{label}</span>
             </button>

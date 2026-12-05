@@ -151,10 +151,14 @@ docker compose up -d --build
   - **Rendering:** answers render as Markdown (`components/markdown.tsx`).
   - **Details:** the details panel shows a score table (predicted quality ± uncertainty, cost and latency terms, quality floor, card status).
   - **While generating:** a status line reads Routing → Thinking (with the model; "Still thinking" after 20 s) → Writing, with a seconds counter.
-- **Colours (changed 30 November):** CSS variables in `frontend/app/globals.css`, mapped in `tailwind.config.ts`.
-  - **Light (Burgundy and Peach cream, 30 November):** Peach cream `#FFDFB9` surfaces (cards and dialogs `#FFEBD3`, sidebar `#F7D0A6`); Burgundy `#A4193D` for buttons, links and accents (peach text on burgundy buttons); body text a deeper burgundy `#4A0E1F`, because plain burgundy is only 5.9:1 on peach.
+- **Colours (light changed 5 December):** CSS variables in `frontend/app/globals.css`, mapped in `tailwind.config.ts`.
+  - **Light (two colours only, Navy and White):**
+    - **Base colours:** Navy `#13294B` and White; every shade is a mix of the two.
+    - **Surfaces:** white cards and dialogs, a 3% navy page `#F8F9FA`, a 6% navy sidebar `#F2F3F5`.
+    - **Text and accents:** navy text, buttons, links and code blocks; borders and muted text are navy tints.
+    - **Status badges:** warnings and errors are navy tints too, not amber or red.
   - **Dark:** Ink `#101820` surfaces (cards `#18222D`, sidebar `#0B1118`); Signal yellow `#FEE715` for buttons and accents; body text off-white `#F3F2E7`.
-  - Text pairs meet WCAG AA; code blocks are Ink in both themes. The jury prototype still uses the old ivory/terracotta palette.
+  - Text pairs meet WCAG AA. Code blocks use `--code-*` variables: navy in light, Ink in dark. The jury prototype still uses the old ivory/terracotta palette.
   - **Fonts:** serif for answers and headings.
 - **Branding:** keep the SmartRoute name and its own route-mark logo. Do not use Anthropic's name or logo.
 - **Wording:** short labels, one or two words. No "AI" wording in the interface. The mock model answers `Demo response (<model>).`

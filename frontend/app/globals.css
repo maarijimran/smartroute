@@ -3,60 +3,67 @@
 @tailwind utilities;
 
 /*
- * Light: Burgundy and Peach cream (2colors.colorion.co): Peach cream (#FFDFB9) surfaces, a
- *        lighter peach for cards and dialogs, a deeper one for the sidebar; Burgundy (#A4193D)
- *        for buttons, links and accents; body text a deeper shade of the same burgundy.
+ * Light: two colours only, Navy (#13294B) and White. Every shade is a mix of the two:
+ *        white cards and dialogs, a 3% navy page, a 6% navy sidebar, navy-tinted borders and muted
+ *        text, navy text, buttons, links and code blocks. Status badges are navy tints as well.
  * Dark:  Ink (#101820) surfaces with Signal yellow (#FEE715) accents and off-white text.
  * Every Tailwind colour reads one of these variables (see tailwind.config.ts).
  *   white    card, composer, menu and dialog surface
  *   slate-50 page background, slate-900 primary text
- *   brand    buttons, links, focus and the active state (burgundy in light, yellow in dark)
+ *   brand    buttons, links, focus and the active state (navy in light, yellow in dark)
  * Text pairs meet WCAG AA (4.5:1) on the page, card and sidebar backgrounds.
  */
 :root {
   color-scheme: light;
-  --white: 255 235 211;
-  --sidebar: 247 208 166;
-  --sidebar-active: 239 194 146;
-  --bubble: 252 227 198;
-  --onbrand: 255 223 185;
-  --slate-50: 255 223 185;
-  --slate-100: 246 212 172;
-  --slate-200: 228 180 140;
-  --slate-300: 212 160 120;
-  --slate-400: 156 94 104;
-  --slate-500: 135 56 72;
-  --slate-600: 122 38 56;
-  --slate-700: 107 26 47;
-  --slate-800: 90 20 38;
-  --slate-900: 74 14 31;
-  --brand-50: 248 206 178;
-  --brand-100: 242 192 166;
-  --brand-500: 184 38 75;
-  --brand-600: 164 25 61;
-  --brand-700: 130 18 47;
-  --emerald-50: 230 236 204;
-  --emerald-100: 216 228 186;
-  --emerald-200: 182 206 148;
-  --emerald-700: 37 96 58;
-  --emerald-800: 30 80 48;
-  --emerald-900: 24 66 39;
-  --amber-50: 255 236 196;
-  --amber-100: 252 226 170;
-  --amber-200: 222 172 92;
-  --amber-800: 107 66 0;
-  --amber-900: 90 54 0;
-  --red-50: 252 214 200;
-  --red-100: 248 200 184;
-  --red-200: 230 150 130;
-  --red-600: 164 25 61;
-  --red-700: 140 20 50;
-  --red-800: 120 16 42;
-  --red-900: 96 12 34;
-  --chart-main: #a4193d;
-  --chart-muted: #9c5e68;
-  --chart-grid: #e4b48c;
-  --chart-axis: #873848;
+  --white: 255 255 255;
+  --sidebar: 242 243 245;
+  --sidebar-active: 229 231 235;
+  --bubble: 237 239 242;
+  --onbrand: 255 255 255;
+  --slate-50: 248 249 250;
+  --slate-100: 240 241 243;
+  --slate-200: 224 227 232;
+  --slate-300: 203 208 215;
+  --slate-400: 137 148 165;
+  --slate-500: 95 109 133;
+  --slate-600: 73 90 116;
+  --slate-700: 52 71 100;
+  --slate-800: 36 56 88;
+  --slate-900: 19 41 75;
+  --brand-50: 241 242 244;
+  --brand-100: 229 231 235;
+  --brand-500: 54 73 102;
+  --brand-600: 19 41 75;
+  --brand-700: 19 41 75;
+  --emerald-50: 241 242 244;
+  --emerald-100: 231 234 237;
+  --emerald-200: 203 208 215;
+  --emerald-700: 52 71 100;
+  --emerald-800: 36 56 88;
+  --emerald-900: 19 41 75;
+  --amber-50: 236 238 241;
+  --amber-100: 224 227 232;
+  --amber-200: 184 191 201;
+  --amber-800: 19 41 75;
+  --amber-900: 19 41 75;
+  --red-50: 241 242 244;
+  --red-100: 231 234 237;
+  --red-200: 184 191 201;
+  --red-600: 19 41 75;
+  --red-700: 19 41 75;
+  --red-800: 19 41 75;
+  --red-900: 19 41 75;
+  --chart-main: #13294b;
+  --chart-muted: #8994a5;
+  --chart-grid: #e0e3e8;
+  --chart-axis: #5f6d85;
+  /* code blocks: navy with white text */
+  --code-bg: #13294b;
+  --code-head: #2b3e5d;
+  --code-border: #42546f;
+  --code-fg: #ffffff;
+  --code-muted: #b8bfc9;
+  --code-accent: #ffffff;
 }
 
 :root[data-theme="dark"] {
@@ -103,6 +110,12 @@
   --chart-muted: #79808a;
   --chart-grid: #2a3441;
   --chart-axis: #949aa0;
+  --code-bg: #101820;
+  --code-head: #0b1118;
+  --code-border: #2a3441;
+  --code-fg: #f3f2e7;
+  --code-muted: #949aa0;
+  --code-accent: #fee715;
 }
 
 html,
@@ -124,12 +137,12 @@ body {
   .td {
     @apply px-3 py-2.5 align-top text-sm text-slate-700;
   }
-  /* Code stays dark (Ink) in both themes. */
+  /* Code blocks: navy in light, Ink in dark. */
   .code-block {
     @apply overflow-x-auto rounded-lg p-4 font-mono text-xs leading-relaxed;
-    background: #101820;
-    color: #f3f2e7;
-    border: 1px solid #2a3441;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border: 1px solid var(--code-border);
   }
   .menu {
     @apply absolute z-30 min-w-[13rem] rounded-xl border border-slate-200 bg-white p-1.5 text-sm shadow-lg;
