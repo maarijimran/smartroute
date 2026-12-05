@@ -322,7 +322,7 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     T(s, "qwen3:1.7b", { x: 6.25, y: 3.85, w: 2.3, h: 0.4, fontSize: 18, bold: true, color: HEX.white, align: "center", objectName: nm(2, "model name") });
     T(s, "on our server · temperature 0", { x: 6.35, y: 4.27, w: 2.1, h: 0.55, fontSize: 11, color: HEX.line, align: "center", objectName: nm(2, "model note") });
     arrow(s, 8.65, 3.95, 9.2, 3.95, 3, "to json");
-    s.addShape(SH.ROUNDED_RECTANGLE, { x: 9.3, y: 2.35, w: 3.4, h: 3.0, rectRadius: 0.1, fill: { color: HEX.ink2 }, line: { color: HEX.ink2 }, objectName: nm(3, "json box") });
+    s.addShape(SH.ROUNDED_RECTANGLE, { x: 9.3, y: 2.75, w: 3.4, h: 2.4, rectRadius: 0.1, fill: { color: HEX.ink2 }, line: { color: HEX.ink2 }, objectName: nm(3, "json box") });
     T(s, [
       { text: "{", options: { breakLine: true } },
       { text: '  "quality": {', options: { breakLine: true } },
@@ -330,11 +330,10 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
       { text: '    "cheap": 0.41,', options: { breakLine: true } },
       { text: '    "strong": 0.83 },', options: { breakLine: true } },
       { text: '  "model": "strong",', options: { color: HEX.yellow, bold: true, breakLine: true } },
-      { text: '  "reason": "Multi-step', options: { breakLine: true } },
-      { text: '   number theory; only', options: { breakLine: true } },
-      { text: '   strong clears the floor."', options: { breakLine: true } },
+      { text: '  "reason": "Only strong', options: { breakLine: true } },
+      { text: '    clears the floor."', options: { breakLine: true } },
       { text: "}" },
-    ], { x: 9.5, y: 2.55, w: 3.1, h: 3.1, fontSize: 13, fontFace: "Courier New", color: HEX.white, objectName: nm(3, "json") });
+    ], { x: 9.55, y: 2.85, w: 3.0, h: 2.2, valign: "middle", margin: 0, fontSize: 13, fontFace: "Courier New", color: HEX.white, objectName: nm(3, "json") });
     const guards = [["Schema-constrained", "\"model\" can only be one of the allowed names"], ["Local only", "the gateway refuses an outside endpoint"], ["Safe fallback", "any failure → Router v2.1 → fixed rules"], ["Asked once", "skipped when only one model is allowed"]];
     for (let i = 0; i < 4; i++) {
       const x = 0.6 + i * 3.05;
@@ -394,6 +393,43 @@ const chartText = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-l
     }
     T(s, "QASPER · MMLU · ARC-Challenge · GSM8K · Dolly · QuALITY · FinQA · MATH-500 · MMLU-Pro · HumanEval · MBPP", { x: 0.6, y: 6.35, w: 12.1, h: 0.4, fontSize: 13, color: C.accent5, objectName: nm(2, "datasets") });
     s.addNotes("We collected our own answers: four models answered every question, 5,792 answers in all, on Kaggle. Multiple-choice and numeric answers are graded automatically, free-form answers by two judges from model families we did not grade, and code by unit tests in a sandbox. Why judges and not word overlap: word overlap said the local model was worse; the judge showed it was the most accurate.");
+  }
+
+  /* ================================================================ 11b dataset samples */
+  {
+    const s = content("What the questions look like", "One real item from each dataset, with the expected answer and how it is graded", "Evaluation");
+    // Real items, copied from results/2026-11-29_router_v2/raw (workload, general) and 2026-11-30_router_v2_hard/raw (hard).
+    const items = [
+      ["QASPER", "Research papers · 588", "Which pre-trained English NER model do they use?", "Flair's BiLSTM model · judges"],
+      ["MMLU", "General · 80", "How long is the time on an NBA shot clock?  A) 18 s  B) 24 s  C) 30 s  D) 35 s", "B · automatic"],
+      ["ARC-Challenge", "General · 40", "Heat energy from the Sun is transferred to Earth primarily by which process? (4 options)", "D) radiation · automatic"],
+      ["GSM8K", "General · 80", "John buys 2 pairs of shoes for each of his 3 children. They cost $60 each. How much did he pay?", "360 · automatic"],
+      ["Dolly", "General · 60", "What is a mainframe?", "Free-form answer · judges"],
+      ["QuALITY", "Long story · 120", "Who was in the elevator?  (A) A spy  (B) An ore-sled dispatcher  (C) A soldier  (D) An engineer", "D · automatic"],
+      ["FinQA", "Financial report · 120", "What was the 2006 tax expense? (from the filing's text and table)", "240.41 · within 1%"],
+      ["MATH-500", "Competition maths · 100", "Compute the binomial coefficient (31 choose 28).", "4495 · automatic"],
+      ["MMLU-Pro", "Hard reasoning · 100", "How many labeled trees are there on 6 vertices? (10 options)", "(I) 1296 · automatic"],
+      ["HumanEval", "Code · 80", "Complete  def fib(n: int):  \"Return n-th Fibonacci number.\"", "Unit tests in a sandbox"],
+      ["MBPP", "Code · 80", "Write a function to find the n'th Lucas number.  assert find_lucas(9) == 76", "Unit tests in a sandbox"],
+    ];
+    const W = 2.875, H = 1.5, GX = 0.2, GY = 0.15;
+    for (let i = 0; i < 12; i++) {
+      const col = i % 4, row = Math.floor(i / 4), a = row + 1;
+      const x = 0.6 + col * (W + GX), y = 1.95 + row * (H + GY);
+      if (i === 11) {
+        card(s, x, y, W, H, a, "sets", HEX.navy);
+        T(s, "1,448 questions", { x: x + 0.2, y: y + 0.15, w: W - 0.4, h: 0.35, fontSize: 15, bold: true, color: HEX.white, objectName: nm(a, "sets t") });
+        T(s, "QASPER workload 588\nGeneral set 260\nHard set 600", { x: x + 0.2, y: y + 0.55, w: W - 0.4, h: 0.85, fontSize: 12, color: HEX.line, paraSpaceAfter: 2, objectName: nm(a, "sets d") });
+        continue;
+      }
+      const [name, tag, q, ans] = items[i];
+      card(s, x, y, W, H, a, name + " card", HEX.page);
+      T(s, name, { x: x + 0.2, y: y + 0.12, w: W - 0.4, h: 0.3, fontSize: 14, bold: true, objectName: nm(a, name + " name") });
+      T(s, tag, { x: x + 0.2, y: y + 0.4, w: W - 0.4, h: 0.22, fontSize: 10, color: C.accent5, objectName: nm(a, name + " tag") });
+      T(s, q, { x: x + 0.2, y: y + 0.64, w: W - 0.4, h: 0.58, fontSize: 11, color: C.text2, objectName: nm(a, name + " q") });
+      T(s, "→ " + ans, { x: x + 0.2, y: y + 1.2, w: W - 0.4, h: 0.24, fontSize: 11, bold: true, objectName: nm(a, name + " a") });
+    }
+    s.addNotes("These are real items from our data. The first row: QASPER asks about a research paper we give the model; MMLU, ARC and GSM8K are general knowledge and school maths. The second row adds free-form Dolly questions, long stories from QuALITY and financial reports from FinQA, then competition maths. The last row is the hard reasoning and code: code is graded by running unit tests in a sandbox on Kaggle, never on our server.");
   }
 
   /* ================================================================ 12 specialisation */
@@ -577,6 +613,10 @@ async function addAnimations(file) {
   let total = 0;
   for (const p of slides) {
     let xml = await zip.file(p).async("string");
+    // pptxgenjs can give two shapes the same id (e.g. a table and a later shape); an animation
+    // aimed at that id then plays on the wrong shape. Number every shape uniquely first.
+    let nextId = 1;
+    xml = xml.replace(/<p:cNvPr id="\d+"/g, () => `<p:cNvPr id="${nextId++}"`);
     const groups = {};
     const re = /<p:cNvPr id="(\d+)" name="a(\d+):[^"]*"/g;
     let m;
