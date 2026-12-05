@@ -189,11 +189,32 @@ def test_tesseract_reads_the_image_locally(monkeypatch):
     monkeypatch.setattr(ocr.shutil, "which", lambda cmd: "/usr/bin/" + cmd)
     monkeypatch.setattr(ocr.subprocess, "run", run)
     engine = ocr.TesseractOcr(Settings(ocr_tesseract_lang="eng"))
-    png = png_bytes()
-    text = engine.recognise(png)
+    text = engine.recognise(png_bytes())
     assert text == "IDENTITY CARD\nIdentity Number: 42101-1234567-1"
-    cmd, sent, _ = run.calls[0]
-    assert cmd == ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "3"] and sent == png
+    assert [c[0] for c in run.calls] == [["tesseract", "stdin", "stdout", "-l", "eng", "--psm", m] for m in ("3", "11")]
+    # what Tesseract got: the small 320x200 photo, greyscale and enlarged
+    sent = Image.open(io.BytesIO(run.calls[0][1]))
+    assert sent.mode == "L" and max(sent.size) == 1280
+
+
+def test_tesseract_keeps_the_reading_with_more_real_words(monkeypatch):
+    outputs = iter([b"| ;: ee . ,\n", b"PAKISTAN National Identity Card\nName Ayesha Demo\n"])
+
+    def run(cmd, input, capture_output, timeout, check):
+        return type("R", (), {"returncode": 0, "stdout": next(outputs), "stderr": b""})()
+
+    monkeypatch.setattr(ocr.shutil, "which", lambda cmd: "/usr/bin/" + cmd)
+    monkeypatch.setattr(ocr.subprocess, "run", run)
+    assert ocr.TesseractOcr(Settings()).recognise(png_bytes()).startswith("PAKISTAN National")
+
+
+def test_an_image_without_readable_words_is_refused():
+    class Noise:
+        def recognise(self, png):
+            return "| ;: ee . , 1"
+
+    with pytest.raises(DocumentError, match="No readable text"):
+        extract_document("blurry.jpg", png_bytes(), 100, ocr=Noise())
 
 
 def test_tesseract_missing_or_failing_is_reported_as_unavailable(monkeypatch):
@@ -215,3 +236,28 @@ def test_tesseract_backend_is_selected_by_setting(monkeypatch):
         ocr.reset_ocr()
     Settings(env="production", secret_key="s" * 40, encryption_key="k", bootstrap_admin_password="p",
              database_url="postgresql://x/y", ocr_backend="tesseract").validate_for_startup()  # allowed
+
+
+def test_ocr_excerpts_are_marked_and_the_model_is_told_to_read_through_errors(client, root, db):
+    from sqlalchemy import select
+
+    from app.core import pipeline
+    from app.models import User
+
+    ocr.set_ocr(FakeOcr("PAKISTAN Nationa renty Card\nName Ayesha Demo\nIdentity Number 42101-1234567-1"))
+    files = {"file": ("card.jpg", png_bytes(), "image/jpeg")}
+    doc = client.post("/api/documents", files=files, data={"label": "public"}, headers=root).json()
+    admin = db.execute(select(User).where(User.role == "superadmin")).scalars().first()
+    plan = pipeline.prepare(db, pipeline.RouteRequest.for_user(
+        admin, [{"role": "user", "content": "Extract the details from the card"}], document_ids=[doc["id"]]))
+    assert plan.draft.evidence and plan.draft.evidence[0].ocr
+    assert "read by OCR" in plan.draft.evidence[0].rendered()
+    assert "Read through obvious recognition errors" in plan.draft.system
+
+    # a typed document gets neither the mark nor the extra instruction
+    text = {"file": ("notes.txt", b"Transformers use self-attention over all tokens. " * 20, "text/plain")}
+    doc2 = client.post("/api/documents", files=text, data={"label": "public"}, headers=root).json()
+    plan2 = pipeline.prepare(db, pipeline.RouteRequest.for_user(
+        admin, [{"role": "user", "content": "What do transformers use?"}], document_ids=[doc2["id"]]))
+    assert plan2.draft.evidence and not plan2.draft.evidence[0].ocr
+    assert "recognition errors" not in plan2.draft.system

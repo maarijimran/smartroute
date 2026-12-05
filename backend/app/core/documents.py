@@ -41,14 +41,16 @@ def extract_document(filename: str, data: bytes, max_pages: int, ocr=None, ocr_m
         return _pdf_pages(data, max_pages, ocr, ocr_max_pages)
     if name.endswith(".txt"):
         return Extracted(_txt_pages(data, max_pages))
-    from .ocr import IMAGE_EXTENSIONS, prepare_image
+    from .ocr import IMAGE_EXTENSIONS, prepare_image, readable_words
 
     if name.endswith(IMAGE_EXTENSIONS):
         if ocr is None:
             raise DocumentError("Reading images needs OCR, which is not enabled on this server. Upload a PDF or TXT file.")
         text = ocr.recognise(prepare_image(data))
-        if len(text.strip()) < 5:
-            raise DocumentError("No text was found in the image.")
+        if readable_words(text) < 3:
+            # Noise from a small or blurred photo would reach the model as if it were the document.
+            raise DocumentError("No readable text was found in the image. Upload a larger, sharper photo "
+                                "with the text flat, straight and well lit.")
         return Extracted([text], ocr_pages=1)
     kinds = "a PDF, a TXT file or an image (PNG, JPG, WebP, TIFF, BMP)" if ocr else "a digitally generated PDF or a TXT file"
     raise DocumentError(f"Unsupported file type. Upload {kinds}.")

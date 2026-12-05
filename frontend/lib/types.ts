@@ -207,6 +207,8 @@ export interface Message {
   event_id: string | null;
   meta: Partial<RouteMeta>;
   created_at: string;
+  /** Files sent with this message (shown on the bubble; the files stay attached to the chat). */
+  files?: string[];
 }
 
 export type ChatEvent =

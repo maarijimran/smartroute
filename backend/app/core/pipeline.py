@@ -103,6 +103,13 @@ _PROMPT_EVIDENCE = (
 # The excerpt rules only when excerpts are attached: without excerpts, small models read
 # them as "answer only from excerpts" and decline ordinary questions.
 SYSTEM_PROMPT_WITH_EVIDENCE = _PROMPT_BASE + _PROMPT_EVIDENCE + _PROMPT_PERSONAL
+# Added only when an excerpt was read by OCR from a photo or scan: without it, models treat
+# recognition errors ("Nationa renty card") as unreadable and refuse to extract anything.
+_PROMPT_OCR = (
+    " Excerpts marked 'read by OCR' were recognised from a photo or scan and can contain misread "
+    "characters, broken words and stray symbols. Read through obvious recognition errors, extract "
+    "every detail that can be read (for example names, numbers and dates), and say which parts are unclear."
+)
 SYSTEM_PROMPT_GENERAL = _PROMPT_BASE.replace("an assistant for academic documents", "a helpful assistant") + _PROMPT_PERSONAL
 UNHEALTHY_SECONDS = 60
 LATENCY_EWMA_ALPHA = 0.2
@@ -164,9 +171,11 @@ class Evidence:
     text: str
     kind: str
     chunk_id: str = ""
+    ocr: bool = False  # the document was read by OCR
 
     def rendered(self) -> str:
-        return f"[{self.n}] ({self.document}, page {self.page})\n{self.text}"
+        source = f"{self.document}, page {self.page}" + (", read by OCR" if self.ocr else "")
+        return f"[{self.n}] ({source})\n{self.text}"
 
 
 @dataclass
@@ -429,7 +438,7 @@ def _retrieve(
     for n, chunk in enumerate(picked, start=1):
         doc = by_id[chunk.document_id]
         kind = KIND_PUBLIC_DOC if doc.label == "public" else KIND_CONFIDENTIAL_DOC
-        out.append(Evidence(n, doc.filename, chunk.page, chunk.text, kind, chunk.id))
+        out.append(Evidence(n, doc.filename, chunk.page, chunk.text, kind, chunk.id, ocr=(doc.ocr_pages or 0) > 0))
     stats = RetrievalStats.from_retrieval(question, raw_scores, [c.text for c in picked], cfg.retrieval_top_k)
     if not raw_scores:  # summaries: no ranking, but the size of the documents still matters
         stats = RetrievalStats(
@@ -681,6 +690,8 @@ def prepare(db: Session, req: RouteRequest) -> Plan:
         system, from_caller = req.system_prompt, True
     else:
         system, from_caller = (SYSTEM_PROMPT_WITH_EVIDENCE if evidence else SYSTEM_PROMPT_GENERAL), False
+        if any(e.ocr for e in evidence):
+            system += _PROMPT_OCR
     draft = Draft(
         system, window.recent, evidence, question, system_from_caller=from_caller,
         memory=window.memory, omitted=[m["content"] for m in window.omitted],

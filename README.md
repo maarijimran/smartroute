@@ -41,7 +41,7 @@ Privacy is a filter in front of the router, never a term in its reward.
 | `backend/app/api` | REST endpoints, including the `/v1` router API |
 | `backend/app/evaluation`, `backend/scripts` | Benchmark, privacy suite, analysis |
 | `backend/artifacts` | Trained routers: `router_v2.json` (Router v2.1, active) and `calibration_bank.json`; `frozen_router_v1-3.json` (Router v1 baseline, v3 trained on judge correctness); `features.json` |
-| `backend/tests` | 252 tests that need no model |
+| `backend/tests` | 255 tests that need no model |
 | `results/` | One folder per experiment run, with README, reports and raw answers |
 | `kaggle/` | Router v2 training notebook; backend-on-Kaggle demo notebook |
 | `docs/` | Project record (approach, stack, all results), report content (SRS, SDS, Final Report), Router v2 plan |
@@ -68,7 +68,7 @@ For the GPU server and the experiments, follow [SETUP.md](SETUP.md).
 
 ## Status
 
-The code is complete for the core scope and tested without models (252 tests).
+The code is complete for the core scope and tested without models (255 tests).
 
 - **26 November 2026:** it ran on the GPU server with three local Ollama models standing in for the local, cheap and strong tiers (cloud prices and latency simulated). That run covered the QASPER workload, 1,764 outcomes, a local correctness judge, Router v1 (frozen ridge) and the privacy suite with Presidio and GLiNER (0 unauthorised dispatches).
 - **28–30 November:** Router v2 (question difficulty × model ability, calibration of new models) was trained on Kaggle on 5,792 graded answers from four models over eleven datasets. Router v2.1 is now the default router: it has the highest quality of any router on the held-out test set and beats Router v1's weights significantly (`results/2026-11-30_router_v2_hard`).

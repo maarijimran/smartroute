@@ -174,10 +174,18 @@ class OcrClient:
 
 
 class TesseractOcr:
-    """Runs the local `tesseract` program on one image (PNG on stdin, text on stdout).
-    Nothing leaves the machine. Page segmentation mode 3 (automatic layout)."""
+    """Runs the local `tesseract` program (PNG on stdin, text on stdout); nothing leaves the machine.
+
+    Tesseract reads small or low-contrast images badly (a phone screenshot or a web thumbnail of
+    an ID card), so the image is first turned grey, its contrast stretched, and small images are
+    enlarged so text is about the size Tesseract expects. It is then read twice: page mode 3
+    (automatic layout, for pages) and mode 11 (sparse text, for cards and forms), and the reading
+    with more real words is kept."""
 
     name = "tesseract"
+    MODES = ("3", "11")
+    TARGET_SIDE = 2000  # enlarge images whose longer side is smaller than this
+    MAX_SCALE = 4.0
 
     def __init__(self, settings: Settings):
         self.cmd = settings.ocr_tesseract_cmd
@@ -187,11 +195,24 @@ class TesseractOcr:
     def available(self) -> bool:
         return shutil.which(self.cmd) is not None
 
-    def recognise(self, png: bytes) -> str:
-        if not self.available():
-            raise OcrUnavailable(f"the OCR program '{self.cmd}' is not installed")
+    @classmethod
+    def enhance(cls, png: bytes) -> bytes:
+        from PIL import Image, ImageFilter, ImageOps
+
+        with Image.open(io.BytesIO(png)) as im:
+            grey = ImageOps.autocontrast(im.convert("L"), cutoff=1)
+            side = max(grey.size)
+            if side < cls.TARGET_SIDE:
+                scale = min(cls.TARGET_SIDE / side, cls.MAX_SCALE)
+                grey = grey.resize((round(grey.width * scale), round(grey.height * scale)), Image.LANCZOS)
+                grey = grey.filter(ImageFilter.UnsharpMask(radius=2, percent=120, threshold=3))
+            out = io.BytesIO()
+            grey.save(out, "PNG")
+            return out.getvalue()
+
+    def _run(self, png: bytes, mode: str) -> str:
         try:
-            r = subprocess.run([self.cmd, "stdin", "stdout", "-l", self.lang, "--psm", "3"], input=png,
+            r = subprocess.run([self.cmd, "stdin", "stdout", "-l", self.lang, "--psm", mode], input=png,
                                capture_output=True, timeout=self.timeout, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise OcrUnavailable(f"OCR failed ({type(exc).__name__})") from exc
@@ -200,6 +221,22 @@ class TesseractOcr:
         text = r.stdout.decode("utf-8", "replace").replace("\f", "\n")  # form feed between pages
         text = re.sub(r"[ \t]+\n", "\n", text)
         return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+    def recognise(self, png: bytes) -> str:
+        if not self.available():
+            raise OcrUnavailable(f"the OCR program '{self.cmd}' is not installed")
+        image = self.enhance(png)
+        readings = [self._run(image, mode) for mode in self.MODES]
+        return max(readings, key=readable_words)
+
+
+_WORD = re.compile(r"[A-Za-z]{3,}|\d{2,}")
+
+
+def readable_words(text: str) -> int:
+    """Words of three or more letters and numbers of two or more digits: OCR noise from a
+    blurred photo is mostly single characters and punctuation."""
+    return len(_WORD.findall(text or ""))
 
 
 class MockOcr:

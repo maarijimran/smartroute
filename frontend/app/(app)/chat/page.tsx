@@ -61,6 +61,8 @@ function ChatView() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loadingThread, setLoadingThread] = useState(false);
   const [docs, setDocs] = useState<Doc[]>([]);
+  // Files already sent in this chat: they stay attached (follow-ups use them) but leave the composer.
+  const [sentDocs, setSentDocs] = useState<string[]>([]);
   const [models, setModels] = useState<Model[]>([]);
   const [input, setInput] = useState("");
   const [consent, setConsent] = useState(false);
@@ -98,6 +100,7 @@ function ChatView() {
       setActive(null);
       setMessages([]);
       setDraft(EMPTY_DRAFT);
+      setSentDocs([]);
       return;
     }
     setLoadingThread(true);
@@ -115,6 +118,7 @@ function ChatView() {
         }
         setActive(session);
         setMessages(thread);
+        setSentDocs(session.document_ids);
       } catch (e) {
         setError(errorText(e));
       } finally {
@@ -154,6 +158,8 @@ function ChatView() {
   async function send() {
     const content = input.trim();
     if (!content || streaming) return;
+    const files = docs.filter((d) => settings.document_ids.includes(d.id) && !sentDocs.includes(d.id)).map((d) => d.filename);
+    setSentDocs([...settings.document_ids]);
     setError(null);
     setStreaming(true);
     setInput("");
@@ -173,7 +179,7 @@ function ChatView() {
       const stamp = new Date().toISOString();
       setMessages((prev) => [
         ...prev,
-        { id: `${pendingId}-u`, role: "user", content, event_id: null, meta: {}, created_at: stamp },
+        { id: `${pendingId}-u`, role: "user", content, event_id: null, meta: {}, created_at: stamp, files },
         { id: pendingId, role: "assistant", content: "", event_id: null, meta: { status: "streaming", phase: "routing", started: Date.now() }, created_at: stamp },
       ]);
       const update = (fn: (m: Message) => Message) => setMessages((prev) => prev.map((m) => (m.id === pendingId ? fn(m) : m)));
@@ -232,6 +238,7 @@ function ChatView() {
       setConsent={setConsent}
       canConsent={!!permissions?.may_send_confidential_to_cloud}
       docs={docs}
+      sent={sentDocs}
       ocr={!!permissions?.ocr_enabled}
       onUploaded={(doc) => {
         setDocs((prev) => [doc, ...prev]);
@@ -399,6 +406,7 @@ function Composer(props: {
   setConsent: (v: boolean) => void;
   canConsent: boolean;
   docs: Doc[];
+  sent: string[];
   ocr: boolean;
   onUploaded: (doc: Doc) => void;
   onError: (message: string) => void;
@@ -410,7 +418,7 @@ function Composer(props: {
   const { settings, onSettings } = props;
   const box = useRef<HTMLTextAreaElement>(null);
   const localOnly = settings.privacy_mode === "local_only" || props.cloudOff;
-  const attached = props.docs.filter((d) => settings.document_ids.includes(d.id));
+  const attached = props.docs.filter((d) => settings.document_ids.includes(d.id) && !props.sent.includes(d.id));
   const showConsent = props.canConsent && !localOnly;
 
   useEffect(() => {
@@ -666,7 +674,17 @@ function ModelMenu({ models, pinned, setPinned }: { models: Model[]; pinned: str
 function MessageView({ message }: { message: Message }) {
   if (message.role === "user") {
     return (
-      <div className="flex justify-end py-3">
+      <div className="flex flex-col items-end gap-1.5 py-3">
+        {message.files && message.files.length > 0 && (
+          <div className="flex max-w-[85%] flex-wrap justify-end gap-1.5">
+            {message.files.map((f) => (
+              <span key={f} className="inline-flex max-w-[16rem] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700">
+                <FileIcon size={13} className="shrink-0 text-slate-500" />
+                <span className="truncate">{f}</span>
+              </span>
+            ))}
+          </div>
+        )}
         <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-bubble px-4 py-2.5 text-[15px] leading-6 text-slate-900">{message.content}</div>
       </div>
     );
