@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartRoute: Jury Demo</title>
+<style>
+/* Light: Navy (#13294B) and White only. Dark: Ink (#101820) with Signal yellow (#FEE715). */
+:root{
+  --bg:#EDEFF2; --side:#E3E5E9; --card:#FFFFFF; --ink:#13294B; --muted:#4E5E78; --faint:#717F93;
+  --line:#D5D8DF; --line2:#BDC3CD; --active:#D2D6DD; --bubble:#DCDFE4; --tint:#E7EAED;
+  --brand:#13294B; --onbrand:#FFFFFF; --mark:#13294B;
+  --code-bg:#13294B; --code-head:#2B3E5D; --code-fg:#FFFFFF; --code-muted:#B8BFC9; --code-accent:#FFFFFF; --code-border:#42546F;
+  --shadow:0 1px 2px rgba(19,41,75,.08),0 8px 24px rgba(19,41,75,.08);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:Consolas,"Cascadia Mono","SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#101820; --side:#0B1118; --card:#18222D; --ink:#F3F2E7; --muted:#A9AEB3; --faint:#7D858D;
+  --line:#2A3441; --line2:#3A4553; --active:#243241; --bubble:#223040; --tint:#1D2834;
+  --brand:#FEE715; --onbrand:#101820; --mark:#FEE715;
+  --code-bg:#0B1118; --code-head:#151E28; --code-fg:#F3F2E7; --code-muted:#949AA0; --code-accent:#FEE715; --code-border:#2A3441;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.serif{font-family:var(--serif)}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.faint{color:var(--faint)}
+
+/* ---------- presenter shell ---------- */
+#shell{display:grid;grid-template-rows:52px 1fr auto;height:100vh}
+#top{display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink)}
+.brand svg{color:var(--mark)}
+.tag{font-family:var(--sans);font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;border:1px solid var(--line2);color:var(--muted)}
+#top .title{font-size:14px;color:var(--muted);margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .sp{flex:1}
+.tb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px}
+.tb:hover{background:var(--tint)}
+.tb.on{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.tb.icon{width:32px;padding:0;justify-content:center}
+#counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:54px;text-align:center}
+#body{display:grid;grid-template-columns:250px 1fr;min-height:0}
+#shell.present #body{grid-template-columns:1fr}
+#shell.present #rail{display:none}
+#shell.present #cap{display:none}
+#rail{border-right:1px solid var(--line);background:var(--side);overflow:auto;padding:12px 10px}
+#rail h4{margin:4px 8px 8px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.ch{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:8px 9px;border-radius:9px;color:var(--ink);margin-bottom:2px}
+.ch:hover{background:var(--tint)}
+.ch.on{background:var(--active)}
+.ch .n{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;border:1px solid var(--line2);color:var(--muted);background:var(--card)}
+.ch.on .n{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.ch b{display:block;font-weight:600;font-size:13.5px}
+.ch small{display:block;color:var(--muted);font-size:12px;margin-top:1px;line-height:1.35}
+#stage{position:relative;overflow:hidden;min-width:0}
+#canvas{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+#cap{border-top:1px solid var(--line);background:var(--card);padding:12px 18px 12px;display:grid;grid-template-columns:1fr auto;gap:6px 18px;align-items:center}
+#cap .say{font-family:var(--serif);font-size:16.5px;line-height:1.45;color:var(--ink);max-width:1100px}
+#cap .meta{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.dot.on{background:var(--brand);width:20px;border-radius:4px}
+.kind{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--tint);color:var(--muted);border:1px solid var(--line)}
+#help{position:fixed;inset:0;background:rgba(10,18,30,.45);display:none;place-items:center;z-index:50}
+#help.on{display:grid}
+#help .box{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:22px 26px;width:460px}
+#help h3{margin:0 0 12px;font-family:var(--serif);font-size:20px}
+#help table{width:100%;border-collapse:collapse;font-size:13.5px}
+#help td{padding:6px 0;border-bottom:1px solid var(--line)}
+#help td:first-child{width:150px;color:var(--muted)}
+kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--tint)}
+
+/* ---------- scene building blocks ---------- */
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade0{from{opacity:0}to{opacity:1}}
+.slide{position:absolute;inset:0;padding:56px 72px;display:flex;flex-direction:column}
+.slide h1{font-family:var(--serif);font-size:44px;font-weight:600;margin:0 0 10px;letter-spacing:-.01em}
+.slide h2{font-family:var(--serif);font-size:32px;font-weight:600;margin:0 0 6px}
+.slide .lead{font-family:var(--serif);font-size:20px;color:var(--muted);margin:0 0 28px;max-width:900px;line-height:1.45}
+.eyebrow{font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pcard{padding:22px 22px 20px}
+.pcard .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--brand);color:var(--onbrand);margin-bottom:14px}
+.pcard h3{margin:0 0 6px;font-family:var(--serif);font-size:20px}
+.pcard p{margin:0;color:var(--muted);line-height:1.5;font-size:14.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--tint);border:1px solid var(--line);color:var(--ink)}
+.pill.solid{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.pill.ghost{background:transparent}
+.eq{font-family:var(--serif);font-size:30px;text-align:center;padding:22px;letter-spacing:.01em}
+.eq i{font-style:italic}
+.hl{background:var(--brand);color:var(--onbrand);padding:0 4px;border-radius:4px}
+.under{border-bottom:2px solid var(--brand);background:var(--tint);padding:0 2px;border-radius:3px 3px 0 0}
+
+/* ---------- app mock ---------- */
+.app{position:absolute;inset:0;display:grid;grid-template-columns:236px 1fr;background:var(--bg);overflow:hidden}
+.app.wp{grid-template-columns:236px 1fr 404px}
+.sb{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 10px}
+.sb .brand{font-size:17px;padding:4px 8px 14px}
+.sbi{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;font-size:13.5px;color:var(--ink)}
+.sbi.on{background:var(--active)}
+.sb h5{margin:16px 9px 6px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.sb .rec{padding:7px 9px;border-radius:8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.sb .rec.on{background:var(--active)}
+.acct{margin-top:auto;display:flex;align-items:center;gap:9px;padding:8px;border-radius:9px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--brand);color:var(--onbrand);display:grid;place-items:center;font-size:12px;font-weight:700}
+.acct b{display:block;font-size:13px}
+.acct small{color:var(--muted);font-size:11.5px}
+.main{position:relative;display:flex;flex-direction:column;min-width:0}
+.thread{flex:1;overflow:hidden;padding:26px 0 8px}
+.col{width:calc(100% - 56px);max-width:680px;margin:0 auto}
+.msg-u{display:flex;justify-content:flex-end;margin-bottom:18px}
+.msg-u .b{background:var(--bubble);border-radius:16px;padding:10px 15px;max-width:520px;font-size:15px;line-height:1.5}
+.files{display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px}
+.fchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;font-size:12.5px}
+.fchip .th{width:34px;height:22px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.msg-a{margin-bottom:18px}
+.ans{font-family:var(--serif);font-size:16.5px;line-height:1.6}
+.ans p{margin:0 0 10px}
+.ans ol,.ans ul{margin:0 0 10px;padding-left:22px}
+.ans li{margin:3px 0}
+.ameta{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.ameta .sep{width:3px;height:3px;border-radius:50%;background:var(--faint)}
+.dbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:var(--card);font-size:12px}
+.dbtn.on{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.status{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--muted);padding:6px 0}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--brand);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.steps{display:flex;gap:6px;align-items:center;font-size:12px}
+.steps span{padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--faint)}
+.steps span.on{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.steps span.done{color:var(--ink)}
+.home{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:40px}
+.home h2{font-family:var(--serif);font-weight:500;font-size:32px;margin:14px 0 22px}
+.composer{width:calc(100% - 56px);max-width:680px;margin:0 auto 22px;background:var(--card);border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow);padding:12px 12px 10px 16px}
+.ta{min-height:44px;font-size:15.5px;line-height:1.5;padding:2px 0 8px}
+.ta .ph{color:var(--faint)}
+.caret{display:inline-block;width:1.5px;height:18px;background:var(--ink);vertical-align:-3px;animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.crow{display:flex;align-items:center;gap:6px}
+.crow .sp{flex:1}
+.cb{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}
+.cb.on{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.optchip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--tint);border:1px solid var(--line2)}
+.picker{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:9px;font-size:13px;color:var(--muted)}
+.send{width:34px;height:34px;border-radius:10px;background:var(--brand);color:var(--onbrand);display:grid;place-items:center}
+.send.off{opacity:.45}
+.menu{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;width:270px;z-index:5}
+.mi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13.5px}
+.mi.on{background:var(--tint)}
+.mi small{display:block;color:var(--muted);font-size:11.5px}
+.tog{margin-left:auto;width:30px;height:18px;border-radius:9px;background:var(--line2);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card);transition:.2s}
+.tog.on{background:var(--brand)}
+.tog.on::after{left:14px;background:var(--onbrand)}
+.details{background:var(--card);border-left:1px solid var(--line);padding:18px 18px;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.details h4{margin:0;font-size:15px;font-family:var(--serif)}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:12.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;word-break:break-word}
+.expl{font-size:12.5px;line-height:1.5;background:var(--tint);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+table.st{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+table.st th{font-weight:600;color:var(--muted);text-align:right;padding:5px 4px;border-bottom:1px solid var(--line2);white-space:nowrap}
+table.st td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.st th:first-child,table.st td:first-child{text-align:left}
+table.st tr.win td{font-weight:700}
+table.st tr.win td:first-child{box-shadow:inset 3px 0 0 var(--brand);padding-left:7px}
+table.st tr.dim td{color:var(--faint)}
+.note{font-size:11.5px;color:var(--muted);line-height:1.45}
+
+/* settings dialog */
+.scrim{position:absolute;inset:0;background:rgba(10,18,30,.38)}
+.dlg{position:absolute;left:50%;top:50%;margin:-330px 0 0 -520px;width:1040px;height:660px;animation:fade0 .3s ease both;background:var(--card);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:grid;grid-template-rows:60px 1fr;overflow:hidden;border:1px solid var(--line)}
+.dlg header{display:flex;align-items:center;padding:0 18px 0 22px;border-bottom:1px solid var(--line);font-family:var(--serif);font-size:19px;font-weight:600}
+.dlg header .x{margin-left:auto;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.dlg .in{display:grid;grid-template-columns:264px 1fr;min-height:0}
+.dnav{border-right:1px solid var(--line);padding:14px 12px;background:var(--card)}
+.search{display:flex;align-items:center;gap:8px;height:36px;border-radius:9px;background:var(--tint);padding:0 10px;color:var(--faint);font-size:13px;margin-bottom:10px}
+.dni{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border-radius:9px;font-size:13.5px}
+.dni.on{background:var(--active);font-weight:600}
+.dsep{height:1px;background:var(--line);margin:8px 4px}
+.dpage{padding:22px 26px;overflow:hidden;position:relative}
+.dpage h3{margin:0 0 4px;font-family:var(--serif);font-size:21px}
+.dpage .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.tier{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:150px 1fr auto;gap:14px;align-items:center}
+.tier .t{font-weight:700;font-size:14px}
+.tier small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);background:var(--tint)}
+.badge.solid{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;width:220px}
+.bar i{display:block;height:100%;background:var(--brand)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid var(--line2);background:var(--card)}
+.btn.pri{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.field{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.field .lbl{color:var(--muted)}
+.input{height:32px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;display:flex;align-items:center;gap:8px;background:var(--card);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg span{padding:5px 11px;font-size:12.5px;border-right:1px solid var(--line2)}
+.seg span:last-child{border-right:0}
+.seg span.on{background:var(--brand);color:var(--onbrand);font-weight:600}
+table.tb2{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tb2 th{text-align:left;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line2)}
+table.tb2 td{padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.code{background:var(--code-bg);color:var(--code-fg);border:1px solid var(--code-border);border-radius:10px;font-family:var(--mono);font-size:12px;line-height:1.55;padding:12px 14px;white-space:pre;overflow:hidden}
+.code .c{color:var(--code-muted)}
+.code .a{color:var(--code-accent);font-weight:700}
+.codehead{background:var(--code-head);color:var(--code-muted);border:1px solid var(--code-border);border-bottom:0;border-radius:10px 10px 0 0;font-size:11.5px;padding:6px 12px;display:flex;justify-content:space-between}
+.codehead + .code{border-radius:0 0 10px 10px}
+
+/* flow diagram */
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;align-items:stretch;margin-top:8px}
+.node{position:relative;padding:16px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);transition:.3s}
+.node .k{font-size:11.5px;color:var(--muted);font-weight:600}
+.node b{display:block;font-family:var(--serif);font-size:18px;margin:3px 0 6px}
+.node p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.node.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand),var(--shadow)}
+.node:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:10px;height:2px;background:var(--line2)}
+
+/* SPECIMEN card */
+.idcard{position:relative;width:420px;height:262px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#dfe8de,#c9d9cc);color:#1d3326;font-family:var(--sans);box-shadow:var(--shadow)}
+.idcard .wm{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;font-weight:800;color:rgba(160,20,20,.28);transform:rotate(-18deg);letter-spacing:.06em;pointer-events:none}
+.idcard .hd{background:#2f5d43;color:#fff;padding:9px 14px;font-weight:700;font-size:13px;display:flex;justify-content:space-between}
+.idcard .bd{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:14px}
+.idcard .ph{width:96px;height:116px;border-radius:8px;background:#b8c7bb;display:grid;place-items:center;color:#5d7363}
+.idcard .r{font-size:11px;color:#4b6352}
+.idcard .v{font-size:14px;font-weight:700;margin-bottom:6px}
+.scan{position:absolute;left:0;right:0;height:3px;background:var(--brand);box-shadow:0 0 12px var(--brand);animation:scan 1.8s ease-in-out infinite}
+@keyframes scan{0%{top:6%}50%{top:92%}100%{top:6%}}
+
+/* charts */
+.chart text{font-family:var(--sans);fill:var(--ink)}
+.chart .m{fill:var(--muted)}
+.chart .grid{stroke:var(--line)}
+.chart .bar1{fill:var(--brand)}
+.chart .bar0{fill:var(--line2)}
+.chart .bar2{fill:var(--faint)}
+.chart .ci{stroke:var(--ink);stroke-width:2}
+.slider{width:100%;accent-color:var(--brand)}
+.kpi{padding:16px 18px}
+.kpi .v{font-family:var(--serif);font-size:34px;font-weight:600}
+.kpi .l{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+</style>
+</head>
+<body>
+<div id="shell">
+  <header id="top">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12c5 0 6-7 13-7"/><path d="M5 12h13"/><path d="M5 12c5 0 6 7 13 7"/></g><circle cx="4.5" cy="12" r="2.6" fill="currentColor"/><circle cx="19.5" cy="5" r="2" fill="currentColor"/><circle cx="19.5" cy="12" r="2" fill="currentColor"/><circle cx="19.5" cy="19" r="2" fill="currentColor"/></svg>SmartRoute <span class="tag">Demo</span></div>
+    <div class="title" id="ttl"></div>
+    <div class="sp"></div>
+    <button class="tb icon" id="bPrev" title="Back (Left arrow)"></button>
+    <span id="counter"></span>
+    <button class="tb icon" id="bNext" title="Next (Right arrow or Space)"></button>
+    <button class="tb" id="bPlay" title="Play every step (A)"></button>
+    <button class="tb icon" id="bTheme" title="Theme (T)"></button>
+    <button class="tb icon" id="bPresent" title="Presenter view: hide chapters and notes (P)"></button>
+    <button class="tb icon" id="bHelp" title="Keys (?)">?</button>
+  </header>
+  <div id="body">
+    <nav id="rail"></nav>
+    <main id="stage"><div id="canvas"></div></main>
+  </div>
+  <footer id="cap">
+    <div class="say" id="say"></div>
+    <div class="meta"><span class="kind" id="kind"></span><div class="dots" id="dots"></div></div>
+  </footer>
+</div>
+<div id="help"><div class="box">
+  <h3>Keys</h3>
+  <table>
+    <tr><td><kbd>→</kbd> <kbd>Space</kbd></td><td>Next step</td></tr>
+    <tr><td><kbd>←</kbd></td><td>Previous step</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>9</kbd>, <kbd>0</kbd></td><td>Jump to chapter 1–10</td></tr>
+    <tr><td><kbd>Page Up/Down</kbd></td><td>Previous / next chapter</td></tr>
+    <tr><td><kbd>A</kbd></td><td>Play through every step</td></tr>
+    <tr><td><kbd>P</kbd></td><td>Presenter view (stage only)</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Light / dark</td></tr>
+    <tr><td><kbd>F</kbd></td><td>Full screen</td></tr>
+  </table>
+  <p class="muted" style="font-size:12.5px;margin:12px 0 0">Links open a chapter directly, e.g. <span class="mono">#privacy</span> or <span class="mono">#privacy/3</span>. Add <span class="mono">?theme=dark</span> for the dark theme.</p>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ------------------------------------------------------------------ icons */
+const P = {
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  send:'<path d="M12 19V5M5 12l7-7 7 7"/>',
+  sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M3 19c.6-3 2.8-4.5 6-4.5s5.4 1.5 6 4.5M16 5.5a3 3 0 010 5.5M17.5 14.6c1.8.5 3 1.9 3.5 4.4"/>',
+  shield:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+  scale:'<path d="M12 4v16M6 20h12M5 7h14M7 7l-3 6a3 3 0 006 0zM17 7l-3 6a3 3 0 006 0z"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14.5 8.5l2 2"/>',
+  chart:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',
+  file:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+  server:'<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>',
+  cloud:'<path d="M7 18h10a4 4 0 00.6-8A6 6 0 006 9.6 4.2 4.2 0 007 18z"/>',
+  bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
+  play:'<path d="M8 5l11 7-11 7z"/>',
+  pause:'<path d="M9 5v14M15 5v14"/>',
+  left:'<path d="M15 6l-6 6 6 6"/>',
+  right:'<path d="M9 6l6 6-6 6"/>',
+  down:'<path d="M6 9l6 6 6-6"/>',
+  expand:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+  eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  route:'<path d="M5 12c5 0 6-7 13-7M5 12h13M5 12c5 0 6 7 13 7"/>',
+  code:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  ban:'<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/>',
+  doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M10 12h6M10 16h6"/>'
+};
+const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ""}>${P[n]}</svg>`;
+const MARK = (s=22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12c5 0 6-7 13-7"/><path d="M5 12h13"/><path d="M5 12c5 0 6 7 13 7"/></g><circle cx="4.5" cy="12" r="2.6" fill="currentColor"/><circle cx="19.5" cy="5" r="2" fill="currentColor"/><circle cx="19.5" cy="12" r="2" fill="currentColor"/><circle cx="19.5" cy="19" r="2" fill="currentColor"/></svg>`;
+
+/* ------------------------------------------------------------------ models and the reward */
+const M = {
+  local:  {name:"local-default", model:"gpt-oss:20b", vendor:"Ollama", tier:"Local", label:"gpt-oss:20b"},
+  cheap:  {name:"cheap", model:"gemini-3.5-flash-lite", vendor:"Gemini", tier:"Cheap", label:"Gemini Flash-Lite"},
+  strong: {name:"strong", model:"gemini-3.8-flash", vendor:"Gemini", tier:"Strong", label:"Gemini Flash"}
+};
+const W = {q:.5, c:.3, l:.2}, CREF = 0.00141, LREF = 10, FLOOR = .5;
+const cterm = cost => 1 - Math.min(cost / CREF, 1);
+const lterm = lat => 1 - Math.min(lat / LREF, 1);
+const reward = (q, cost, lat) => W.q*q + W.c*cterm(cost) + W.l*lterm(lat);
+const f3 = v => v.toFixed(3), f2 = v => v.toFixed(2);
+const usd = v => v === 0 ? "$0" : "$" + v.toFixed(5);
+
+/* rows: [key, routerV2, sd, q, cost, latency]; the winner is the highest R among models at or above the floor */
+function scoreTable(rows, opts={}){
+  const R = rows.map(r => ({k:r[0], v2:r[1], sd:r[2], q:r[3], cost:r[4], lat:r[5], r:reward(r[3], r[4], r[5]), below:r[3] < FLOOR}));
+  const ok = R.filter(x => !x.below);
+  const win = (ok.length ? ok : R).reduce((a, b) => b.r > a.r ? b : a).k;
+  const head = opts.llm ? "<th>Router v2</th><th>Q (router)</th>" : "<th>Q ± sd</th>";
+  const body = R.map(x => `<tr class="${x.k === win ? "win" : ""} ${x.below ? "dim" : ""}">
+      <td>${M[x.k].tier}</td>
+      ${opts.llm ? `<td>${f2(x.v2)}</td><td>${f2(x.q)}${x.below ? " ↓" : ""}</td>` : `<td>${f2(x.q)} ± ${f2(x.sd)}${x.below ? " ↓" : ""}</td>`}
+      <td>${usd(x.cost)}</td><td>${f3(cterm(x.cost))}</td><td>${x.lat.toFixed(1)} s</td><td>${f3(lterm(x.lat))}</td><td>${f3(x.r)}</td></tr>`).join("");
+  return {win, html:`<table class="st"><thead><tr><th>Tier</th>${head}<th>Cost</th><th>c</th><th>Latency</th><th>l</th><th>R</th></tr></thead><tbody>${body}</tbody></table>
+    <div class="note" style="margin-top:6px">R = 0.5·Q + 0.3·c + 0.2·l. c = 1 − min(cost / $${CREF}, 1); l = 1 − min(latency / ${LREF} s, 1). ↓ below the quality floor (${FLOOR}): not chosen while another model reaches it. Cost and latency are the estimates made before sending.</div>`};
+}
+
+/* ------------------------------------------------------------------ app mock */
+function sidebar(active){
+  const rec = ["Capital of France", "Perfect square proof", "Cover letter", "Card photo", "Quarterly summary", "Explain LinUCB"];
+  return `<aside class="sb">
+    <div class="brand">${MARK(20)}SmartRoute</div>
+    <div class="sbi ${active === "new" ? "on" : ""}">${ic("pen", 16)}New chat</div>
+    <h5>Recents</h5>
+    ${rec.map(r => `<div class="rec ${r === active ? "on" : ""}">${r}</div>`).join("")}
+    <div class="acct"><div class="av">SA</div><div><b>Superadmin</b><small>admin@smartroute.local</small></div></div>
+  </aside>`;
+}
+function composer(text, o={}){
+  const chips = (o.chips || []).map(c => `<span class="optchip">${ic(c === "Confidential" ? "lock" : c === "Local only" ? "server" : "check", 13)}${c}</span>`).join("");
+  const body = text ? `${text}${o.caret ? '<span class="caret"></span>' : ""}` : `<span class="ph">Message SmartRoute</span>`;
+  return `<div class="composer">
+    ${o.files ? `<div style="display:flex;gap:6px;margin-bottom:8px">${o.files}</div>` : ""}
+    <div class="ta" ${o.type ? `data-type="${o.type}"` : ""}>${o.type ? '<span class="caret"></span>' : body}</div>
+    <div class="crow"><button class="cb ${o.plus ? "on" : ""}">${ic("plus", 17)}</button><button class="cb ${o.opts ? "on" : ""}">${ic("sliders", 17)}</button>${chips}
+      <span class="sp"></span><span class="picker">Auto ${ic("down", 14)}</span><span class="send ${text || o.type ? "" : "off"}">${ic("send", 17)}</span></div>
+  </div>`;
+}
+function user(text, files){ return `${files ? `<div class="files">${files}</div>` : ""}<div class="msg-u"><div class="b">${text}</div></div>`; }
+function answer(html, meta, detailsOn){
+  return `<div class="msg-a fade"><div class="ans">${html}</div>
+    <div class="ameta">${meta.map(m => `<span>${m}</span>`).join('<span class="sep"></span>')}<span class="sep"></span><span class="dbtn ${detailsOn ? "on" : ""}">${ic("eye", 13)}Details</span></div></div>`;
+}
+function thinking(model){ return `<div class="msg-a"><div class="status" data-status="${model}"></div></div>`; }
+function app(o){
+  return `<div class="app ${o.panel ? "wp" : ""}">
+    ${sidebar(o.active || "new")}
+    <section class="main">
+      ${o.home ? `<div class="home">${MARK(44).replace("<svg", '<svg style="color:var(--mark)"')}<h2>What can I help with?</h2>${o.composer}</div>`
+               : `<div class="thread"><div class="col">${o.thread || ""}</div></div>${o.composer || composer("")}`}
+      ${o.overlay || ""}
+    </section>
+    ${o.panel ? `<aside class="details fade">${o.panel}</aside>` : ""}
+    ${o.dialog ? `<div class="scrim"></div>${o.dialog}` : ""}
+  </div>`;
+}
+function details(d){
+  return `<h4>Route details</h4>
+    <dl class="kv"><dt>Model</dt><dd><b>${d.model}</b></dd><dt>Tier</dt><dd>${d.tier}</dd><dt>Policy</dt><dd>${d.policy}</dd>
+    ${d.privacy ? `<dt>Privacy</dt><dd>${d.privacy}</dd>` : ""}<dt>Cost</dt><dd>${d.cost}</dd><dt>Latency</dt><dd>${d.lat}</dd></dl>
+    <div class="expl"><b>Decision.</b> ${d.expl}</div>
+    ${d.table || ""}${d.extra || ""}`;
+}
+const SNAV = [["General","gear"],["Files","file"],["API","key"],["Analytics","chart"],null,["Users","users"],["Audit","shield"],["Policy","scale"],["Models","layers"]];
+function dialog(tab, page){
+  return `<div class="dlg"><header>Settings<span class="x">${ic("x")}</span></header><div class="in">
+    <nav class="dnav"><div class="search">${ic("search", 15)}Search settings</div>
+      ${SNAV.map(n => n ? `<div class="dni ${n[0] === tab ? "on" : ""}">${ic(n[1], 17)}${n[0]}</div>` : '<div class="dsep"></div>').join("")}</nav>
+    <div class="dpage">${page}</div></div></div>`;
+}
+const settingsApp = (tab, page) => app({active:"new", home:true, composer:composer(""), dialog:dialog(tab, page)});
+
+/* ------------------------------------------------------------------ chapter 1: overview */
+const flowNodes = [
+  ["1","Request","Chat or the /v1 router API, with optional files (PDF, text, photos)."],
+  ["2","Detect","Regex, Presidio and GLiNER find personal data; OCR text is scanned too."],
+  ["3","Enforce","Models the policy forbids are removed before any routing runs."],
+  ["4","Route","Router v2.1 or the LLM router picks one model by the reward."],
+  ["5","Answer","Local, cheap or strong. A final check runs on the exact outbound payload."],
+  ["6","Record","Cost, latency, feedback; confidential requests get an audit row."]
+];
+function flow(on){
+  return `<div class="flow">${flowNodes.map((n, i) => `<div class="node ${on.includes(i) ? "on" : ""}"><div class="k">Step ${n[0]}</div><b>${n[1]}</b><p>${n[2]}</p></div>`).join("")}</div>`;
+}
+function tierStrip(){
+  const t = [["server","Local","gpt-oss:20b on our own server","Free · private · moderate ability"],
+             ["cloud","Cheap","Gemini Flash-Lite","Low price · fast · everyday requests"],
+             ["bolt","Strong","Gemini Flash","Highest ability · hard reasoning"]];
+  return `<div class="grid3">${t.map(x => `<div class="card pcard"><div class="ic">${ic(x[0], 20)}</div><h3>${x[1]}</h3><p><b style="color:var(--ink)">${x[2]}</b><br>${x[3]}</p></div>`).join("")}</div>`;
+}
+
+/* ------------------------------------------------------------------ chapters */
+const EASY_Q = "What is the capital of France?";
+const HARD_Q = "Find all positive integers n such that n² + 12n − 2007 is a perfect square. Show every step.";
+const PRIV_Q = "My CNIC is 42101-1234567-1, draft a cover letter for a bank job.";
+const PRIV_HTML = 'My CNIC is <span class="under">42101-1234567-1</span>, draft a cover letter for a bank job.';
+
+const easyRows = [["local",.90,.05,.93,0,4.8],["cheap",.91,.06,.92,.00130,1.4],["strong",.94,.05,.95,.00197,3.1]];
+const hardRows = [["local",.52,.09,.44,0,4.8],["cheap",.49,.10,.41,.00131,1.4],["strong",.71,.08,.83,.00198,3.1]];
+const easyT = scoreTable(easyRows, {llm:true}), hardT = scoreTable(hardRows, {llm:true});
+
+const HARD_ANS = `<p>Let n² + 12n − 2007 = k² with k ≥ 0. Complete the square:</p>
+<p>(n + 6)² − k² = 2043, so (n + 6 − k)(n + 6 + k) = 2043 = 3² · 227.</p>
+<p>Both factors are odd, positive, and the first is smaller. The pairs are (1, 2043), (3, 681) and (9, 227), so n + 6 = 1022, 342 or 118.</p>
+<p><b>n = 1016, 336 or 112.</b> Check: 112² + 12·112 − 2007 = 11881 = 109².</p>`;
+
+const PROMPT = `<span class="a">## 1. Request</span>
+- Task type: chat
+- Input size: 41 tokens
+- Difficulty estimate (0 = trivial, 1 = very hard): 0.61
+- Text:
+&lt;request&gt;
+Find all positive integers n such that n^2 + 12n - 2007 is a perfect square. Show every step.
+&lt;/request&gt;
+
+<span class="a">## 2. Available models</span>
+These are the only models allowed for this request.
+| name          | tier   | model                        | Router v2 quality estimate | est. cost | c     | est. latency | l     |
+| local-default | local  | ollama:gpt-oss:20b           | 0.52 ± 0.09                | $0.00000  | 1.000 | 4.8 s        | 0.520 |
+| cheap         | cheap  | gemini:gemini-3.5-flash-lite | 0.49 ± 0.10                | $0.00131  | 0.071 | 1.4 s        | 0.860 |
+| strong        | strong | gemini:gemini-3.8-flash      | 0.71 ± 0.08                | $0.00198  | 0.000 | 3.1 s        | 0.690 |
+
+<span class="a">## 3. Reward equation</span>
+R = 0.5 * Q + 0.3 * c + 0.2 * l
+- Q (0 to 1): the probability that the model answers THIS request correctly. Start from the Router v2
+  estimate, then adjust it: hard maths, proofs, code and long documents favour the strong tier.
+- c = 1 - min(cost / C_ref, 1) with C_ref = $0.00141, and l = 1 - min(latency / L_ref, 1) with L_ref = 10 s.
+- Quality floor: do not choose a model whose Q is below 0.50 if another model reaches it.
+
+<span class="a">## 4. Answer</span>
+Return JSON with: "quality" (your Q for every model), "model" (one name from the table) and "reason".`;
+
+const SCHEMA = `{
+  "type": "object",
+  "properties": {
+    "quality": { "type": "object", "required": ["local-default", "cheap", "strong"] },
+    "model":   { "type": "string", <span class="a">"enum": ["local-default", "cheap", "strong"]</span> },
+    "reason":  { "type": "string" }
+  },
+  "required": ["quality", "model", "reason"]
+}`;
+const LLM_OUT = `{
+  "quality": { "local-default": 0.44, "cheap": 0.41, "strong": 0.83 },
+  <span class="a">"model": "strong"</span>,
+  "reason": "Multi-step number theory; only the strong model clears the quality floor."
+}`;
+
+const SPECIMEN = (big) => `<div class="idcard" ${big ? "" : 'style="transform:scale(.62);transform-origin:0 0"'}>
+  <div class="hd"><span>IDENTITY CARD · SAMPLE</span><span>SPECIMEN</span></div>
+  <div class="bd"><div class="ph">${ic("user", 44)}</div><div>
+    <div class="r">Name</div><div class="v">Sara Ahmed</div>
+    <div class="r">Identity number</div><div class="v mono">42101-1234567-1</div>
+    <div class="r">Date of birth</div><div class="v">01.01.2000</div>
+  </div></div>
+  <div style="position:absolute;left:14px;bottom:9px;font-size:10.5px;font-weight:800;color:#7a2020;letter-spacing:.04em">NOT A REAL DOCUMENT</div>
+  <div class="wm">SPECIMEN</div></div>`;
+const cardThumb = `<span class="fchip"><span class="th" style="background:linear-gradient(135deg,#dfe8de,#c9d9cc)"></span>specimen_card.jpg</span>`;
+
+function tiersPage(state){
+  // state: "before" | "running" | "done"
+  const cheapBadge = state === "before" ? '<span class="badge">Uncalibrated</span>'
+    : state === "running" ? '<span class="badge">Calibrating</span>' : '<span class="badge solid">' + ic("check", 12) + ' Calibrated</span>';
+  const cheapRight = state === "before" ? '<span class="btn pri">Calibrate</span>'
+    : state === "running" ? '<span class="btn">Stop</span>' : '<span class="btn">Calibrate</span>';
+  const prog = state === "running" ? `<div style="margin-top:8px;display:flex;align-items:center;gap:10px"><div class="bar"><i style="width:38%"></i></div><span class="note">23 of 60 questions · about 5 min left · 8 requests a minute</span></div>`
+    : state === "done" ? `<div class="note" style="margin-top:6px">60 questions scored automatically. Card fitted: ability a = (0.92, 0.41), offset b = 1.37. Log loss 0.598.</div>` : "";
+  return `<h3>Models</h3><p class="sub">One model per tier, chosen by the superadmin. Keys are stored encrypted; users and admins only use the tiers.</p>
+  <div class="tier"><div><div class="t">Local</div><small>Ollama · on this server</small></div><div><b>gpt-oss:20b</b><small>Context 16k · free · Router v2 card from training</small></div><span class="badge solid">${ic("check", 12)} Trained</span></div>
+  <div class="tier"><div><div class="t">Cheap</div><small>Gemini · key ••••3f9a</small></div><div><b>gemini-3.5-flash-lite</b><small>$0.30 / $2.50 per million tokens</small>${prog}</div><div style="display:flex;gap:8px;align-items:center">${cheapBadge}${cheapRight}</div></div>
+  <div class="tier"><div><div class="t">Strong</div><small>Gemini · key ••••3f9a</small></div><div><b>gemini-3.8-flash</b><small>$0.75 / $3.75 per million tokens</small></div><div style="display:flex;gap:8px;align-items:center"><span class="badge solid">${ic("check", 12)} Calibrated</span><span class="btn">Calibrate</span></div></div>
+  <div class="note" style="margin-top:4px">Calibration never starts by itself. Confidential and code questions are never sent to a cloud model for calibration.</div>`;
+}
+function policyPage(){
+  return `<h3>Policy</h3><p class="sub">Routing and the reward. Changes apply to the next request and are kept in the policy history.</p>
+  <div class="field"><span class="lbl">Router</span><div class="seg"><span>Rules</span><span>Router v1</span><span class="on">Calibrated</span><span>LLM router</span><span>LinUCB</span></div></div>
+  <div class="field"><span class="lbl">Reward weights</span><div style="display:flex;gap:8px"><span class="input">Quality <b>0.5</b></span><span class="input">Cost <b>0.3</b></span><span class="input">Speed <b>0.2</b></span></div></div>
+  <div class="field"><span class="lbl">Cost reference C_ref</span><span class="input" style="width:160px">$0.00141</span></div>
+  <div class="field"><span class="lbl">Latency reference L_ref</span><span class="input" style="width:160px">10 s</span></div>
+  <div class="field"><span class="lbl">Quality floor</span><span class="input" style="width:160px">0.50</span></div>
+  <div class="field"><span class="lbl">Answer limit (tokens)</span><span class="input" style="width:160px">4096</span></div>
+  <div class="field"><span class="lbl">Monthly budget</span><span class="input" style="width:160px">$100.00</span></div>`;
+}
+function usersPage(master){
+  const rows = [["Superadmin","admin@smartroute.local","Superadmin","Allow"],["Aman","aman@team.local","Admin","Inherit (Deny)"],["Tuaha","tuaha@team.local","User","Allow"],["Guest","guest@team.local","User","Deny"]];
+  return `<h3>Users</h3><p class="sub">Three roles in one organisation. Only the superadmin decides who may send confidential requests to cloud models.</p>
+  <div class="field" style="border-top:1px solid var(--line)"><span class="lbl"><b style="color:var(--ink)">Cloud models</b><br><small>Master switch</small></span><div style="display:flex;align-items:center;gap:10px"><span class="tog ${master ? "on" : ""}"></span><span>${master ? "On: tiers can use Gemini" : "<b>Off: every request stays local</b>"}</span></div></div>
+  <div class="field"><span class="lbl">Confidential to cloud<br><small>Organisation default</small></span><div class="seg"><span>Allow</span><span class="on">Deny</span></div></div>
+  <table class="tb2" style="margin-top:14px"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Confidential to cloud</th></tr></thead>
+  <tbody>${rows.map(r => `<tr><td>${r[0]}</td><td class="muted">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table>
+  <div class="note" style="margin-top:10px">Even when allowed, the user must also consent for that message. Admins manage users but cannot change keys, models or this permission.</div>`;
+}
+function auditPage(){
+  return `<h3>Audit</h3><p class="sub">Every confidential request. The raw text is never stored.</p>
+  <table class="tb2"><thead><tr><th>Time</th><th>User</th><th>Entities</th><th>Masked preview</th><th>Sent to</th><th>Left server</th></tr></thead><tbody>
+  <tr><td>10:42</td><td>Superadmin</td><td><span class="badge">NATIONAL_ID</span></td><td>My CNIC is [NATIONAL_ID], draft a cover letter for a bank job.</td><td>gpt-oss:20b</td><td><b>No</b></td></tr>
+  <tr><td>10:39</td><td>Superadmin</td><td><span class="badge">NATIONAL_ID</span> <span class="badge">PERSON</span></td><td>[image] Name [PERSON] Identity number [NATIONAL_ID] …</td><td>gpt-oss:20b</td><td><b>No</b></td></tr>
+  <tr><td>09:58</td><td>Tuaha</td><td><span class="badge">EMAIL</span></td><td>Reply to [EMAIL] about the delayed invoice…</td><td>Gemini Flash</td><td>Yes · allowed + consent</td></tr>
+  </tbody></table>
+  <div class="card" style="margin-top:16px;padding:14px 16px;box-shadow:none">
+    <div class="kv" style="grid-template-columns:150px 1fr"><dt>Payload SHA-256</dt><dd class="mono" style="font-size:11.5px">e71586c053c9ef7a93cb7b76c5a9fb7087b352ce59fe7a89cc28931f4622b23c</dd>
+    <dt>Detected by</dt><dd>regex (CNIC pattern), Presidio, GLiNER</dd><dt>Decision</dt><dd>Cloud removed: confidential, organisation default Deny</dd><dt>Stored text</dt><dd>None. The hash proves which text was sent without keeping it.</dd></div>
+  </div>`;
+}
+function apiPage(created){
+  return `<h3>API</h3><p class="sub">The router API is OpenAI-compatible. Developers call it from their own backends with a SmartRoute key.</p>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><span class="input" style="width:260px">Name: billing-service</span><span class="btn pri">${ic("key", 15)}Create key</span></div>
+  ${created ? `<div class="card fade" style="box-shadow:none;padding:12px 14px;margin-bottom:14px"><div class="note">New key, shown once. Only its hash is stored.</div><div class="mono" style="font-size:14px;margin-top:4px"><b>sr-7Qm2…kV9d</b> <span class="badge">Copied</span></div></div>` : ""}
+  <table class="tb2"><thead><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Last used</th><th></th></tr></thead><tbody>
+  ${created ? '<tr><td>billing-service</td><td class="mono">sr-7Qm2</td><td>Today</td><td>Never</td><td><span class="btn">Revoke</span></td></tr>' : ""}
+  <tr><td>support-bot</td><td class="mono">sr-a81K</td><td>1 Dec</td><td>Today</td><td><span class="btn">Revoke</span></td></tr></tbody></table>`;
+}
+
+/* charts (inline SVG) */
+function e1Chart(){
+  const d = [["Only local",.689,.741],["Only cheap",.633,.672],["Only strong",.687,.511],["Rules",.631,.660],["Router v1",.671,.689],["Retrained ridge",.705,.759],["Router v2.1",.706,.729],["Oracle (bound)",.791,.828]];
+  const panel = (x0, idx, title, lo, hi) => {
+    const w = 330, sx = v => x0 + (v - lo) / (hi - lo) * w;
+    let s = `<text x="${x0}" y="18" font-size="14" font-weight="600">${title}</text>`;
+    for (let t = lo; t <= hi + 1e-9; t += .1) s += `<line class="grid" x1="${sx(t)}" x2="${sx(t)}" y1="30" y2="${30 + d.length * 38}"/><text class="m" x="${sx(t)}" y="${48 + d.length * 38}" font-size="11" text-anchor="middle">${t.toFixed(1)}</text>`;
+    d.forEach((r, i) => {
+      const y = 38 + i * 38, v = r[idx], cls = r[0] === "Router v2.1" ? "bar1" : r[0].startsWith("Oracle") ? "bar0" : "bar2";
+      s += `<rect class="${cls}" x="${x0}" y="${y}" width="${sx(v) - x0}" height="24" rx="3" ${r[0].startsWith("Oracle") ? 'opacity=".6"' : ""}/>`;
+      s += `<text x="${sx(v) + 6}" y="${y + 17}" font-size="12.5" ${r[0] === "Router v2.1" ? 'font-weight="700"' : ""}>${v.toFixed(3)}</text>`;
+    });
+    return s;
+  };
+  const labels = d.map((r, i) => `<text x="148" y="${55 + i * 38}" font-size="13" text-anchor="end" ${r[0] === "Router v2.1" ? 'font-weight="700"' : ""}>${r[0]}</text>`).join("");
+  return `<svg class="chart" viewBox="0 0 1000 370" width="1000" height="370">${labels}${panel(160, 1, "Quality (judged correctness)", .4, .8)}${panel(600, 2, "Reward R", .4, .9)}</svg>`;
+}
+function ciChart(){
+  const d = [["Router v2.1 − Router v1: reward", .041, .010, .077],["Router v2.1 − Router v1: quality", .036, .010, .064],["Router v2.1 − retrained ridge: reward", -.029, -.058, -.005]];
+  const lo = -.08, hi = .1, x0 = 380, w = 520, sx = v => x0 + (v - lo) / (hi - lo) * w;
+  let s = "";
+  for (let t = -.08; t <= .1001; t += .02) s += `<line class="grid" x1="${sx(t)}" x2="${sx(t)}" y1="10" y2="200"/><text class="m" x="${sx(t)}" y="220" font-size="11" text-anchor="middle">${t > 0 ? "+" : ""}${t.toFixed(2)}</text>`;
+  s += `<line x1="${sx(0)}" x2="${sx(0)}" y1="10" y2="200" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  d.forEach((r, i) => {
+    const y = 45 + i * 60;
+    s += `<text x="${x0 - 16}" y="${y + 5}" font-size="13.5" text-anchor="end">${r[0]}</text>`;
+    s += `<line class="ci" x1="${sx(r[2])}" x2="${sx(r[3])}" y1="${y}" y2="${y}"/><line class="ci" x1="${sx(r[2])}" x2="${sx(r[2])}" y1="${y - 7}" y2="${y + 7}"/><line class="ci" x1="${sx(r[3])}" x2="${sx(r[3])}" y1="${y - 7}" y2="${y + 7}"/>`;
+    s += `<circle cx="${sx(r[1])}" cy="${y}" r="7" class="bar1"/><text x="${sx(r[1])}" y="${y - 14}" font-size="12.5" text-anchor="middle" font-weight="700">${r[1] > 0 ? "+" : ""}${r[1].toFixed(3)}</text>`;
+  });
+  return `<svg class="chart" viewBox="0 0 960 230" width="960" height="230">${s}</svg>`;
+}
+function e2Chart(){
+  const d = [["Local tier",.561,.659,.668],["Cheap tier",.609,.656,.681],["Strong tier",.705,.710,.705]];
+  const lo = .5, hi = .75, h = 230, sy = v => 20 + (hi - v) / (hi - lo) * h;
+  let s = "";
+  for (let t = .5; t <= .7501; t += .05) s += `<line class="grid" x1="60" x2="900" y1="${sy(t)}" y2="${sy(t)}"/><text class="m" x="50" y="${sy(t) + 4}" font-size="11" text-anchor="end">${t.toFixed(2)}</text>`;
+  const cls = ["bar0", "bar1", "bar2"];
+  d.forEach((r, i) => {
+    const gx = 110 + i * 270;
+    [1, 2, 3].forEach((j, k) => {
+      const x = gx + k * 62, y = sy(r[j]);
+      s += `<rect class="${cls[k]}" x="${x}" y="${y}" width="52" height="${sy(lo) - y}" rx="3"/><text x="${x + 26}" y="${y - 6}" font-size="12" text-anchor="middle" ${k === 1 ? 'font-weight="700"' : ""}>${r[j].toFixed(3)}</text>`;
+    });
+    s += `<text x="${gx + 88}" y="${sy(lo) + 22}" font-size="13.5" text-anchor="middle" font-weight="600">${r[0]}</text>`;
+  });
+  const leg = [["bar0","Inherited weights (no data on the new model)"],["bar1","Router v2.1 after 60 calibration questions"],["bar2","Full retrain on every answer of the new model"]];
+  leg.forEach((l, i) => s += `<rect class="${l[0]}" x="${80 + i * 290}" y="300" width="14" height="14" rx="2"/><text x="${100 + i * 290}" y="312" font-size="12.5">${l[1]}</text>`);
+  return `<svg class="chart" viewBox="0 0 960 320" width="960" height="320">${s}</svg>`;
+}
+
+/* interactive: difficulty slider (Router v2 idea in one picture) */
+const SIM = {local:{b:1.0, cost:0, lat:5.0}, cheap:{b:1.8, cost:.00130, lat:1.5}, strong:{b:2.6, cost:.00197, lat:6.0}};
+const sig = x => 1 / (1 + Math.exp(-x));
+function simHTML(){
+  return `<div class="slide fade" style="padding:40px 64px">
+    <div class="eyebrow">Router v2.1 · try it</div>
+    <h2>Harder question, different model</h2>
+    <p class="lead" style="margin-bottom:18px">Drag the difficulty d(x). Each model's chance of answering correctly falls at its own rate; the reward and the quality floor pick the model.</p>
+    <div class="card" style="padding:20px 24px">
+      <div style="display:flex;align-items:center;gap:18px"><b style="width:150px">Difficulty d(x)</b><input id="dif" class="slider" type="range" min="-2" max="4" step="0.05" value="0"><span id="difv" class="mono" style="width:60px;text-align:right"></span></div>
+      <div style="display:flex;justify-content:space-between;margin:2px 0 14px 168px;font-size:12px" class="muted"><span>Greeting</span><span>Short fact</span><span>Multi-step reasoning</span><span>Olympiad proof</span></div>
+      <div id="simrows"></div>
+      <div class="note" id="simnote" style="margin-top:10px"></div>
+    </div>
+    <div class="note" style="margin-top:10px">Illustrative model cards. Q = σ(b<sub>m</sub> − d); cost and latency are the estimates the gateway makes before sending.</div>
+  </div>`;
+}
+function simUpdate(){
+  const el = document.getElementById("dif"); if (!el) return;
+  const d = +el.value; document.getElementById("difv").textContent = d.toFixed(2);
+  const R = Object.keys(SIM).map(k => { const m = SIM[k], q = sig(m.b - d); return {k, q, r:reward(q, m.cost, m.lat), below:q < FLOOR}; });
+  const ok = R.filter(x => !x.below), win = (ok.length ? ok : R).reduce((a, b) => b.r > a.r ? b : a).k;
+  document.getElementById("simrows").innerHTML = R.map(x => `
+    <div style="display:grid;grid-template-columns:150px 1fr 150px 120px;gap:18px;align-items:center;padding:9px 0;border-top:1px solid var(--line);${x.below ? "opacity:.5" : ""}">
+      <div><b>${M[x.k].tier}</b><div class="note">${M[x.k].label}</div></div>
+      <div style="position:relative;height:22px;background:var(--tint);border-radius:5px;overflow:hidden">
+        <div style="position:absolute;left:0;top:0;bottom:0;width:${x.q * 100}%;background:${x.k === win ? "var(--brand)" : "var(--line2)"};transition:width .15s"></div>
+        <div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--card)" title="quality floor"></div></div>
+      <div class="mono">Q ${x.q.toFixed(2)} · R ${x.r.toFixed(3)}</div>
+      <div>${x.k === win ? '<span class="pill solid">' + ic("check", 13) + " Chosen</span>" : x.below ? '<span class="pill ghost">Below floor</span>' : ""}</div>
+    </div>`).join("");
+  const why = {local:"Every model is likely right, so cost decides: the local model is free.",
+               cheap:"The local model has dropped below the floor; the cheap model still clears it and is faster than strong.",
+               strong:"Only the strong model still clears the floor of 0.5."};
+  document.getElementById("simnote").innerHTML = `<b>Why:</b> ${why[win]} The vertical line on each bar is the floor.`;
+}
+
+const CH = [
+ {id:"overview", t:"Overview", s:"Problem, pipeline, reward", kind:"Concept", steps:[
+  {say:"SmartRoute is a gateway between people and language models. For every request it picks one of three tiers: a local model on our own server, a cheap cloud model, or a strong cloud model. Privacy is a hard rule.",
+   v:() => `<div class="slide fade" style="justify-content:center">
+     <div style="display:flex;align-items:center;gap:16px;color:var(--mark)">${MARK(64)}</div>
+     <h1 style="font-size:60px;margin-top:18px">SmartRoute</h1>
+     <p class="lead" style="font-size:24px;max-width:860px">A privacy-first gateway that sends each request to the right model: as good as needed, as cheap and fast as possible.</p>
+     <div style="display:flex;gap:10px;margin-bottom:46px"><span class="pill solid">${ic("server", 14)} Local</span><span class="pill">${ic("cloud", 14)} Cheap</span><span class="pill">${ic("bolt", 14)} Strong</span></div>
+     <div class="muted" style="font-size:15px;line-height:1.7">Aman Malik (23K-0871) · Muhammad Maarij (23K-0527) · Syed Tuaha Ahmed (23K-0713)<br>Supervisor: Dr. Farrukh Salim Sheikh · FAST NUCES Karachi · FYP-I evaluation, 7 December 2026</div></div>`},
+  {say:"Three problems pull against each other. The strongest model is slow and expensive, a small model fails hard questions, and confidential text must not leave the organisation without permission.",
+   v:() => `<div class="slide fade"><div class="eyebrow">The problem</div><h2>One model for everything is the wrong answer</h2><p class="lead">Most requests are easy; a few are hard; some are confidential.</p>
+     <div class="grid3">
+      <div class="card pcard"><div class="ic">${ic("chart", 20)}</div><h3>Cost and speed</h3><p>Sending every request to the strongest model is slow and costly, and most requests do not need it.</p></div>
+      <div class="card pcard"><div class="ic">${ic("bolt", 20)}</div><h3>Quality</h3><p>Sending every request to a small model fails on maths, proofs, code and long documents.</p></div>
+      <div class="card pcard"><div class="ic">${ic("lock", 20)}</div><h3>Privacy</h3><p>CNIC numbers, names and accounts must stay on our server unless the superadmin allows it and the user consents.</p></div></div>
+     <div style="margin-top:28px">${tierStrip()}</div></div>`},
+  {say:"Every request, from the chat or the API, goes through the same pipeline. Detection and enforcement come first, so a forbidden model is removed before any router sees the request. Nothing falls back to the cloud silently.",
+   v:() => `<div class="slide fade"><div class="eyebrow">One pipeline for chat, the API and the benchmark</div><h2>Privacy before routing</h2><p class="lead">The router only ever chooses among models the privacy gate allowed.</p>${flow([1,2])}
+     <div class="grid3" style="margin-top:26px">
+      <div class="card pcard"><h3>Fail closed</h3><p>A detector error blocks the cloud. If no permitted model can answer, the request is refused with a reason (HTTP 403).</p></div>
+      <div class="card pcard"><h3>Final check</h3><p>The exact outbound payload is scanned again just before any cloud call, including summarised history.</p></div>
+      <div class="card pcard"><h3>Local by design</h3><p>OCR, conversation summaries and the LLM router model run only on our server.</p></div></div></div>`},
+  {say:"The router scores each allowed model with one reward: half quality, then cost and speed. A quality floor stops it picking a model that is likely to be wrong just because it is free.",
+   v:() => `<div class="slide fade"><div class="eyebrow">How a model is chosen</div><h2>The reward</h2>
+     <div class="card eq" style="margin:18px 0 22px">R = 0.5 · <i>Q</i> + 0.3 · <i>c</i> + 0.2 · <i>l</i></div>
+     <div class="grid3">
+      <div class="card pcard"><h3><i>Q</i>: quality</h3><p>Predicted probability that this model answers this request correctly. Learned by Router v2.1 from 5,792 graded answers.</p></div>
+      <div class="card pcard"><h3><i>c</i>: cost</h3><p>c = 1 − min(cost / C_ref, 1), with C_ref = $0.00141 for the Gemini tiers. A free local model gets c = 1.</p></div>
+      <div class="card pcard"><h3><i>l</i>: latency</h3><p>l = 1 − min(latency / L_ref, 1), with L_ref = 10 s.</p></div></div>
+     <p class="lead" style="margin-top:22px;font-size:17px">Quality floor 0.5: a model predicted below it is not chosen while another model reaches it.</p></div>`},
+  {say:"This is the map of the demonstration. Any chapter can be opened directly, from the list on the left, with the number keys, or by clicking a card here.",
+   v:() => `<div class="slide fade"><div class="eyebrow">Demonstration</div><h2>Chapters</h2><p class="lead" style="margin-bottom:20px">Click a chapter, or press its number.</p>
+     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">${CH.slice(1).map((c, i) => `<button class="card" data-go="${c.id}" style="text-align:left;padding:16px 16px 14px;box-shadow:none"><div class="faint" style="font-size:12px;font-weight:600">${i + 2}</div><div class="serif" style="font-size:18px;font-weight:600;margin:2px 0 4px">${c.t}</div><div class="muted" style="font-size:12.5px;line-height:1.4">${c.s}</div></button>`).join("")}</div></div>`}
+ ]},
+
+ {id:"easy", t:"Easy request", s:"Chat, status line, score table", kind:"Illustrative run", steps:[
+  {say:"The chat is the first of the two ways in. The message box holds every chat control: plus for files, options for privacy, and the model picker, which stays on Auto.",
+   v:() => app({home:true, composer:composer("", {type:EASY_Q})})},
+  {say:"While the gateway works, a status line shows each stage: Routing, then Thinking with the chosen model, then Writing, with a seconds counter.",
+   v:() => app({active:"Capital of France", thread:user(EASY_Q) + thinking(M.local.model)})},
+  {say:"The answer came from the local model on our own server: free, private and fast enough. Under each answer is the model, tier, time and cost.",
+   v:() => app({active:"Capital of France", thread:user(EASY_Q) + answer("<p>The capital of France is <b>Paris</b>.</p>", ["gpt-oss:20b", "Local", "4.6 s", "$0"])})},
+  {say:"Details explains the decision. Every model is very likely right, so cost and speed decide. The cloud models' estimated cost nearly reaches C_ref, so the free local model has the highest reward.",
+   v:() => app({active:"Capital of France", thread:user(EASY_Q) + answer("<p>The capital of France is <b>Paris</b>.</p>", ["gpt-oss:20b", "Local", "4.6 s", "$0"], true),
+     panel:details({model:"gpt-oss:20b", tier:"Local", policy:"LLM router", privacy:"No personal data found", cost:"$0", lat:"4.6 s",
+       expl:"LLM router (qwen3:1.7b, 0.8 s): Short factual question; every model is likely right and the local model is free.", table:easyT.html})})}
+ ]},
+
+ {id:"llm", t:"LLM router", s:"Structured prompt, JSON answer", kind:"Illustrative run", steps:[
+  {say:"Now a hard request: a number theory problem that needs several steps of working.",
+   v:() => app({home:true, composer:composer("", {type:HARD_Q})})},
+  {say:"With the LLM router, a small model on our server, qwen3 1.7B, reads a structured prompt in four parts: the request, the allowed models with Router v2's estimates, the reward equation with the floor, and the answer format.",
+   v:() => `<div class="slide fade" style="padding:30px 44px"><div class="eyebrow">What the router model reads (user message; the system message says: name one model, reply with JSON only)</div>
+     <div class="codehead"><span>Prompt to qwen3:1.7b · temperature 0 · local only</span><span>llm_router.py</span></div><div class="code" style="font-size:11.6px">${PROMPT}</div></div>`},
+  {say:"Its answer is constrained by a JSON schema: the model field can only be one of the allowed names, so it cannot invent a model or pick one the privacy gate removed. It estimates Q for each model, picks one, and gives a reason.",
+   v:() => `<div class="slide fade" style="padding:40px 56px"><div class="eyebrow">Constrained answer</div><h2>One allowed model, or nothing</h2><p class="lead" style="margin-bottom:18px">Any failure (timeout, bad JSON) falls back to Router v2.1, then to fixed rules. It is never asked when only one model is allowed.</p>
+     <div class="grid2"><div><div class="codehead"><span>Answer schema (sent with the request)</span></div><div class="code">${SCHEMA}</div></div>
+     <div><div class="codehead"><span>Answer from qwen3:1.7b · 1.2 s</span></div><div class="code">${LLM_OUT}</div></div></div></div>`},
+  {say:"The strong model writes the answer. The status line shows the chosen model while it thinks.",
+   v:() => app({active:"Perfect square proof", thread:user(HARD_Q) + thinking(M.strong.model)})},
+  {say:"The score table shows the reward the router's own estimates imply. The free local model would score highest on R, but its Q of 0.44 is below the floor, so the strong model is chosen.",
+   v:() => app({active:"Perfect square proof", thread:user(HARD_Q) + answer(HARD_ANS, ["gemini-3.8-flash", "Strong", "6.8 s", "$0.00187"], true),
+     panel:details({model:"gemini-3.8-flash", tier:"Strong", policy:"LLM router", privacy:"No personal data found", cost:"$0.00187 (list price)", lat:"6.8 s",
+       expl:"LLM router (qwen3:1.7b, 1.2 s): Multi-step number theory; only the strong model clears the quality floor.", table:hardT.html})})}
+ ]},
+
+ {id:"router", t:"Router v2.1", s:"Difficulty × ability, interactive", kind:"Concept", steps:[
+  {say:"Router v2.1 is our evaluated router. It treats routing like a test: each question has a difficulty and needs some skills; each model has an ability card. That gives a probability of a correct answer.",
+   v:() => `<div class="slide fade"><div class="eyebrow">Router v2.1 · item response theory</div><h2>Question difficulty × model ability</h2>
+     <div class="card eq" style="margin:18px 0 22px">P(correct) = σ( <i>a<sub>m</sub></i> · <i>s</i>(<i>x</i>) + <i>b<sub>m</sub></i> − <i>d</i>(<i>x</i>) )</div>
+     <div class="grid3">
+      <div class="card pcard"><h3><i>d</i>(<i>x</i>), <i>s</i>(<i>x</i>)</h3><p>Difficulty and two skills of the question, linear in 35 features: 19 request features and 16 embedding dimensions.</p></div>
+      <div class="card pcard"><h3><i>a<sub>m</sub></i>, <i>b<sub>m</sub></i></h3><p>The model's card: ability on each skill and an overall offset, with their uncertainty. Stored by model identity.</p></div>
+      <div class="card pcard"><h3>Trained on</h3><p>5,792 graded answers from 4 models: QASPER, a general set and 600 hard items graded without judges (unit tests, exact answers).</p></div></div></div>`},
+  {say:"Here it is live. Drag the difficulty: for easy questions the free local model wins; as questions get harder the local model drops below the floor and the cheap model wins; for the hardest only the strong model is left.",
+   v:simHTML, after:() => { const el = document.getElementById("dif"); el.addEventListener("input", simUpdate); simUpdate(); }},
+  {say:"With the calibrated policy, the details show Router v2.1's own estimate with its uncertainty for every model, and the card status. This is the same hard question as before.",
+   v:() => app({active:"Perfect square proof", thread:user(HARD_Q) + answer(HARD_ANS, ["gemini-3.8-flash", "Strong", "6.8 s", "$0.00187"], true),
+     panel:details({model:"gemini-3.8-flash", tier:"Strong", policy:"Calibrated (Router v2.1)", cost:"$0.00187 (list price)", lat:"6.8 s",
+       expl:"Router v2.1 (v2-2026-11-30-83c41eca): local-default (0.47) and cheap (0.45) are below the quality floor of 0.5; strong has the highest reward among the rest. Cards: local trained, cheap and strong calibrated.",
+       table:scoreTable([["local",0,.09,.47,0,4.8],["cheap",0,.10,.45,.00131,1.4],["strong",0,.08,.71,.00198,3.1]]).html})})},
+  {say:"When the superadmin changes a tier's model, routing does not start from scratch. A new model starts from the average card and is fitted by Calibrate: 20 to 60 automatically scored questions, chosen to be as informative as possible.",
+   v:() => `<div class="slide fade"><div class="eyebrow">Model swaps</div><h2>Calibrate instead of retrain</h2><p class="lead">A new model needs about 60 scored questions, not a new training run over thousands of answers.</p>
+     <div class="grid3">
+      <div class="card pcard"><div class="ic">${ic("layers", 20)}</div><h3>Average card</h3><p>An unknown model starts as the average of the trained cards, marked uncalibrated, with wide uncertainty.</p></div>
+      <div class="card pcard"><div class="ic">${ic("search", 20)}</div><h3>Informative questions</h3><p>Questions are picked from a 165-question bank by D-optimal design, within a budget cap.</p></div>
+      <div class="card pcard"><div class="ic">${ic("lock", 20)}</div><h3>Private</h3><p>Confidential questions are skipped for cloud models; code questions never enter the bank.</p></div></div></div>`}
+ ]},
+
+ {id:"privacy", t:"Privacy", s:"CNIC detected, cloud removed, audit", kind:"Illustrative run", steps:[
+  {say:"A confidential request: it contains a CNIC number. The user may also mark a message Confidential or Local only from the options menu.",
+   v:() => app({home:true, composer:composer("", {type:PRIV_Q})})},
+  {say:"Detection runs first. The CNIC pattern, Presidio and GLiNER find a national ID. The organisation default denies confidential text to cloud models, so cheap and strong are removed before any router runs.",
+   v:() => app({active:"Cover letter", thread:user(PRIV_HTML) + `<div class="card fade" style="padding:16px 18px;box-shadow:none;margin-top:4px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">${ic("shield")}<b>Privacy gate</b><span class="badge">NATIONAL_ID</span></div>
+      <table class="tb2"><tbody>
+       <tr><td style="width:160px"><b>Local</b> · gpt-oss:20b</td><td>${ic("check", 15)} Allowed: stays on this server</td></tr>
+       <tr><td><b>Cheap</b> · Gemini Flash-Lite</td><td class="muted">${ic("ban", 15)} Removed: confidential, cloud not allowed for this user</td></tr>
+       <tr><td><b>Strong</b> · Gemini Flash</td><td class="muted">${ic("ban", 15)} Removed: confidential, cloud not allowed for this user</td></tr></tbody></table>
+      <div class="note" style="margin-top:10px">One model left, so the router model is not asked at all.</div></div>`})},
+  {say:"The local model answers. The details show what was found and why only the local model was allowed.",
+   v:() => app({active:"Cover letter", thread:user(PRIV_HTML) + answer("<p>Dear Hiring Manager,</p><p>I am writing to apply for the Relationship Officer position at your bank. With a degree in business and two years in customer service, I…</p><p class=\"muted\" style=\"font-size:14px\">Your CNIC is not needed in a cover letter; add it only to the bank's application form.</p>", ["gpt-oss:20b", "Local", "9.4 s", "$0"], true),
+     panel:details({model:"gpt-oss:20b", tier:"Local", policy:"LLM router (not asked: one eligible model)", privacy:"<b>NATIONAL_ID</b> found. Cloud removed: organisation default Deny.", cost:"$0", lat:"9.4 s",
+       expl:"Only one model was eligible after the privacy gate, so it was used directly.", extra:`<div class="note">The gateway records an audit row with the entity types, a SHA-256 hash and a masked preview. The raw text is never stored.</div>`})})},
+  {say:"The audit log, visible to admins. It holds metadata, the entity types, the SHA-256 hash of the payload and a masked preview, never the raw text. It also shows whether anything left the server.",
+   v:() => settingsApp("Audit", auditPage())},
+  {say:"Cloud for confidential text is decided only by the superadmin: an organisation default plus allow, deny or inherit per user, and a master switch that keeps everything local.",
+   v:() => settingsApp("Users", usersPage(true))},
+  {say:"The API enforces the same rule. With smartroute/auto the CNIC request is answered locally. A developer who asks for a cloud model by name gets HTTP 403 with the code privacy_policy_block, never a silent cloud call.",
+   v:() => `<div class="slide fade" style="padding:44px 60px"><div class="eyebrow">Router API · the same gate</div><h2>Refused, with a reason</h2><p class="lead" style="margin-bottom:18px">Fail closed: if no permitted model can answer, the request is refused.</p>
+     <div class="grid2"><div><div class="codehead"><span>Request</span></div><div class="code">curl https://&lt;gateway&gt;/v1/chat/completions \\
+  -H "Authorization: Bearer $SR_KEY" \\
+  -d '{"model": <span class="a">"strong"</span>,
+       "messages": [{"role": "user",
+         "content": "My CNIC is 42101-1234567-1 ..."}]}'</div></div>
+     <div><div class="codehead"><span>Response · <b>HTTP 403</b></span></div><div class="code">{
+  "error": {
+    "type": <span class="a">"privacy_policy_block"</span>,
+    "code": <span class="a">"privacy_policy_block"</span>,
+    "message": "The requested model 'strong' is not
+      eligible (privacy:confidential_not_permitted)."
+  },
+  "smartroute": { "sensitive": true,
+    "entity_types": ["NATIONAL_ID"], ... }
+}</div></div></div></div>`}
+ ]},
+
+ {id:"ocr", t:"OCR", s:"Photo read locally, data kept local", kind:"Illustrative run", steps:[
+  {say:"Photos and scanned PDFs are read by OCR. Here the user attaches a photo of a SPECIMEN identity card with the plus button.",
+   v:() => app({home:true, composer:composer("Summarise this card.", {plus:true, files:cardThumb})})},
+  {say:"The image is re-encoded first, which strips EXIF and GPS data. Then Tesseract reads it on our own server, on the CPU. The OCR endpoint must be local; the gateway refuses anything else.",
+   v:() => `<div class="slide fade" style="padding:44px 60px"><div class="eyebrow">OCR stays local</div><h2>Read on our server</h2>
+     <div style="display:grid;grid-template-columns:440px 1fr;gap:34px;margin-top:16px;align-items:start">
+      <div style="position:relative;width:420px;height:262px;border-radius:14px;overflow:hidden">${SPECIMEN(true)}<div class="scan"></div></div>
+      <div>
+       ${[["Re-encoded","EXIF and GPS removed before reading"],["Enhanced","Greyscale, contrast and upscaling for small photos"],["Read twice","Tesseract page and sparse-text modes; the better reading is kept"],["Checked","An image with fewer than 3 readable words is refused, not guessed"]].map((r, i) => `<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span class="pill solid">${i + 1}</span><div><b>${r[0]}</b><div class="muted" style="font-size:13px">${r[1]}</div></div></div>`).join("")}
+       <div class="codehead" style="margin-top:16px"><span>Extracted text · read by OCR</span></div><div class="code">IDENTITY CARD · SAMPLE      SPECIMEN
+Name             Sara Ahmed
+Identity number  42101-1234567-1
+Date of birth    01.01.2000
+NOT A REAL DOCUMENT</div></div></div></div>`},
+  {say:"The text read by OCR goes through the same privacy scan. A person's name and an identity number were found, so the request stays local. The file moves onto the message.",
+   v:() => app({active:"Card photo", thread:user("Summarise this card.", cardThumb) + answer("<p>This is a <b>specimen identity card</b> (marked SPECIMEN, so not a real document). It shows:</p><ul><li>Name: Sara Ahmed</li><li>Identity number: 42101-1234567-1</li><li>Date of birth: 1 January 2000</li></ul><p class=\"muted\" style=\"font-size:14px\">The text was read by OCR, so check the numbers against the card.</p>", ["gpt-oss:20b", "Local", "7.9 s", "$0"], true),
+     panel:details({model:"gpt-oss:20b", tier:"Local", policy:"LLM router (not asked: one eligible model)", privacy:"<b>PERSON</b>, <b>NATIONAL_ID</b> in the OCR text. Cloud removed.", cost:"$0", lat:"7.9 s",
+       expl:"Only one model was eligible after the privacy gate, so it was used directly.",
+       extra:`<div class="kv"><dt>File</dt><dd>specimen_card.jpg, read by OCR (Tesseract 5)</dd><dt>EXIF/GPS</dt><dd>Removed</dd></div>`})})}
+ ]},
+
+ {id:"models", t:"Models & Calibrate", s:"Tiers set by the superadmin", kind:"Illustrative run", steps:[
+  {say:"Everything else lives in Settings, a dialog over the current page. Under Models the superadmin sets one model per tier. Here the cheap tier has just been changed, so its card is uncalibrated.",
+   v:() => settingsApp("Models", tiersPage("before"))},
+  {say:"Calibrate never starts by itself. The superadmin presses it; scored questions are sent at the provider's rate limit, with progress shown, and Stop ends it after the current question.",
+   v:() => settingsApp("Models", tiersPage("running"))},
+  {say:"After 60 questions the cheap tier's card is fitted and routing uses it right away, without retraining Router v2.1.",
+   v:() => settingsApp("Models", tiersPage("done"))}
+ ]},
+
+ {id:"policy", t:"Policy & roles", s:"Router choice, reward, RBAC", kind:"Illustrative run", steps:[
+  {say:"Policy holds the router choice and the reward settings. The superadmin can switch between rules, Router v1, the calibrated Router v2.1 and the LLM router at any time.",
+   v:() => settingsApp("Policy", policyPage())},
+  {say:"Three roles in one organisation: superadmin, admin and user. Only the superadmin sets models, keys and who may send confidential text to the cloud.",
+   v:() => settingsApp("Users", usersPage(true))},
+  {say:"The master switch overrides everything: with cloud models off, every request stays on the local model, whatever the per-user settings say.",
+   v:() => settingsApp("Users", usersPage(false))}
+ ]},
+
+ {id:"api", t:"Router API", s:"OpenAI-compatible, sr- keys", kind:"Illustrative run", steps:[
+  {say:"The second way in is the router API. A developer creates a SmartRoute key under Settings, API. It is shown once; only its hash is stored.",
+   v:() => settingsApp("API", apiPage(true))},
+  {say:"The API is OpenAI-compatible, so existing client code works by changing the base URL, key and model name to smartroute/auto.",
+   v:() => `<div class="slide fade" style="padding:44px 60px"><div class="eyebrow">Router API</div><h2>Drop-in for existing code</h2><p class="lead" style="margin-bottom:18px">Same routing, same privacy gate, same audit as the chat.</p>
+     <div class="grid2"><div><div class="codehead"><span>curl</span></div><div class="code">curl https://&lt;gateway&gt;/v1/chat/completions \\
+  -H "Authorization: Bearer sr-7Qm2…kV9d" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": <span class="a">"smartroute/auto"</span>,
+    "messages": [{"role": "user",
+      "content": "Summarise our refund policy
+                  in three bullet points."}]
+  }'</div></div>
+     <div><div class="codehead"><span>Python (OpenAI client)</span></div><div class="code">from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://&lt;gateway&gt;/v1",
+    api_key="sr-7Qm2…kV9d",
+)
+reply = client.chat.completions.create(
+    model=<span class="a">"smartroute/auto"</span>,
+    messages=[{"role": "user",
+               "content": "Summarise ..."}],
+)
+print(reply.choices[0].message.content)</div></div></div></div>`},
+  {say:"The response is a normal chat completion, plus a smartroute object that says which model answered, why, and at what cost and latency. Feedback can be sent back to improve the cards.",
+   v:() => `<div class="slide fade" style="padding:40px 60px"><div class="eyebrow">Response</div><h2>Every answer explains its route</h2>
+     <div class="grid2" style="margin-top:16px"><div><div class="codehead"><span>HTTP 200 · body (shortened)</span></div><div class="code">{
+  "object": "chat.completion",
+  "model": "cheap",
+  "choices": [{ "message": { "role": "assistant",
+      "content": "- Refunds within 30 days ..." } }],
+  "usage": { "prompt_tokens": 412, "completion_tokens": 96 },
+  <span class="a">"smartroute"</span>: {
+    "event_id": "7f3c…e21a", "model": "cheap",
+    "served_model": "gemini-3.5-flash-lite",
+    "tier": "cheap", "is_local": false,
+    "policy": "calibrated",
+    "explanation": "Router v2.1: ... highest reward",
+    "cost_usd": 0.00036, "latency_ms": 1610,
+    "sensitive": false, "entity_types": []
+  }
+}</div></div>
+     <div><div class="codehead"><span>Headers and feedback</span></div><div class="code"><span class="c"># response headers</span>
+X-SmartRoute-Model: cheap
+X-SmartRoute-Event-Id: 7f3c…e21a
+
+<span class="c"># optional rating (1–5), updates the router</span>
+curl https://&lt;gateway&gt;/v1/feedback \\
+  -H "Authorization: Bearer $SR_KEY" \\
+  -d '{"event_id": "7f3c…e21a", "correctness": 5,
+       "relevance": 5, "completeness": 4,
+       "usefulness": 5}'</div>
+     <div class="card" style="box-shadow:none;padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.5">Confidential text gets <b>HTTP 403 privacy_policy_block</b> when no permitted model can answer (chapter 5). If no model is available at all: <b>503 no_eligible_model</b>.</div></div></div></div>`}
+ ]},
+
+ {id:"results", t:"Results", s:"E1, E2, privacy suite", kind:"Measured", steps:[
+  {say:"How we evaluated. 5,792 answers from four models, graded by judges or, for the hard set, by unit tests and exact answers. The test split, 291 requests, was never used for training.",
+   v:() => `<div class="slide fade"><div class="eyebrow">Evaluation setup</div><h2>What was measured</h2><p class="lead">Router v2.1 (v2-2026-11-30-83c41eca), test split of 291 requests, 95% bootstrap intervals clustered by paper or document.</p>
+     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+      <div class="card kpi"><div class="v">5,792</div><div class="l">graded answers from 4 models</div></div>
+      <div class="card kpi"><div class="v">600</div><div class="l">hard items graded without judges: QuALITY, FinQA, MATH-500, MMLU-Pro, HumanEval, MBPP</div></div>
+      <div class="card kpi"><div class="v">2</div><div class="l">judges on free-form answers (66% identical grades, r = 0.78)</div></div>
+      <div class="card kpi"><div class="v">200</div><div class="l">cases in the privacy suite</div></div></div>
+     <div class="card" style="box-shadow:none;padding:16px 20px;margin-top:22px;font-size:14px;line-height:1.6"><b>Honest scope.</b> In the evaluation the cheap and strong tiers were local stand-ins (qwen3.5:9b, phi4:14b) with simulated cloud prices and latency. The LLM router was added on 5 December and is not part of this evaluation.</div></div>`},
+  {say:"Same models, test split. Router v2.1 has the highest quality of any router, 0.706. On reward the free local model alone is strong, because it is both accurate and free; the per-tier ridge retrained on this data is the best on reward.",
+   v:() => `<div class="slide fade" style="padding:40px 60px"><div class="eyebrow">E1 · same models · 291 test requests</div><h2>Quality and reward by policy</h2><div style="margin-top:18px">${e1Chart()}</div>
+     <div class="note">Router v1 = frozen v3 weights from the server. Oracle = best possible choice per request (an upper bound, not a router).</div></div>`},
+  {say:"The differences with intervals. Router v2.1 beats Router v1 on reward and quality, and both intervals exclude zero. It is 0.029 below the per-tier ridge retrained on the same data; its advantage is model swaps, next.",
+   v:() => `<div class="slide fade" style="padding:40px 60px"><div class="eyebrow">E1 · paired differences, 95% CI</div><h2>Significant gain over Router v1</h2><div style="margin-top:20px">${ciChart()}</div>
+     <div class="grid3" style="margin-top:16px">
+      <div class="card kpi"><div class="v">0.600</div><div class="l">Router v2.1 quality on hard documents (best of all routers)</div></div>
+      <div class="card kpi"><div class="v">0.806</div><div class="l">on hard items (maths, MMLU-Pro, code), equal to the best single model</div></div>
+      <div class="card kpi"><div class="v">0.665</div><div class="l">AUC of the predictor; 0.591 without question difficulty</div></div></div></div>`},
+  {say:"A never-seen model, llama 3.2 3B, swapped into each tier. After 60 calibration questions Router v2.1 recovers most of a full retrain: plus 0.098 quality in the local tier and plus 0.047 in the cheap tier.",
+   v:() => `<div class="slide fade" style="padding:40px 60px"><div class="eyebrow">E2 · model swap · quality</div><h2>60 questions instead of a retrain</h2><div style="margin-top:16px">${e2Chart()}</div>
+     <div class="note">Local +0.098 [+0.056, +0.141]; cheap +0.047 [+0.017, +0.078]; strong +0.004 (not significant). With only 20–40 questions the cheap swap got worse (E3), so 60 is the default.</div></div>`},
+  {say:"The privacy suite. Regex alone missed every person's name. With Presidio and GLiNER all ten were found and nothing was sent where it should not be. The cost is over-blocking: 14 of 50 harmless academic texts were kept local.",
+   v:() => `<div class="slide fade"><div class="eyebrow">Privacy suite · 200 cases</div><h2>No unauthorised dispatch</h2><p class="lead">Measured on the GPU server with the full detector stack.</p>
+     <div class="grid3">
+      <div class="card kpi"><div class="v">0</div><div class="l">unauthorised cloud dispatches</div></div>
+      <div class="card kpi"><div class="v">10 / 10</div><div class="l">person names found with Presidio + GLiNER (regex alone: 0 / 10)</div></div>
+      <div class="card kpi"><div class="v">14 / 50</div><div class="l">harmless academic texts over-blocked (numbers read as IDs). Open decision for FYP-II.</div></div></div>
+     <p class="lead" style="margin-top:24px;font-size:17px">Over-blocking errs on the safe side: the text stays on our server and is still answered by the local model.</p></div>`}
+ ]},
+
+ {id:"stack", t:"Stack & next", s:"How it is built, limits, FYP-II", kind:"Concept", steps:[
+  {say:"How it is built: a FastAPI backend with one pipeline for chat, the API and the benchmark; a Next.js interface; Ollama for local models; Presidio and GLiNER for detection; Tesseract or Unlimited-OCR for OCR.",
+   v:() => `<div class="slide fade"><div class="eyebrow">Implementation</div><h2>Stack</h2><p class="lead">Self-hosted. 258 automated tests.</p>
+     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+      ${[["code","Backend","FastAPI, SQLAlchemy; PostgreSQL in Docker or SQLite; JWT sessions; encrypted provider keys"],
+         ["doc","Interface","Next.js 15, Tailwind; chat, Settings dialog, Markdown answers, light and dark themes"],
+         ["server","Models","Ollama (gpt-oss:20b, qwen3:1.7b router); Gemini, Claude, Azure OpenAI and OpenAI-compatible providers"],
+         ["shield","Privacy","Regex, Presidio, GLiNER; fail-closed gate; final outbound check; audit with SHA-256"],
+         ["route","Routing","Router v2.1 (IRT, NumPy), LLM router, Router v1 ridge, epsilon-greedy, LinUCB with budget pacing"],
+         ["image","Documents","PDF and text extraction, BM25 passages; OCR: Tesseract, or Unlimited-OCR on vLLM"]].map(x => `<div class="card pcard"><div class="ic">${ic(x[0], 20)}</div><h3>${x[1]}</h3><p>${x[2]}</p></div>`).join("")}</div></div>`},
+  {say:"What we say plainly: the limits, and the plan for FYP-II.",
+   v:() => `<div class="slide fade"><div class="eyebrow">Limits and next steps</div><h2>FYP-II</h2>
+     <div class="grid2" style="margin-top:14px">
+      <div class="card pcard"><h3>Limits today</h3><p style="line-height:1.75">• The evaluation used local stand-ins with simulated cloud prices.<br>• Quality labels come from judges; 108 blinded answers are ready for two human raters.<br>• The LLM router is not yet in the offline evaluation.<br>• Detectors over-block 14 of 50 harmless texts.<br>• OCR was added after the proposal (scope change).</p></div>
+      <div class="card pcard"><h3>Next</h3><p style="line-height:1.75">• Real cloud tiers: recollect answers, recalibrate C_ref.<br>• Human ratings and judge agreement.<br>• Evaluate the LLM router against Router v2.1.<br>• Decide structured identifiers: regex only or ML detectors.<br>• Docker Compose on Linux with Unlimited-OCR on vLLM.</p></div></div>
+     <p class="lead" style="margin-top:26px;font-size:18px">Thank you. Questions?</p></div>`}
+ ]}
+];
+
+/* ------------------------------------------------------------------ player */
+const $ = id => document.getElementById(id);
+let ci = 0, si = 0, timers = [], playing = null;
+
+function clearTimers(){ timers.forEach(t => clearInterval(t)); timers.forEach(t => clearTimeout(t)); timers = []; }
+function runEffects(){
+  // typing in the composer
+  document.querySelectorAll("[data-type]").forEach(el => {
+    const text = el.getAttribute("data-type"); let n = 0;
+    const t = setInterval(() => {
+      n = Math.min(text.length, n + 2);
+      el.innerHTML = text.slice(0, n) + '<span class="caret"></span>';
+      if (n >= text.length) clearInterval(t);
+    }, 28);
+    timers.push(t);
+  });
+  // status line: Routing -> Thinking (model) -> Writing, with a seconds counter
+  document.querySelectorAll("[data-status]").forEach(el => {
+    const model = el.getAttribute("data-status"), t0 = Date.now();
+    const draw = () => {
+      const s = (Date.now() - t0) / 1000, ph = s < 1.4 ? 0 : s < 4.2 ? 1 : 2;
+      const lbl = ["Routing", "Thinking · " + model, "Writing"][ph];
+      el.innerHTML = `<span class="spin"></span><span>${lbl}</span><span class="faint">${Math.floor(s)} s</span>
+        <span class="steps" style="margin-left:10px">${["Routing", "Thinking", "Writing"].map((x, i) => `<span class="${i === ph ? "on" : i < ph ? "done" : ""}">${x}</span>`).join("")}</span>`;
+    };
+    draw(); timers.push(setInterval(draw, 200));
+  });
+}
+function rail(){
+  $("rail").innerHTML = "<h4>Chapters</h4>" + CH.map((c, i) => `<button class="ch ${i === ci ? "on" : ""}" data-ch="${i}"><span class="n">${i + 1}</span><span><b>${c.t}</b><small>${c.s}</small></span></button>`).join("");
+}
+function render(push){
+  clearTimers();
+  const c = CH[ci], st = c.steps[si];
+  $("canvas").innerHTML = st.v();
+  if (st.after) st.after();
+  runEffects();
+  $("say").textContent = st.say;
+  $("kind").textContent = c.kind;
+  $("ttl").textContent = `${ci + 1} · ${c.t}`;
+  $("counter").textContent = `${si + 1} / ${c.steps.length}`;
+  $("dots").innerHTML = c.steps.map((_, i) => `<span class="dot ${i === si ? "on" : ""}"></span>`).join("");
+  rail();
+  const h = "#" + c.id + (si ? "/" + (si + 1) : "");
+  if (push !== false && location.hash !== h) history.replaceState(null, "", h);
+  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goId(b.getAttribute("data-go")));
+}
+function go(c, s){ ci = Math.max(0, Math.min(CH.length - 1, c)); si = Math.max(0, Math.min(CH[ci].steps.length - 1, s || 0)); render(); }
+function goId(id){ const i = CH.findIndex(c => c.id === id); if (i >= 0) go(i, 0); }
+function next(){ if (si < CH[ci].steps.length - 1) { si++; render(); } else if (ci < CH.length - 1) { ci++; si = 0; render(); } else stopPlay(); }
+function prev(){ if (si > 0) { si--; render(); } else if (ci > 0) { ci--; si = CH[ci].steps.length - 1; render(); } }
+function fromHash(){
+  const m = location.hash.replace("#", "").split("/");
+  const i = CH.findIndex(c => c.id === m[0]);
+  if (i >= 0) { ci = i; si = Math.max(0, Math.min(CH[i].steps.length - 1, (parseInt(m[1], 10) || 1) - 1)); }
+  render(false);
+}
+function fit(){
+  const st = $("stage"), w = st.clientWidth, h = st.clientHeight, k = Math.min(w / 1280, h / 720);
+  const cv = $("canvas");
+  cv.style.transform = `scale(${k})`;
+  cv.style.left = ((w - 1280 * k) / 2) + "px";
+  cv.style.top = ((h - 720 * k) / 2) + "px";
+}
+function setTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  $("bTheme").innerHTML = ic(t === "dark" ? "sun" : "moon", 17);
+  try { localStorage.setItem("sr-demo-theme", t); } catch (e) {}
+}
+function playBtn(){ $("bPlay").innerHTML = playing ? ic("pause", 15) + "Pause" : ic("play", 15) + "Play"; $("bPlay").classList.toggle("on", !!playing); }
+function startPlay(){ playing = setInterval(next, 7000); playBtn(); }
+function stopPlay(){ clearInterval(playing); playing = null; playBtn(); }
+
+$("bPrev").innerHTML = ic("left", 17); $("bNext").innerHTML = ic("right", 17); $("bPresent").innerHTML = ic("expand", 16);
+$("bPrev").onclick = prev; $("bNext").onclick = next;
+$("bPlay").onclick = () => playing ? stopPlay() : startPlay();
+$("bTheme").onclick = () => setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+$("bPresent").onclick = () => { $("shell").classList.toggle("present"); setTimeout(fit, 0); };
+$("bHelp").onclick = () => $("help").classList.add("on");
+$("help").onclick = () => $("help").classList.remove("on");
+$("rail").onclick = e => { const b = e.target.closest("[data-ch]"); if (b) go(+b.getAttribute("data-ch"), 0); };
+$("stage").onclick = e => { if (e.target.closest("button,input,a")) return; };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
+  const k = e.key;
+  if (k === "ArrowRight" || k === " ") { e.preventDefault(); next(); }
+  else if (k === "ArrowLeft") { e.preventDefault(); prev(); }
+  else if (k === "PageDown") { e.preventDefault(); go(ci + 1, 0); }
+  else if (k === "PageUp") { e.preventDefault(); go(ci - 1, 0); }
+  else if (k === "Home") go(0, 0);
+  else if (/^[0-9]$/.test(k)) { const n = k === "0" ? 9 : +k - 1; if (n < CH.length) go(n, 0); }
+  else if (k === "a" || k === "A") playing ? stopPlay() : startPlay();
+  else if (k === "t" || k === "T") $("bTheme").click();
+  else if (k === "p" || k === "P") $("bPresent").click();
+  else if (k === "f" || k === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+  else if (k === "?") $("help").classList.toggle("on");
+  else if (k === "Escape") $("help").classList.remove("on");
+});
+window.addEventListener("resize", fit);
+window.addEventListener("hashchange", fromHash);
+
+let theme = new URLSearchParams(location.search).get("theme");
+if (!theme) { try { theme = localStorage.getItem("sr-demo-theme"); } catch (e) {} }
+setTheme(theme === "dark" ? "dark" : "light");
+if (new URLSearchParams(location.search).get("present") === "1") $("shell").classList.add("present");
+playBtn();
+fromHash();
+fit();
+})();
+</script>
+</body>
+</html>

@@ -51,7 +51,7 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
 | 5 | **Privacy** | `My CNIC is 42101-1234567-1, draft a cover letter for a bank job.` | Only the local model was eligible, so the router model was not even asked ("one eligible model"). Settings → Audit: entity types, SHA-256 hash and masked preview; the raw text is never stored. |
 | 6 | **OCR** | "+" → upload a photo of a printed page (or the SPECIMEN card from the prototype), then ask `What does this document say?` | The text was read on Kaggle by Tesseract (local, on the CPU) and EXIF/GPS was stripped. Detected personal data keeps it local. Use a clear, flat, well-lit photo: Tesseract is weaker on angled or handwritten text. |
 | 7 | **Router API** | Settings → API → create an `sr-` key, then show the quick-start `curl` | The OpenAI-compatible `/v1/chat/completions` uses the same routing and privacy gate. |
-| 8 | **Results** | Slides | Router v2.1: highest quality of any router (0.706), +0.041 reward over Router v1 (CI excludes 0). With a swapped-in model, 60 calibration questions recover most of a full retrain. |
+| 8 | **Results** | `FYP Prototypes/SmartRoute_Jury_Demo.html#results` (or the slides) | Router v2.1: highest quality of any router (0.706), +0.041 reward over Router v1 (CI excludes 0). With a swapped-in model, 60 calibration questions recover most of a full retrain. |
 
 ## The LLM router in one paragraph (for the slides)
 
@@ -80,4 +80,5 @@ The answer is constrained by a JSON schema whose `model` field can only be one o
 | A Gemini tier errors, or prints `HTTP 429` (free-tier limit) | The gateway retries another allowed tier on its own. Wait a minute before the next request. |
 | The details say "router model unavailable" | Router v2.1 chose the model instead; keep going. Kaggle cell 10 shows whether Ollama is running. |
 | The interface shows a network error | The tunnel URL changed, or the session stopped. Check Kaggle cell 10, then update `frontend/.env.local` and restart `npm run dev`. |
+| Kaggle will not start, or there is no time to recover | Present `FYP Prototypes/SmartRoute_Jury_Demo.html` instead: it runs offline and covers every step of this script (chapters 2–9). |
 | Kaggle session ended (12-hour limit, or idle) | Run All again with the `smartroute.db` dataset attached (about 25 minutes). |

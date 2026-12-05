@@ -237,7 +237,9 @@ class LlmRoutingPolicy:
             if "predicted_quality" in p0:
                 p["prior_quality"] = p0["predicted_quality"]
             parts[c.name] = p
-        best_by_equation = max(parts, key=lambda n: parts[n]["total"])
+        # The floor applies first, as the prompt says: a model below it counts only if no model reaches it.
+        allowed = [n for n in parts if not parts[n]["below_floor"]] or list(parts)
+        best_by_equation = max(allowed, key=lambda n: parts[n]["total"])
         text = f"LLM router ({choice.router_model}, {choice.latency_s:.1f} s): {choice.reason or 'no reason given'}"
         if best_by_equation != choice.model:
             text += f" (its own estimates give the highest reward to {best_by_equation})"

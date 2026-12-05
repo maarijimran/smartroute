@@ -4,7 +4,7 @@ Last updated: 30 November 2026 (Router v2.1 trained with the hard set and active
 
 ## Where things stand
 
-The gateway, both phases of the product (chat interface and router API), role-based access control, the confidential audit log, the web interface and the evaluation scripts are written and covered by 257 tests.
+The gateway, both phases of the product (chat interface and router API), role-based access control, the confidential audit log, the web interface and the evaluation scripts are written and covered by 258 tests.
 
 - **26 November, GPU server:** the first real run, with real local models, the QASPER workload, 1,764 collected outcomes, a local correctness judge, Router v1 (frozen ridge) and a first evaluation. See "Server session, 26 November" below.
 - **28–30 November, Kaggle:** Router v2 was trained twice, v2.0 and then v2.1 with a hard set. **Router v2.1 is the default router.** See "Router v2" below and [docs/SmartRoute_Project_Record.md](docs/SmartRoute_Project_Record.md) for every result.
@@ -179,6 +179,12 @@ Plan: [`docs/plan_router_v2.md`](docs/plan_router_v2.md). Query difficulty is le
     - **Verified:** 3 tests.
   - **5 December:** cheap and strong moved to Gemini's free tier (Flash-Lite and Flash) when the `GEMINI_API_KEY` secret is attached; only gpt-oss:20b runs on the GPUs. The notebook checks each model answers, sets C_ref from the price and calibrates both tiers. Calibration now paces calls for free plans (`requests_per_minute` in tier params) and waits out HTTP 429. Not yet run against the real Gemini API.
   - The full stack ran on Kaggle with the laptop frontend through a Cloudflare tunnel.
+  - **5 December, LLM router note fixed:** the "its own estimates give the highest reward to ..." note ignored the quality floor, so it could name a free model the floor had ruled out. It now applies the floor first, as the prompt says (1 test).
+- **Jury demo (5 December):** `FYP Prototypes/SmartRoute_Jury_Demo.html`, one offline file in the current Navy/White and Ink/yellow themes.
+  - **Chapters (11):** overview, easy request, LLM router (real prompt and schema), Router v2.1 with a difficulty slider, privacy and audit, OCR, Models and Calibrate, Policy and roles, Router API, measured results (E1, E2, privacy suite), stack and FYP-II.
+  - **Navigation:** chapter list, arrow keys, number keys, Play, presenter view (P); links open a chapter (`#privacy/3`).
+  - **Honesty:** chat chapters are marked "Illustrative run"; the Results chapter ("Measured") uses only numbers from `results/2026-11-30_router_v2_hard/`.
+  - The older click-through prototype (`SmartRoute_Prototype.html`) is kept.
 - **Interface colours:** Buttercream with Deep teal (light), Ink with Signal yellow (dark), all text pairs checked against WCAG AA; the layout is unchanged.
 - **Settings as a dialog:** Settings opens over the chat (`?settings=<tab>`) with search and icon navigation, instead of a separate page; old addresses redirect; the chat refreshes its files and models when the dialog closes.
 - **Generating status:** Routing → Thinking (with the model; "Still thinking" after 20 s) → Writing, with a seconds counter, because gpt-oss reasons silently before its first word.
@@ -301,7 +307,7 @@ The jury prototype (`FYP Prototypes/SmartRoute_Prototype.html`), its screenshots
 
 ## What was verified on the laptop (before the server run)
 
-- 108 automated tests passed at the time (257 now).
+- 108 automated tests passed at the time (258 now).
 - The server was started for real and called over HTTP: login, model list, router API with and without a CNIC, streaming, audit log.
 - Privacy suite with regex detectors only: 0 enforcement failures in 150 cases that must be blocked; all 80 structured identifiers detected; 3 of 50 harmless lookalikes wrongly blocked.
 - The evaluation script runs end to end on synthetic outcomes.

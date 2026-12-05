@@ -100,6 +100,22 @@ def test_policy_uses_the_models_choice_and_shows_the_reward_it_implies():
     assert d.breakdown["cheap"]["prior_quality"] == 0.6 and d.breakdown["cheap"]["below_floor"]
 
 
+def test_reward_note_respects_the_quality_floor():
+    """The free local model has the highest reward but is below the floor: choosing strong is not flagged."""
+    class Fake:
+        def __init__(self, pick):
+            self.pick = pick
+
+        def choose(self, messages, names):
+            return L.LlmChoice(self.pick, "r", {"local-default": 0.44, "cheap": 0.41, "strong": 0.83}, 0.3, "fake")
+
+    d = L.LlmRoutingPolicy().select("q", INFO, CANDS, CFG, router=Fake("strong"))
+    assert d.breakdown["local-default"]["total"] > d.breakdown["strong"]["total"]
+    assert "highest reward" not in d.explanation
+    d = L.LlmRoutingPolicy().select("q", INFO, CANDS, CFG, router=Fake("cheap"))
+    assert d.explanation.endswith("(its own estimates give the highest reward to strong)")
+
+
 # ------------------------------------------------------------------ inside the gateway
 
 

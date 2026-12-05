@@ -100,7 +100,7 @@ backend/scripts/            build_workload / build_general_set / build_hard_set,
                             evaluate_router_v2, activate_router_v2, run_privacy_suite, snapshot_results, ...
 backend/artifacts/          in git: features.json, frozen_router_v1-3.json (Router v1),
                             router_v2.json (Router v2.1, active), calibration_bank.json (165 questions)
-backend/tests/              257 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
+backend/tests/              258 tests (pytest); conftest forces SQLite, OCR off, ML detectors and embeddings off
 results/                    one folder per run: 2026-11-26 baseline, 2026-11-29 Router v2.0, 2026-11-30 Router v2.1
                             (README, reports, gzipped raw answers); scripts/snapshot_results.py; never edit a committed run
 kaggle/                     router_v2_training.ipynb (generator make_training_notebook.py): resumable training stages
@@ -108,7 +108,7 @@ kaggle/                     router_v2_training.ipynb (generator make_training_no
 docs/                       SmartRoute_Project_Record.md (approach, stack, all results, charts, Mermaid diagrams),
                             SmartRoute_Report_Content.md (SRS/SDS/Final Report content), plan_router_v2.md, next_steps.md
 frontend/                   Next.js 15 + Tailwind; app/(app)/chat, components/settings-dialog.tsx + components/settings/*
-FYP Prototypes/             offline jury prototype (HTML), deck (pptx), screenshots, presenter README
+FYP Prototypes/             SmartRoute_Jury_Demo.html (jury demo, 11 chapters), older prototype (HTML), decks (pptx), screenshots, README
 ```
 
 ## Commands
@@ -117,7 +117,7 @@ FYP Prototypes/             offline jury prototype (HTML), deck (pptx), screensh
 # backend
 cd backend && python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt     # + requirements-ml.txt on the server
-python -m pytest -q                                          # expect 257 passed
+python -m pytest -q                                          # expect 258 passed
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 python scripts/activate_router_v2.py --check                 # an existing database: is Router v2 usable? then without --check to switch
 
@@ -163,6 +163,7 @@ docker compose up -d --build
 - **Branding:** keep the SmartRoute name and its own route-mark logo. Do not use Anthropic's name or logo.
 - **Wording:** short labels, one or two words. No "AI" wording in the interface. The mock model answers `Demo response (<model>).`
 - **New chat flow:** the first message creates the session and updates the URL with `window.history.replaceState` (`/chat?c=<id>`) so the stream is not interrupted. Pages that use `useSearchParams` are wrapped in `<Suspense>`.
+- **Jury demo:** `FYP Prototypes/SmartRoute_Jury_Demo.html` is the presentation demo (5 December): one offline file, current themes, 11 chapters. Open a chapter with `#<id>` or `#<id>/<step>` (ids: overview, easy, llm, router, privacy, ocr, models, policy, api, results, stack); `?theme=dark`, `?present=1`. Keys: arrows, 1–9/0, A (play), P (presenter view), T (theme). Chat chapters are "Illustrative run"; Results uses only committed numbers. It keeps the "Demo" tag and the SPECIMEN marks.
 - **Prototype:** `FYP Prototypes/SmartRoute_Prototype.html` mirrors the app and must stay a single offline file. Its URL parameters are `?step=N&panel=0&theme=dark|light&menu=acct|plus&sidebar=0`. It keeps the "Demo" tag and the SPECIMEN marks on the fake CNIC card.
 
 ## Research settings to remember

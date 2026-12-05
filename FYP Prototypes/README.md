@@ -1,13 +1,33 @@
 # SmartRoute jury prototypes
 
+## Jury demo (use this one)
+
+`SmartRoute_Jury_Demo.html` is the presentation demo for the FYP-I evaluation (7 December). Open it in Chrome or Edge; it needs no internet and no server.
+
+- **Chapters:** 1 Overview · 2 Easy request · 3 LLM router · 4 Router v2.1 (with a difficulty slider) · 5 Privacy · 6 OCR · 7 Models & Calibrate · 8 Policy & roles · 9 Router API · 10 Results · 11 Stack & next.
+- **Moving around:**
+  - Right arrow or Space: next step; left arrow: back.
+  - 1–9 and 0: jump to chapters 1–10; Page Up/Down: previous/next chapter. Or click a chapter in the list.
+  - A or Play: steps through everything, 7 seconds a step.
+  - P: presenter view (only the stage, no chapter list or notes). T: light/dark. F: full screen.
+- **Direct links:** add `#privacy`, `#results/3` and so on to open a chapter or step; `?theme=dark` for the dark theme, `?present=1` to start in presenter view.
+- **Notes:** the line under the stage is what to say for each step.
+- **What is real:**
+  - The chat chapters are marked **Illustrative run**: the screens, prompt format, schema, reward maths and API shapes match the code, but the answers and timings are prepared.
+  - The **Results** chapter is marked **Measured**: every number comes from `results/2026-11-30_router_v2_hard/`.
+  - The identity card is a SPECIMEN with a fictional name and the demo number.
+
+## Other files
+
 | File | What it is |
 |---|---|
+| `SmartRoute_Jury_Demo.html` | The jury demo above |
 | `SmartRoute_Jury_Presentation.pptx` | 16-slide deck with speaker notes on every slide (about 20 minutes) |
 | `SmartRoute_Routing_Techniques.pptx` | 60-slide deck: every routing technique from the map (A1–A8, B9–B10, C11–C13, D1–D4) simulated step by step on one shared example, with Morph transitions and speaker notes. Present it in slide-show mode to see the animation |
 | `SmartRoute_Prototype.html` | Clickable prototype of the real screens. Open it in Chrome or Edge; it needs no internet and no server |
 | `screens/` | Screenshots of each demo step plus the new-chat screen (light theme); `screens/dark/` has the same set in the dark theme |
 
-## Running the live demo
+## Running the older prototype
 
 1. Open `SmartRoute_Prototype.html` in Chrome or Edge, full screen (F11).
 2. Press **Start** in the small dark panel at the bottom left, then **Next** for each step. Each step signs in as the right account, types the message and shows the decision. The panel shows only the step name; the narration is in the table below.
