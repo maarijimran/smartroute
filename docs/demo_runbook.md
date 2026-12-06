@@ -4,7 +4,7 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
 
 **What runs where:**
 - **Kaggle:** gpt-oss:20b is the local tier, qwen3:1.7b is the router model, and Tesseract (a small OCR program on the CPU) reads images. The privacy detectors also run here.
-- **Gemini free tier:** the cheap tier (Flash-Lite) and the strong tier (Flash).
+- **Cloud:** the cheap tier is Gemini Flash-Lite (free tier). The strong tier is Mistral Medium when the `MISTRAL_API_KEY` secret is attached, otherwise Gemini Flash. Each tier has its own key.
 - **Laptop:** the web interface only.
 
 ## Sunday: one full rehearsal run
@@ -15,10 +15,11 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
    - `SMARTROUTE_ENCRYPTION_KEY` (must be the same value every time)
    - `SMARTROUTE_ADMIN_PASSWORD`
    - `GEMINI_API_KEY` (free key from https://aistudio.google.com/apikey)
+   - `MISTRAL_API_KEY` (optional, for a Mistral strong tier; from https://console.mistral.ai, API Keys)
 2. **Start it:** Settings → Accelerator **GPU T4 ×2**, Internet **On**, then **Run All**. It takes about 25 minutes. Check:
    - **Cell 3** prints a `tesseract 5.x` version line.
    - **Cell 5** prints `OCR self-test ... passed` and `OCR on (Tesseract)`. If it prints `OCR stays OFF`, the rest still works; send the cell's output to Claude.
-   - **Cell 7** prints a `cheap tier:` and a `strong tier:` line with a Gemini model, `C_REF=0.00141`, and `Active router: calibrated -> llm`.
+   - **Cell 7** prints a `cheap tier:` line with a Gemini model and a `strong tier:` line with a Mistral model (or Gemini without the Mistral key), a `C_REF=` line (0.00141 for Gemini Flash, 0.00281 for Mistral Medium), and `Active router: calibrated -> llm`.
    - **Cell 8** prints `Warm-up:` and one line each for local, cheap and strong with `ok` and a short reply. It sends "hi" to each tier through the gateway and deletes those chats afterwards.
 3. **Connect the laptop:** cell 9 prints the tunnel URL. Give it to Claude, or put it in `frontend/.env.local` as `NEXT_PUBLIC_API_URL=<url>` and run `npm run dev` in `frontend/`.
 4. **Calibration:** in Settings → Models, press **Calibrate** on cheap, then on strong.

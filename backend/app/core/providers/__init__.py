@@ -35,6 +35,7 @@ class Vendor:
     needs_key: bool = True
     needs_base_url: bool = False  # Endpoint from credential
     max_tokens_field: str = "max_tokens"
+    stream_usage: bool = True  # Sends stream_options
 
 
 VENDORS: dict[str, Vendor] = {
@@ -47,6 +48,8 @@ VENDORS: dict[str, Vendor] = {
     ),
     "openrouter": Vendor("OpenRouter", "openai_compat", "https://openrouter.ai/api/v1"),
     "groq": Vendor("Groq", "openai_compat", "https://api.groq.com/openai/v1"),
+    # Strict validation: no stream_options; usage arrives anyway.
+    "mistral": Vendor("Mistral", "openai_compat", "https://api.mistral.ai/v1", stream_usage=False),
     "deepseek": Vendor("DeepSeek", "openai_compat", "https://api.deepseek.com/v1"),
     "together": Vendor("Together AI", "openai_compat", "https://api.together.xyz/v1"),
     "openai_compatible": Vendor("Other OpenAI-compatible endpoint", "openai_compat", needs_base_url=True),
@@ -98,4 +101,4 @@ def build_provider(spec: ModelSpec, cred: CredentialSpec | None) -> Provider:
 
     from .http_adapters import OpenAICompatProvider
 
-    return OpenAICompatProvider(base_url, cred.api_key, timeout, vendor.max_tokens_field)
+    return OpenAICompatProvider(base_url, cred.api_key, timeout, vendor.max_tokens_field, vendor.stream_usage)

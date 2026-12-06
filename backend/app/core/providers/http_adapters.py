@@ -32,15 +32,24 @@ def _raise_for_status(response: httpx.Response) -> None:
         raise ProviderError(f"HTTP {response.status_code}: {body}", status=response.status_code)
 
 
+def _text(content) -> str | None:
+    """Delta content: a string, or a list of typed parts (Mistral); thinking parts are skipped."""
+    if isinstance(content, list):
+        return "".join(p.get("text") or "" for p in content if isinstance(p, dict) and p.get("type") == "text") or None
+    return content
+
+
 class OpenAICompatProvider(Provider):
     """Any endpoint that implements POST {base_url}/chat/completions with SSE streaming:
-    OpenAI, OpenRouter, Groq, DeepSeek, Together, Gemini's OpenAI-compatible endpoint."""
+    OpenAI, OpenRouter, Groq, DeepSeek, Together, Mistral, Gemini's OpenAI-compatible endpoint."""
 
-    def __init__(self, base_url: str, api_key: str, timeout_s: float, max_tokens_field: str = "max_tokens"):
+    def __init__(self, base_url: str, api_key: str, timeout_s: float, max_tokens_field: str = "max_tokens",
+                 stream_usage: bool = True):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.timeout_s = timeout_s
         self.max_tokens_field = max_tokens_field
+        self.stream_usage = stream_usage
 
     def _url(self, req: ChatRequest) -> str:
         return f"{self.base_url}/chat/completions"
@@ -50,7 +59,7 @@ class OpenAICompatProvider(Provider):
 
     def _body(self, req: ChatRequest) -> dict:
         body: dict = {"model": req.model_id, "messages": req.messages, "stream": True}
-        if req.params.get("stream_usage", True):
+        if req.params.get("stream_usage", self.stream_usage):
             body["stream_options"] = {"include_usage": True}
         body[req.params.get("max_tokens_field", self.max_tokens_field)] = req.max_tokens
         if req.temperature is not None:
@@ -83,7 +92,7 @@ class OpenAICompatProvider(Provider):
                         if chunk.get("usage"):
                             usage = chunk["usage"]
                         for choice in chunk.get("choices") or []:
-                            piece = (choice.get("delta") or {}).get("content")
+                            piece = _text((choice.get("delta") or {}).get("content"))
                             if piece:
                                 parts.append(piece)
                                 yield piece
