@@ -140,6 +140,7 @@ docker compose up -d --build
   - **Prices:** Gemini's paid list prices, used for routing and cost figures; the free tier bills nothing. Free-tier prompts may be used by Google, so use demo data only.
   - **Without the key:** set cloud tiers in Settings → Models, then Calibrate. `STAND_IN_TIERS = True` brings back the qwen3.5:9b / phi4:14b stand-ins.
 - **Running it:** Run All in the editor (not Save Version), then put the printed tunnel URL in `frontend/.env.local` as `NEXT_PUBLIC_API_URL` and run `npm run dev` on the laptop. The URL changes every session.
+- **Warm-up and updates (6 December):** cell 8 sends "hi" to the local, cheap and strong tiers through the gateway (pinned, one throwaway chat each, deleted afterwards) and prints each status and time. Cell 12 (`UPDATE_NOW = True`) pulls the code and restarts only the backend; models and tunnel URL stay. A Gemini probe that times out is retried once instead of skipping the model.
 
 ## Web interface conventions (the user asked for these)
 

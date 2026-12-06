@@ -19,6 +19,7 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
    - **Cell 3** prints a `tesseract 5.x` version line.
    - **Cell 5** prints `OCR self-test ... passed` and `OCR on (Tesseract)`. If it prints `OCR stays OFF`, the rest still works; send the cell's output to Claude.
    - **Cell 7** prints a `cheap tier:` and a `strong tier:` line with a Gemini model, `C_REF=0.00141`, and `Active router: calibrated -> llm`.
+   - **Cell 8** prints `Warm-up:` and one line each for local, cheap and strong with `ok` and a short reply. It sends "hi" to each tier through the gateway and deletes those chats afterwards.
 3. **Connect the laptop:** cell 9 prints the tunnel URL. Give it to Claude, or put it in `frontend/.env.local` as `NEXT_PUBLIC_API_URL=<url>` and run `npm run dev` in `frontend/`.
 4. **Calibration:** in Settings → Models, press **Calibrate** on cheap, then on strong.
    - **Nothing starts by itself:** it runs only when you press the button, and **Stop** ends it early.
@@ -34,7 +35,7 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
 
 1. **Start Kaggle:** open the notebook, attach the `smartroute.db` dataset, and **Run All**.
 2. **Point the laptop at it:** when cell 9 prints the new URL, update `frontend/.env.local` and restart `npm run dev`. The URL changes every session.
-3. **Sign in** as `admin@smartroute.local` and send `hi` once, so everything is warm.
+3. **Check the warm-up:** cell 8's `Warm-up:` lines read `ok` for local, cheap and strong. Then sign in as `admin@smartroute.local`. (For an hour, pinning a tier and typing exactly `hi` returns the cached warm-up reply; type something else.)
 4. **Keep open:**
    - a browser tab on the chat;
    - a second tab on Settings → Models;
@@ -80,5 +81,7 @@ The answer is constrained by a JSON schema whose `model` field can only be one o
 | A Gemini tier errors, or prints `HTTP 429` (free-tier limit) | The gateway retries another allowed tier on its own. Wait a minute before the next request. |
 | The details say "router model unavailable" | Router v2.1 chose the model instead; keep going. Kaggle cell 10 shows whether Ollama is running. |
 | The interface shows a network error | The tunnel URL changed, or the session stopped. Check Kaggle cell 10, then update `frontend/.env.local` and restart `npm run dev`. |
+| A warm-up line for cheap or strong says `failed` or `refused` | Gemini quota or key: read cell 7's output. The local tier still works. |
+| A fix was pushed during the session | Kaggle cell 12: set `UPDATE_NOW = True` and run it. It pulls the code and restarts the backend; the models stay loaded and the URL stays the same. |
 | Kaggle will not start, or there is no time to recover | Present `FYP Prototypes/SmartRoute_Jury_Demo.html` instead: it runs offline and covers every step of this script (chapters 2–9). |
 | Kaggle session ended (12-hour limit, or idle) | Run All again with the `smartroute.db` dataset attached (about 25 minutes). |
