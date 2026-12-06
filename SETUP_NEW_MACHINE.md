@@ -1,10 +1,8 @@
 # Set up SmartRoute on a new machine (laptop frontend + Kaggle backend)
 
-This is the setup the team uses for demos: the **backend runs on Kaggle** (GPU T4 ×2), the **web
-interface runs on the laptop**, and the **cheap and strong cloud tiers are set in the web interface**.
-Claude Code: when the user asks to set up this machine, follow the steps in order, run the commands
-yourself, stop and ask where a step needs the user (Kaggle, keys, the tunnel URL), and check each
-"Expect" line before moving on.
+The team's demo setup: the **backend runs on Kaggle** (GPU T4 ×2) behind a Cloudflare tunnel, the
+**web interface runs on the laptop**, and the **cheap and strong cloud tiers are set in the web
+interface** (they are saved in the Kaggle database, not in git).
 
 ```
  Laptop (this machine)                     Kaggle notebook (GPU T4 ×2)                 Cloud
@@ -15,6 +13,88 @@ yourself, stop and ask where a step needs the user (Kaggle, keys, the tunnel URL
                                                                   Presidio + GLiNER, embeddings, Tesseract OCR
                                                                   SQLite: /kaggle/working/smartroute.db
 ```
+
+## Claude Code: the user gave you a backend URL? Do Part A now
+
+The usual case: the user pulled this repo on the **presentation laptop**, Kaggle is already running,
+and they paste the URL from Kaggle cell 9 (`https://<words>.trycloudflare.com`). Do every step of
+Part A yourself, without asking, and report at the end. Ask only if a step fails in a way the table at
+the end of Part A does not cover. Do not change any code, do not commit, do not install Python or
+models: this machine only needs the web interface.
+
+### Part A: presentation laptop, from backend URL to a working app (about 5 minutes)
+
+**A1. Clean the URL.** Keep only `https://<words>.trycloudflare.com`: strip spaces, quotes, a trailing
+`/`, and any path such as `/health`. Call it `URL` below.
+
+**A2. Check the backend before touching the laptop.**
+```bash
+curl -s -m 20 <URL>/health
+```
+Expect `{"status":"ok","version":"0.1.0","env":"development"}`. If not: the Kaggle session stopped or
+the URL is old. Tell the user to run Kaggle cell 10 (status) or Run All again and send the new URL; stop.
+
+**A3. Tools.** Run `git --version`, `node --version`, `npm.cmd --version` (Windows) or `npm --version`.
+- Node missing or older than 20 (Windows): `winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements`,
+  then open a new terminal (or use the full path `C:\Program Files\nodejs\npm.cmd`).
+- On Windows PowerShell always call **`npm.cmd`** (plain `npm` is blocked by the script execution policy).
+
+**A4. Latest code.** In the repo root: `git pull --ff-only` (expect the latest `main`).
+
+**A5. Install the frontend.**
+```bash
+cd frontend
+npm.cmd ci          # macOS/Linux: npm ci ; takes 1–3 minutes
+```
+
+**A6. Point the frontend at the backend.** Write `frontend/.env.local` with exactly one line (overwrite
+the file if it exists; it is git-ignored):
+```
+NEXT_PUBLIC_API_URL=<URL>
+```
+
+**A7. Free port 3000.** The backend accepts requests only from `http://localhost:3000` and
+`http://127.0.0.1:3000`.
+- Windows: `netstat -ano | findstr :3000`. If a process is LISTENING, it is usually an old
+  `next dev`: stop it (`taskkill /PID <pid> /F`) after checking it is `node.exe` (`tasklist /FI "PID eq <pid>"`).
+- If it is not Node, tell the user what holds the port and ask before stopping it.
+
+**A8. Start the frontend** in the background (keep it running; do not wait for it to exit):
+```bash
+npm.cmd run dev     # from frontend/ ; expect "Local: http://localhost:3000" and "Ready"
+```
+If the output says port 3001 or another port, stop it and go back to A7.
+
+**A9. Warm the pages** so the first click in front of the jury is not slow (development mode compiles
+each page on its first visit):
+```bash
+curl -s -o NUL -w "%{http_code}\n" http://localhost:3000/          # macOS/Linux: -o /dev/null
+curl -s -o NUL -w "%{http_code}\n" http://localhost:3000/login
+curl -s -o NUL -w "%{http_code}\n" http://localhost:3000/chat
+```
+Expect 200 (or 307/308 redirects) each, no 500.
+
+**A10. Open it.** Windows: `start http://localhost:3000` (macOS: `open`, Linux: `xdg-open`).
+
+**A11. Report to the user** in a few lines:
+- the URL in use and the `/health` result;
+- "Sign in as **admin@smartroute.local** with the `SMARTROUTE_ADMIN_PASSWORD` from Kaggle Secrets";
+- then check in Settings → Models that local, cheap and strong are **On**; if cheap or strong say
+  "Not set", the Kaggle database was not restored: do Part C, section 6 (set the tiers) with the user;
+- if the Kaggle URL changes later (new session): repeat A2, A6, then restart `npm.cmd run dev` (A7–A9).
+
+| Problem in Part A | Fix |
+|---|---|
+| `/health` fails or times out | Kaggle stopped or the URL is old: ask for the new cell 9 URL |
+| `npm.ps1 cannot be loaded` | use `npm.cmd`, or `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` |
+| `npm ci` fails on the network | retry once; check the internet connection |
+| The app shows "Network error" | wrong URL in `.env.local`, the dev server was not restarted after editing it, or it runs on a port other than 3000 |
+| Sign-in fails | email `admin@smartroute.local`; password from Kaggle Secrets → `SMARTROUTE_ADMIN_PASSWORD`. A restored database keeps the password the admin had when that database was saved |
+
+## Part B and C: the full setup (Kaggle and the web-interface settings)
+
+Use this when Kaggle is not running yet, when the database is new, or to run the tests.
+Steps 1–8 below.
 
 ## Rules for this machine
 
