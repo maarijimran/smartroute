@@ -82,6 +82,8 @@ The answer is constrained by a JSON schema whose `model` field can only be one o
 | Cell 5 prints `OCR stays OFF` | Skip demo step 6. Everything else runs. |
 | A cloud tier errors, or prints `HTTP 429` (free-plan limit) | The gateway retries another allowed tier on its own. Wait a minute before the next request. |
 | The details say "router model unavailable" | Router v2.1 chose the model instead; keep going. Kaggle cell 10 shows whether Ollama is running. |
+| PowerShell says `npm.ps1 cannot be loaded because running scripts is disabled` | Run `npm.cmd run dev` instead, or once: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`. Command Prompt (cmd) also works. |
+| `npm run dev` starts on port 3001, not 3000 | Requests will fail (the backend allows only port 3000). Close the other window using port 3000 and start again. |
 | The interface shows a network error | The tunnel URL changed, or the session stopped. Check Kaggle cell 10, then update `frontend/.env.local` and restart `npm run dev`. |
 | A warm-up line for cheap or strong says `failed` or `refused` | Check that tier's provider, model ID and key in Settings → Models, save, and run cell 12 again. The local tier still works. |
 | A fix was pushed during the session | Kaggle cell 13: set `UPDATE_NOW = True` and run it. It pulls the code and restarts the backend; the models stay loaded and the URL stays the same. |
