@@ -4,39 +4,40 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
 
 **What runs where:**
 - **Kaggle:** gpt-oss:20b is the local tier, qwen3:1.7b is the router model, and Tesseract (a small OCR program on the CPU) reads images. The privacy detectors also run here.
-- **Cloud:** the cheap tier is Gemini Flash-Lite (free tier). The strong tier is Mistral Medium when the `MISTRAL_API_KEY` secret is attached, otherwise Gemini Flash. Each tier has its own key.
+- **Cloud:** the cheap and strong tiers, set by the superadmin in Settings → Models (provider, model, key and prices; each tier has its own key). The notebook does not set them.
 - **Laptop:** the web interface only.
 
 ## Sunday: one full rehearsal run
 
-1. **Kaggle secrets:** in Add-ons → Secrets, check that all five are attached to `smartroute_backend.ipynb`:
+1. **Kaggle secrets:** in Add-ons → Secrets, check that all four are attached to `smartroute_backend.ipynb`:
    - `GITHUB_TOKEN`
    - `SMARTROUTE_SECRET_KEY`
    - `SMARTROUTE_ENCRYPTION_KEY` (must be the same value every time)
    - `SMARTROUTE_ADMIN_PASSWORD`
-   - `GEMINI_API_KEY` (free key from https://aistudio.google.com/apikey)
-   - `MISTRAL_API_KEY` (optional, for a Mistral strong tier; from https://console.mistral.ai, API Keys)
 2. **Start it:** Settings → Accelerator **GPU T4 ×2**, Internet **On**, then **Run All**. It takes about 25 minutes. Check:
    - **Cell 3** prints a `tesseract 5.x` version line.
    - **Cell 5** prints `OCR self-test ... passed` and `OCR on (Tesseract)`. If it prints `OCR stays OFF`, the rest still works; send the cell's output to Claude.
-   - **Cell 7** prints a `cheap tier:` line with a Gemini model and a `strong tier:` line with a Mistral model (or Gemini without the Mistral key), a `C_REF=` line (0.00141 for Gemini Flash, 0.00281 for Mistral Medium), and `Active router: calibrated -> llm`.
-   - **Cell 8** prints `Warm-up:` and one line each for local, cheap and strong with `ok` and a short reply. It sends "hi" to each tier through the gateway and deletes those chats afterwards.
+   - **Cell 7** prints `local tier: gpt-oss:20b` and `Active router: calibrated -> llm`.
+   - **Cell 8** prints `Warm-up:` with `ok` for local; cheap and strong read `not set` until you set them. It sends "hi" to each tier through the gateway and deletes those chats afterwards.
 3. **Connect the laptop:** cell 9 prints the tunnel URL. Give it to Claude, or put it in `frontend/.env.local` as `NEXT_PUBLIC_API_URL=<url>` and run `npm run dev` in `frontend/`.
-4. **Calibration:** in Settings → Models, press **Calibrate** on cheap, then on strong.
+4. **Set the cloud tiers:** sign in as `admin@smartroute.local`, open Settings → Models, and for cheap and for strong choose the provider (for example Google Gemini, Mistral or OpenRouter), the model ID, the API key and the prices per million tokens. Save.
+   - **C_ref:** in Settings → Policy, set C_ref to $0.0075 × (strong price in + strong price out) / 24. For example, Gemini Flash at $0.75/$3.75 gives 0.0014 and Mistral Medium at $1.50/$7.50 gives 0.0028.
+   - **Check them:** run Kaggle cell 12. Its `Warm-up:` lines should read `ok` for local, cheap and strong.
+5. **Calibration:** in Settings → Models, press **Calibrate** on cheap, then on strong.
    - **Nothing starts by itself:** it runs only when you press the button, and **Stop** ends it early.
    - **How long:** about 10 minutes each, until the card shows **calibrated**.
-   - **Avoid chatting meanwhile:** it uses the Gemini free-tier quota.
-5. **Save the calibrated state:**
+   - **Avoid chatting meanwhile:** it uses the providers' free-plan quota.
+6. **Save the calibrated state:**
    - Run cell 11 (it saves the database), then **Save Version** (Quick save).
    - Make a private Kaggle dataset from `smartroute_backup.db`, renamed to `smartroute.db`.
-   - On Monday, attach that dataset and the calibration is not repeated.
-6. **Rehearse the script below once,** end to end.
+   - On Monday, attach that dataset: the tiers, keys, calibration and C_ref come back, and nothing is repeated.
+7. **Rehearse the script below once,** end to end.
 
 ## Monday: 45 minutes before the slot
 
 1. **Start Kaggle:** open the notebook, attach the `smartroute.db` dataset, and **Run All**.
 2. **Point the laptop at it:** when cell 9 prints the new URL, update `frontend/.env.local` and restart `npm run dev`. The URL changes every session.
-3. **Check the warm-up:** cell 8's `Warm-up:` lines read `ok` for local, cheap and strong. Then sign in as `admin@smartroute.local`. (For an hour, pinning a tier and typing exactly `hi` returns the cached warm-up reply; type something else.)
+3. **Check the warm-up:** cell 8's `Warm-up:` lines read `ok` for local, cheap and strong (restored from the dataset). Then sign in as `admin@smartroute.local`. (For an hour, pinning a tier and typing exactly `hi` returns the cached warm-up reply; type something else.)
 4. **Keep open:**
    - a browser tab on the chat;
    - a second tab on Settings → Models;
@@ -46,7 +47,7 @@ The live demo runs the backend on Kaggle and the web interface on the laptop.
 
 | # | Show | Type or click | Point out |
 |---|---|---|---|
-| 1 | **Tiers** | Settings → Models | Local, cheap and strong: one model each, set only by the superadmin. Each card is **calibrated**: Router v2 learned the new Gemini models from about 60 scored questions, without retraining. |
+| 1 | **Tiers** | Settings → Models | Local, cheap and strong: one model each, set only by the superadmin. Each card is **calibrated**: Router v2 learned the new cloud models from about 60 scored questions, without retraining. |
 | 2 | **Easy request** | `What is the capital of France?` | Details → Decision: the LLM router's one-line reason. Score table: Q, cost and speed per model. A cheap or local model wins. |
 | 3 | **Hard request** | `Find all positive integers n such that n^2 + 12n - 2007 is a perfect square. Show every step.` | The router model raises Q for the stronger models. The status line reads Routing → Thinking → Writing. |
 | 4 | **Router v2.1 vs LLM router** | Settings → Policy → Router: **Calibrated**, then send the hard request again | The same score table, now from Router v2.1's learned difficulty × ability model (the evaluated router). Switch back to **LLM router** afterwards. |
@@ -68,7 +69,7 @@ The answer is constrained by a JSON schema whose `model` field can only be one o
 ## Say plainly if asked
 
 - **The LLM router is new (5 December):** it is not part of the offline evaluation. The reported results are Router v1 vs Router v2.1. The LLM router can be evaluated the same way on Kaggle in FYP-II.
-- **The evaluation used local stand-ins:** the cheap and strong tiers were local models with simulated cloud prices and latency. Gemini in the demo has real latency; its costs are shown at Gemini's paid list price, although the free tier bills nothing.
+- **The evaluation used local stand-ins:** the cheap and strong tiers were local models with simulated cloud prices and latency. The cloud models in the demo have real latency; their costs are shown at the paid list prices entered in Settings → Models, although free plans bill nothing.
 - **OCR is a scope change:** the proposal excluded OCR.
   - **Demo:** uses Tesseract, a light CPU engine.
   - **GPU server:** the design targets `baidu/Unlimited-OCR` on vLLM, which handles complex layouts and tables better; the backend supports both (`SMARTROUTE_OCR_BACKEND=tesseract|vllm`).
@@ -79,10 +80,10 @@ The answer is constrained by a JSON schema whose `model` field can only be one o
 | Problem | Do this |
 |---|---|
 | Cell 5 prints `OCR stays OFF` | Skip demo step 6. Everything else runs. |
-| A Gemini tier errors, or prints `HTTP 429` (free-tier limit) | The gateway retries another allowed tier on its own. Wait a minute before the next request. |
+| A cloud tier errors, or prints `HTTP 429` (free-plan limit) | The gateway retries another allowed tier on its own. Wait a minute before the next request. |
 | The details say "router model unavailable" | Router v2.1 chose the model instead; keep going. Kaggle cell 10 shows whether Ollama is running. |
 | The interface shows a network error | The tunnel URL changed, or the session stopped. Check Kaggle cell 10, then update `frontend/.env.local` and restart `npm run dev`. |
-| A warm-up line for cheap or strong says `failed` or `refused` | Gemini quota or key: read cell 7's output. The local tier still works. |
-| A fix was pushed during the session | Kaggle cell 12: set `UPDATE_NOW = True` and run it. It pulls the code and restarts the backend; the models stay loaded and the URL stays the same. |
+| A warm-up line for cheap or strong says `failed` or `refused` | Check that tier's provider, model ID and key in Settings → Models, save, and run cell 12 again. The local tier still works. |
+| A fix was pushed during the session | Kaggle cell 13: set `UPDATE_NOW = True` and run it. It pulls the code and restarts the backend; the models stay loaded and the URL stays the same. |
 | Kaggle will not start, or there is no time to recover | Present `FYP Prototypes/SmartRoute_Jury_Demo.html` instead: it runs offline and covers every step of this script (chapters 2–9). |
 | Kaggle session ended (12-hour limit, or idle) | Run All again with the `smartroute.db` dataset attached (about 25 minutes). |

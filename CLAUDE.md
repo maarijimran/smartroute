@@ -134,14 +134,14 @@ docker compose up -d --build
 - **Development-only switches:** `SMARTROUTE_SEED_MOCK_MODELS=true` and `SMARTROUTE_OCR_BACKEND=mock`.
 
 **Kaggle backend demo** (`kaggle/smartroute_backend.ipynb`):
-- **Secrets:** `GITHUB_TOKEN`, `SMARTROUTE_SECRET_KEY`, `SMARTROUTE_ENCRYPTION_KEY`, `SMARTROUTE_ADMIN_PASSWORD`; optional `GEMINI_API_KEY`.
-- **Tiers (changed 5 December):** only the local model (gpt-oss:20b) and the router model (qwen3:1.7b) run in Ollama; OCR is Tesseract on the CPU (cell 3 installs it with apt; cell 5 reads a test image through `TesseractOcr` and switches OCR on only if it passes). Cell 1: `ROUTING`, `ROUTER_LLM`, `OCR_ON`.
-  - **With `GEMINI_API_KEY`** (a free key from aistudio.google.com/apikey): cell 6 sets cheap = Gemini Flash-Lite and strong = Gemini Flash (`GEMINI_TIERS`, first model ID that answers), stores the key encrypted, and sets C_ref from the strong model's price ($0.0075 × blended price / $24, about $0.0014). Calibration never starts by itself (`CALIBRATE_CLOUD = False`, changed 5 December): the superadmin presses Calibrate in Settings → Models, and Stop (`DELETE /api/tiers/{tier}/calibrate`) ends it after the current question. Calls are paced to `GEMINI_RPM` (params `requests_per_minute`).
-  - **Prices:** Gemini's paid list prices, used for routing and cost figures; the free tier bills nothing. Free-tier prompts may be used by Google, so use demo data only.
-  - **Mistral strong tier (6 December):** with the `MISTRAL_API_KEY` secret, strong = Mistral Medium (`MISTRAL_STRONG`, then Mistral Large) and cheap stays Gemini; each tier has its own key (cell 1 `CLOUD`). The backend has a `mistral` vendor preset (`https://api.mistral.ai/v1`, no `stream_options`, because Mistral rejects unknown fields). Mistral prices in cell 1 are from third-party listings; check mistral.ai/pricing.
-  - **Without the key:** set cloud tiers in Settings → Models, then Calibrate. `STAND_IN_TIERS = True` brings back the qwen3.5:9b / phi4:14b stand-ins.
+- **Secrets:** `GITHUB_TOKEN`, `SMARTROUTE_SECRET_KEY`, `SMARTROUTE_ENCRYPTION_KEY`, `SMARTROUTE_ADMIN_PASSWORD`. No cloud keys.
+- **Tiers:** only the local model (gpt-oss:20b) and the router model (qwen3:1.7b) run in Ollama; OCR is Tesseract on the CPU (cell 3 installs it with apt; cell 5 reads a test image through `TesseractOcr` and switches OCR on only if it passes). Cell 1: `ROUTING`, `ROUTER_LLM`, `OCR_ON`, `STAND_IN_TIERS`.
+  - **Cloud tiers are set in the web interface only (the user decided this on 6 December):** the superadmin sets cheap and strong in Settings → Models (provider, model, key, prices; one key per tier), sets C_ref in Settings → Policy ($0.0075 × (strong price in + out) / 24), then presses Calibrate (Stop ends it). The notebook sets no cloud tier and starts no calibration.
+  - **C_ref is written only for a new database** (cell 6 `NEW_DB`), so a restored `smartroute.db` keeps the C_ref set in Settings → Policy.
+  - **Providers:** Gemini, Mistral (a `mistral` preset: no `stream_options`, because Mistral rejects unknown fields), OpenRouter, OpenAI, Anthropic, Azure and others in `core/providers/__init__.py`. Free plans may train on prompts: demo data only.
+  - `STAND_IN_TIERS = True` brings back the qwen3.5:9b / phi4:14b stand-ins with simulated prices.
 - **Running it:** Run All in the editor (not Save Version), then put the printed tunnel URL in `frontend/.env.local` as `NEXT_PUBLIC_API_URL` and run `npm run dev` on the laptop. The URL changes every session.
-- **Warm-up and updates (6 December):** cell 8 sends "hi" to the local, cheap and strong tiers through the gateway (pinned, one throwaway chat each, deleted afterwards) and prints each status and time. Cell 12 (`UPDATE_NOW = True`) pulls the code and restarts only the backend; models and tunnel URL stay. A Gemini probe that times out is retried once instead of skipping the model.
+- **Warm-up and updates (6 December):** cell 8 sends "hi" to every configured tier through the gateway (pinned, one throwaway chat each, deleted afterwards) and prints each status and time; cell 12 does it again after the cloud tiers are set. Cell 13 (`UPDATE_NOW = True`) pulls the code and restarts only the backend; models and tunnel URL stay.
 
 ## Web interface conventions (the user asked for these)
 
