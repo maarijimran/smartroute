@@ -47,28 +47,56 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tb.on{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
 .tb.icon{width:32px;padding:0;justify-content:center}
 #counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:54px;text-align:center}
-#body{display:grid;grid-template-columns:250px 1fr;min-height:0}
+#top{position:relative}
+#top .title b{color:var(--ink);font-weight:600}
+#prog{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--brand);opacity:0;pointer-events:none;z-index:3}
+#prog.on{opacity:1}
+#tour{position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none}
+#tour i{display:block;height:100%;background:var(--line2);transition:width .3s}
+.tb.play{min-width:92px;justify-content:center;font-weight:600}
+.tb.speed{min-width:44px;justify-content:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+#body{display:grid;grid-template-columns:272px 1fr;min-height:0}
 #shell.present #body{grid-template-columns:1fr}
 #shell.present #rail{display:none}
 #shell.present #cap{display:none}
-#rail{border-right:1px solid var(--line);background:var(--side);overflow:auto;padding:12px 10px}
-#rail h4{margin:4px 8px 8px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.02em}
-.ch{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:8px 9px;border-radius:9px;color:var(--ink);margin-bottom:2px}
+
+/* chapter rail */
+#rail{border-right:1px solid var(--line);background:var(--side);display:flex;flex-direction:column;min-height:0}
+#rail .list{flex:1;overflow:auto;padding:8px 12px 10px}
+.grp{margin:10px 10px 3px;font-size:11.5px;font-weight:600;color:var(--faint)}
+.grp:first-child{margin-top:4px}
+.ch{position:relative;display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:5px 10px;border-radius:10px;color:var(--ink);margin-bottom:1px;transition:background .15s}
 .ch:hover{background:var(--tint)}
-.ch.on{background:var(--active)}
-.ch .n{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;border:1px solid var(--line2);color:var(--muted);background:var(--card)}
+.ch .n{flex:none;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:600;color:var(--muted);border:1px solid var(--line2);background:transparent;font-variant-numeric:tabular-nums}
+.ch.done .n{background:var(--tint);border-color:var(--line2);color:var(--ink)}
+.ch .tx{min-width:0;flex:1}
+.ch b{display:block;font-weight:500;font-size:13.5px;line-height:1.3}
+.ch small{display:none;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.35}
+.ch .segs{display:none;gap:3px;margin-top:8px}
+.ch .segs span{flex:1;height:3px;border-radius:2px;background:var(--line2)}
+.ch .segs span.on{background:var(--brand)}
+.ch.on{background:var(--card);box-shadow:var(--shadow);align-items:flex-start;padding:9px 10px 10px;margin:2px 0 3px}
 .ch.on .n{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
-.ch b{display:block;font-weight:600;font-size:13.5px}
-.ch small{display:block;color:var(--muted);font-size:12px;margin-top:1px;line-height:1.35}
+.ch.on b{font-weight:600}
+.ch.on small,.ch.on .segs{display:flex}
+.ch.on small{display:block}
+#rail .foot{border-top:1px solid var(--line);padding:11px 18px 12px;font-size:12px;color:var(--muted)}
+#rail .foot .row{display:flex;justify-content:space-between;margin-bottom:7px;font-variant-numeric:tabular-nums}
+#rail .foot .track{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+#rail .foot .track i{display:block;height:100%;background:var(--brand);transition:width .3s}
+#rail .foot .keys{margin-top:9px;display:flex;flex-wrap:nowrap;gap:10px;color:var(--faint);white-space:nowrap}
+#rail .foot kbd{font-size:10.5px;padding:0 5px}
+
 #stage{position:relative;overflow:hidden;min-width:0}
 #canvas{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
-#cap{border-top:1px solid var(--line);background:var(--card);padding:12px 18px 12px;display:grid;grid-template-columns:1fr auto;gap:6px 18px;align-items:center}
-#cap .say{font-family:var(--serif);font-size:16.5px;line-height:1.45;color:var(--ink);max-width:1100px}
-#cap .meta{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
-.dots{display:flex;gap:6px;align-items:center}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--line2)}
-.dot.on{background:var(--brand);width:20px;border-radius:4px}
-.kind{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--tint);color:var(--muted);border:1px solid var(--line)}
+#cap{border-top:1px solid var(--line);background:var(--card);padding:12px 20px 13px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 18px;align-items:center}
+#cap .say{font-family:var(--serif);font-size:16.5px;line-height:1.45;color:var(--ink);max-width:1080px;animation:fade0 .4s ease both}
+#cap .meta{display:flex;flex-direction:column;align-items:flex-end;gap:7px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:5px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line2);transition:width .2s}
+.dot:hover{background:var(--faint)}
+.dot.on{background:var(--brand);width:22px;border-radius:4px}
+.kind{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--tint);color:var(--muted);border:1px solid var(--line);white-space:nowrap;align-self:start;margin-top:3px}
 #help{position:fixed;inset:0;background:rgba(10,18,30,.45);display:none;place-items:center;z-index:50}
 #help.on{display:grid}
 #help .box{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:22px 26px;width:460px}
@@ -249,6 +277,56 @@ table.tb2 td{padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:
 .kpi{padding:16px 18px}
 .kpi .v{font-family:var(--serif);font-size:34px;font-weight:600}
 .kpi .l{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+
+/* worked example */
+.wx{display:grid;grid-template-columns:370px 1fr;gap:22px;margin-top:6px}
+.wx .box{padding:16px 18px}
+.wx h4{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted)}
+.wx .big{font-family:var(--serif);font-size:22px;margin:2px 0 8px}
+.wx table.tb2 td,.wx table.tb2 th{padding:7px 8px;font-variant-numeric:tabular-nums}
+.wx table.tb2 td.num,.wx table.tb2 th.num{text-align:right}
+.wx tr.win td{font-weight:700}
+.wx tr.win td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
+.wx tr.dim td{color:var(--faint)}
+.chg{display:inline-block;animation:fade .4s ease both}
+
+/* router family */
+table.fam{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+table.fam th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:11px 14px;border-bottom:1px solid var(--line2);background:var(--tint)}
+table.fam td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+table.fam tr:last-child td{border-bottom:0}
+table.fam td:first-child{font-weight:600;white-space:nowrap}
+table.fam tr.on td{background:var(--tint)}
+table.fam tr.on td:first-child{box-shadow:inset 4px 0 0 var(--brand)}
+.yes{font-weight:600}
+.timeline{position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin-top:34px}
+.timeline::before{content:"";position:absolute;left:10%;right:10%;top:15px;height:2px;background:var(--line2)}
+.tl{position:relative;text-align:center;padding:0 10px}
+.tl .pt{width:32px;height:32px;margin:0 auto 12px;border-radius:50%;background:var(--card);border:2px solid var(--line2);display:grid;place-items:center;color:var(--muted);position:relative}
+.tl.on .pt{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.tl .d{font-size:12px;font-weight:600;color:var(--muted)}
+.tl b{display:block;font-family:var(--serif);font-size:18px;margin:3px 0 5px}
+.tl p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:1fr 96px 1.35fr 96px 1fr;align-items:stretch;margin-top:10px}
+.arch .zone{padding:16px 16px 14px}
+.arch .zone h3{margin:0 0 2px;font-family:var(--serif);font-size:19px;display:flex;align-items:center;gap:8px}
+.arch .zone .where{font-size:12px;color:var(--muted);margin-bottom:12px}
+.arch .item{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.4}
+.arch .item b{display:block;font-size:13.5px}
+.arch .item span{color:var(--muted)}
+.arch .link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:11.5px;color:var(--muted);text-align:center}
+.arch .link .ln{width:100%;height:2px;background:var(--line2);position:relative}
+.arch .link .ln::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--line2);border-right:0}
+.pulse{position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--brand);animation:pulse 1.6s linear infinite}
+@keyframes pulse{from{left:0}to{left:calc(100% - 8px)}}
+
+/* documents */
+.passage{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;line-height:1.5;background:var(--card)}
+.passage .ph{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.passage.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.cite{font-size:11px;font-weight:700;vertical-align:super;line-height:0;padding:0 1px}
 </style>
 </head>
 <body>
@@ -260,18 +338,22 @@ table.tb2 td{padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:
     <button class="tb icon" id="bPrev" title="Back (Left arrow)"></button>
     <span id="counter"></span>
     <button class="tb icon" id="bNext" title="Next (Right arrow or Space)"></button>
-    <button class="tb" id="bPlay" title="Play every step (A)"></button>
+    <button class="tb play" id="bPlay" title="Play: advance through every step (A)"></button>
+    <button class="tb speed" id="bSpeed" title="Play speed (S)"></button>
     <button class="tb icon" id="bTheme" title="Theme (T)"></button>
     <button class="tb icon" id="bPresent" title="Presenter view: hide chapters and notes (P)"></button>
     <button class="tb icon" id="bHelp" title="Keys (?)">?</button>
+    <div id="tour"><i></i></div>
+    <div id="prog"></div>
   </header>
   <div id="body">
-    <nav id="rail"></nav>
+    <nav id="rail"><div class="list" id="chlist"></div><div class="foot" id="railfoot"></div></nav>
     <main id="stage"><div id="canvas"></div></main>
   </div>
   <footer id="cap">
+    <span class="kind" id="kind"></span>
     <div class="say" id="say"></div>
-    <div class="meta"><span class="kind" id="kind"></span><div class="dots" id="dots"></div></div>
+    <div class="meta"><span id="stepno"></span><div class="dots" id="dots"></div></div>
   </footer>
 </div>
 <div id="help"><div class="box">
@@ -279,9 +361,10 @@ table.tb2 td{padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:
   <table>
     <tr><td><kbd>→</kbd> <kbd>Space</kbd></td><td>Next step</td></tr>
     <tr><td><kbd>←</kbd></td><td>Previous step</td></tr>
-    <tr><td><kbd>1</kbd> … <kbd>9</kbd>, <kbd>0</kbd></td><td>Jump to chapter 1–10</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>9</kbd>, <kbd>0</kbd></td><td>Jump to chapter 1–10 (the list for the rest)</td></tr>
     <tr><td><kbd>Page Up/Down</kbd></td><td>Previous / next chapter</td></tr>
-    <tr><td><kbd>A</kbd></td><td>Play through every step</td></tr>
+    <tr><td><kbd>A</kbd></td><td>Play / pause: each step stays long enough to read its note</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Play speed: 1×, 1.5×, 2×</td></tr>
     <tr><td><kbd>P</kbd></td><td>Presenter view (stage only)</td></tr>
     <tr><td><kbd>T</kbd></td><td>Light / dark</td></tr>
     <tr><td><kbd>F</kbd></td><td>Full screen</td></tr>
@@ -362,7 +445,7 @@ function scoreTable(rows, opts={}){
 
 /* ------------------------------------------------------------------ app mock */
 function sidebar(active){
-  const rec = ["Capital of France", "Perfect square proof", "Cover letter", "Card photo", "Quarterly summary", "Explain LinUCB"];
+  const rec = ["Capital of France", "Perfect square proof", "Cover letter", "Card photo", "Refund policy", "Explain LinUCB"];
   return `<aside class="sb">
     <div class="brand">${MARK(20)}SmartRoute</div>
     <div class="sbi ${active === "new" ? "on" : ""}">${ic("pen", 16)}New chat</div>
@@ -402,7 +485,8 @@ function app(o){
 function details(d){
   return `<h4>Route details</h4>
     <dl class="kv"><dt>Model</dt><dd><b>${d.model}</b></dd><dt>Tier</dt><dd>${d.tier}</dd><dt>Policy</dt><dd>${d.policy}</dd>
-    ${d.privacy ? `<dt>Privacy</dt><dd>${d.privacy}</dd>` : ""}<dt>Cost</dt><dd>${d.cost}</dd><dt>Latency</dt><dd>${d.lat}</dd></dl>
+    ${d.privacy ? `<dt>Privacy</dt><dd>${d.privacy}</dd>` : ""}<dt>Cost</dt><dd>${d.cost}</dd><dt>Latency</dt><dd>${d.lat}</dd>
+    ${(d.rows || []).map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>
     <div class="expl"><b>Decision.</b> ${d.expl}</div>
     ${d.table || ""}${d.extra || ""}`;
 }
@@ -517,7 +601,7 @@ function tiersPage(state){
 }
 function policyPage(){
   return `<h3>Policy</h3><p class="sub">Routing and the reward. Changes apply to the next request and are kept in the policy history.</p>
-  <div class="field"><span class="lbl">Router</span><div class="seg"><span>Rules</span><span>Router v1</span><span class="on">Router v2 (IRT)</span><span>LLM router</span><span>LinUCB</span></div></div>
+  <div class="field"><span class="lbl">Router</span><div class="seg"><span>Rules</span><span>Router v1</span><span>LinUCB</span><span class="on">Router v2 (IRT)</span><span>Router v2 + UCB</span><span>LLM router</span></div></div>
   <div class="field"><span class="lbl">Reward weights</span><div style="display:flex;gap:8px"><span class="input">Quality <b>0.5</b></span><span class="input">Cost <b>0.3</b></span><span class="input">Speed <b>0.2</b></span></div></div>
   <div class="field"><span class="lbl">Cost reference C_ref</span><span class="input" style="width:160px">$0.00141</span></div>
   <div class="field"><span class="lbl">Latency reference L_ref</span><span class="input" style="width:160px">10 s</span></div>
@@ -641,9 +725,162 @@ function simUpdate(){
                strong:"Only the strong model still clears the floor of 0.5."};
   document.getElementById("simnote").innerHTML = `<b>Why:</b> ${why[win]} The vertical line on each bar is the floor.`;
 }
+/* while playing, the slider moves by itself from easy to hard */
+function simAuto(ms){
+  const el = document.getElementById("dif"); if (!el) return;
+  const a = -1.5, b = 3.6, t0 = Date.now() + 1200, span = Math.max(3000, ms - 2500);
+  clearInterval(el._auto);
+  const t = el._auto = setInterval(() => { const u = Math.min(1, Math.max(0, (Date.now() - t0) / span)); el.value = (a + (b - a) * u).toFixed(2); simUpdate(); if (u >= 1) clearInterval(t); }, 60);
+  timers.push(t);
+}
+
+/* worked example: the Router v2 computation, step by step (illustrative numbers, real formulas) */
+const WX = {s:[.3, 1.2],
+  cards:{local:{a:[.9, .8], b:1.22}, cheap:{a:[.5, .2], b:.64}, strong:{a:[1.1, 1.0], b:1.40}},
+  est:{local:[0, 4.8], cheap:[.00131, 1.4], strong:[.00198, 3.1]}};
+const WX_FEAT = [["complexity","maths symbols, numbers, “show every step”","+2.1"],["log_out_tokens","a long worked answer is expected","+1.2"],
+  ["log_question_words","17 words","+0.4"],["has_document","no file attached","−0.9"],["embedding dim 1","close to the maths questions seen in training","+1.8"],
+  ["… 30 more","35 in all: 19 request features and 16 embedding dimensions",""]];
+const sgn = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+function wxRows(d){
+  return Object.keys(WX.cards).map(k => {
+    const c = WX.cards[k], as = c.a[0] * WX.s[0] + c.a[1] * WX.s[1], eta = as + c.b - d, q = sig(eta), [cost, lat] = WX.est[k];
+    return {k, c, as, eta, q, cost, lat, r:reward(q, cost, lat), below:q < FLOOR};
+  });
+}
+function wxWin(R){ const ok = R.filter(x => !x.below); return (ok.length ? ok : R).reduce((a, b) => b.r > a.r ? b : a).k; }
+function wxQS(d){
+  return `<div class="card box" style="padding:16px 18px"><h4 style="margin:0 0 8px;font-size:13px;color:var(--muted)">This question</h4>
+    <div class="serif" style="font-size:15px;line-height:1.5;margin-bottom:12px">“${HARD_Q}”</div>
+    <div style="display:flex;gap:10px"><div class="card" style="box-shadow:none;padding:10px 14px;flex:1"><div class="note">Difficulty</div><div class="serif" style="font-size:21px;font-weight:600;white-space:nowrap"><i>d</i> = <span class="chg">${d.toFixed(2)}</span></div></div>
+    <div class="card" style="box-shadow:none;padding:10px 14px;flex:1"><div class="note">Skills</div><div class="serif" style="font-size:21px;font-weight:600;white-space:nowrap"><i>s</i> = (${WX.s[0].toFixed(1)}, ${WX.s[1].toFixed(1)})</div></div></div></div>`;
+}
+function wxSlide(stage, d){
+  const R = wxRows(d), win = wxWin(R);
+  const head = `<div class="eyebrow">Router v2 · worked example · illustrative numbers, the gateway's formulas</div>`;
+  if (stage === 1) return `<div class="slide fade" style="padding:44px 64px">${head}<h2>1 · The question gets a difficulty and two skills</h2>
+    <p class="lead" style="margin-bottom:16px">Features are measured before any model is asked, then standardised (z = how unusual, in standard deviations).</p>
+    <div class="wx" style="grid-template-columns:1fr 400px"><div class="card" style="padding:6px 16px 10px;box-shadow:none">
+      <table class="tb2"><thead><tr><th>Feature</th><th>What it sees here</th><th class="num">z</th></tr></thead><tbody>
+      ${WX_FEAT.map(f => `<tr><td class="mono" style="font-size:12px">${f[0]}</td><td class="muted">${f[1]}</td><td class="num mono">${f[2]}</td></tr>`).join("")}</tbody></table></div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card box"><h4>Difficulty: one learned weight per feature</h4><div class="big"><i>d</i>(<i>x</i>) = <i>w<sub>d</sub></i> · <i>z</i> = <b>${d.toFixed(2)}</b></div><div class="note">Higher means harder for every model.</div></div>
+        <div class="card box"><h4>Skills: two learned directions</h4><div class="big"><i>s</i>(<i>x</i>) = <i>W z</i> = <b>(${WX.s[0].toFixed(1)}, ${WX.s[1].toFixed(1)})</b></div><div class="note">Learned from the data, not named by hand. k = 2 had the lowest validation log loss of k = 1, 2, 3.</div></div>
+        <div class="note">w<sub>d</sub> and W were fitted once, on 5,792 graded answers, together with the training models' cards.</div></div></div></div>`;
+  if (stage === 2) return `<div class="slide fade" style="padding:44px 64px">${head}<h2>2 · Each model's card gives a chance of a correct answer</h2>
+    <div class="card eq" style="margin:10px 0 18px;font-size:24px;padding:14px">P(correct) = σ( <i>a</i><sub>1</sub>·<i>s</i><sub>1</sub> + <i>a</i><sub>2</sub>·<i>s</i><sub>2</sub> + <i>b</i> − <i>d</i> ),&nbsp;&nbsp; σ(η) = 1 / (1 + e<sup>−η</sup>)</div>
+    <div class="wx"><div>${wxQS(d)}</div>
+    <div class="card" style="padding:6px 16px 10px;box-shadow:none"><table class="tb2"><thead><tr><th>Tier</th><th class="num">card a</th><th class="num">b</th><th class="num">a·s</th><th class="num">η = a·s + b − d</th><th class="num">P = σ(η)</th></tr></thead><tbody>
+      ${R.map(x => `<tr><td><b>${M[x.k].tier}</b></td><td class="num mono">(${x.c.a[0].toFixed(1)}, ${x.c.a[1].toFixed(1)})</td><td class="num mono">${x.c.b.toFixed(2)}</td><td class="num mono">${x.as.toFixed(2)}</td><td class="num mono">${x.as.toFixed(2)} + ${x.c.b.toFixed(2)} − ${d.toFixed(2)} = <b>${sgn(x.eta)}</b></td><td class="num mono"><b>${x.q.toFixed(2)}</b></td></tr>`).join("")}</tbody></table>
+      <div class="note" style="margin:8px 0 2px">A card is a = ability on each skill, b = overall level. The local card was trained; cloud cards come from Calibrate.</div></div></div></div>`;
+  const hard = stage === 4;
+  return `<div class="slide fade" style="padding:44px 64px">${head}<h2>${hard ? "4 · A harder question: d = " + d.toFixed(1) : "3 · The reward picks the model"}</h2>
+    <div class="card eq" style="margin:10px 0 18px;font-size:24px;padding:14px">R = 0.5 · <i>Q</i> + 0.3 · <i>c</i> + 0.2 · <i>l</i>,&nbsp;&nbsp; only among models with <i>Q</i> ≥ 0.5</div>
+    <div class="wx"><div>${wxQS(d)}<div class="expl" style="margin-top:14px;font-size:14px">${hard
+      ? "The same cards, one point more difficult. The local model falls to " + R[0].q.toFixed(2) + ", below the floor, so its free price no longer counts. <b>Strong</b> is the only model left."
+      : "Local and strong both clear the floor. Strong is a little more likely to be right, but the local model is free and the cost term decides: <b>Local</b> wins."}</div></div>
+    <div class="card" style="padding:6px 16px 10px;box-shadow:none"><table class="tb2"><thead><tr><th>Tier</th><th class="num">Q</th><th class="num">cost</th><th class="num">c</th><th class="num">latency</th><th class="num">l</th><th class="num">R</th><th></th></tr></thead><tbody>
+      ${R.map(x => `<tr class="${x.k === win ? "win" : ""} ${x.below ? "dim" : ""}"><td><b>${M[x.k].tier}</b></td><td class="num mono">${x.q.toFixed(2)}${x.below ? " ↓" : ""}</td><td class="num mono">${usd(x.cost)}</td><td class="num mono">${cterm(x.cost).toFixed(3)}</td><td class="num mono">${x.lat.toFixed(1)} s</td><td class="num mono">${lterm(x.lat).toFixed(3)}</td><td class="num mono"><b>${x.r.toFixed(3)}</b></td><td>${x.k === win ? '<span class="pill solid">' + ic("check", 12) + " Chosen</span>" : x.below ? '<span class="note">below floor</span>' : ""}</td></tr>`).join("")}</tbody></table>
+      <div class="note" style="margin:8px 0 2px">${R.map(x => `${M[x.k].tier}: 0.5·${x.q.toFixed(2)} + 0.3·${cterm(x.cost).toFixed(3)} + 0.2·${lterm(x.lat).toFixed(3)} = ${x.r.toFixed(3)}`).join("<br>")}</div></div></div></div>`;
+}
+const WX_UNC = () => `<div class="slide fade" style="padding:44px 64px"><div class="eyebrow">Router v2 · worked example</div><h2>5 · How sure is the router?</h2>
+  <p class="lead" style="margin-bottom:16px">Every card carries its own uncertainty, so every estimate comes with a ± sd.</p>
+  <div class="card eq" style="margin:0 0 20px;font-size:24px;padding:14px">sd ≈ P(1 − P) · √( φᵀ Σ φ ),&nbsp;&nbsp; φ = (<i>s</i><sub>1</sub>, <i>s</i><sub>2</sub>, 1)</div>
+  <div class="grid3">
+    <div class="card pcard"><div class="ic">${ic("layers", 20)}</div><h3>Σ: the card's spread</h3><p>A new model starts with the average card and a wide Σ. Each calibration answer narrows it (a Bayesian update), so sd shrinks: here from about 0.12 to 0.03 after 60 questions.</p></div>
+    <div class="card pcard"><div class="ic">${ic("bolt", 20)}</div><h3>Router v2 + UCB</h3><p>Adds a bonus of α · 0.5 · sd to each reward (α = 1). An uncertain model gets a small chance to show what it can do: +0.06 at sd 0.12, +0.015 at sd 0.03.</p></div>
+    <div class="card pcard"><div class="ic">${ic("search", 20)}</div><h3>Unusual requests</h3><p>If a request is far from anything seen in training (average z² above 4), the uncertainty is widened, so the router does not trust a confident guess.</p></div></div></div>`;
+
+/* the router family and the milestones */
+const FAM = [
+  ["Rules", "Nothing: fixed thresholds on task and length", "Works unchanged", "None", "Fallback"],
+  ["Router v1", "A ridge regression per tier on 27 features", "Keeps the tier's weights", "None", "Baseline"],
+  ["ε-greedy", "Router v1 plus random exploration that decays", "Learns from ratings", "Random tries", "Selectable"],
+  ["LinUCB", "A ridge per tier, a confidence bonus, a budget pacer", "Learns from ratings", "√(xᵀA⁻¹x) per tier", "Selectable"],
+  ["Router v2 (IRT)", "Difficulty and two skills per question; a card per model", "Calibrate: 20–60 questions", "± sd from the card", "Default · Router v2.1"],
+  ["Router v2 + UCB", "Router v2 plus a bonus for uncertain cards", "Calibrate", "Bonus α · 0.5 · sd", "Selectable"],
+  ["LLM router", "qwen3:1.7b reads Router v2's estimates and adjusts Q", "Uses Router v2's cards", "From Router v2", "Live demo"]
+];
+function famSlide(){
+  return `<div class="slide fade" style="padding:40px 60px"><div class="eyebrow">Routers in SmartRoute · all selectable in Settings, Policy</div><h2>Seven routers, one reward</h2>
+    <p class="lead" style="margin-bottom:16px">They differ in what they learn and in what happens when the superadmin puts a new model in a tier.</p>
+    <table class="fam"><thead><tr><th>Router</th><th>What it learns</th><th>New model in a tier</th><th>Uncertainty</th><th>Role</th></tr></thead><tbody>
+    ${FAM.map(r => `<tr class="${r[0] === "Router v2 (IRT)" ? "on" : ""}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="muted">${r[3]}</td><td>${r[4]}</td></tr>`).join("")}</tbody></table></div>`;
+}
+const MILES = [
+  ["route", "10 Oct", "Router v1", "A ridge model per tier; quality judged by gemma4:26b on 1,764 QASPER answers."],
+  ["layers", "18 Oct", "Router v2.0", "Item response theory: question difficulty × model ability; 3,392 answers from 4 models, two judges."],
+  ["check", "1 Nov", "Router v2.1", "Adds 600 hard items graded without judges: unit tests and exact answers. 5,792 answers. Active."],
+  ["bolt", "20 Nov", "LLM router", "A small local model reads Router v2's estimates and the reward; its answer is held to a JSON schema."],
+  ["users", "7 Dec", "FYP-I evaluation", "The gateway, the chat, the router API, privacy, OCR and the results shown here."]
+];
+function milesSlide(){
+  return `<div class="slide fade" style="padding:48px 60px"><div class="eyebrow">Milestones</div><h2>How the router grew</h2>
+    <p class="lead">Each version kept the previous ones selectable, so they can be compared on the same requests.</p>
+    <div class="timeline">${MILES.map((m, i) => `<div class="tl ${i === 2 ? "on" : ""}"><div class="pt">${ic(m[0], 16)}</div><div class="d">${m[1]}</div><b>${m[2]}</b><p>${m[3]}</p></div>`).join("")}</div>
+    <div class="grid3" style="margin-top:44px">
+      <div class="card kpi"><div class="v">1,764 → 5,792</div><div class="l">graded answers behind the router, from Router v1 to Router v2.1</div></div>
+      <div class="card kpi"><div class="v">+0.041</div><div class="l">reward of Router v2.1 over Router v1 on the test split; the 95% interval excludes 0</div></div>
+      <div class="card kpi"><div class="v">60</div><div class="l">calibration questions replace a retrain when a tier gets a new model</div></div></div></div>`;
+}
+
+/* documents and follow-ups */
+const DOC_Q = "What is the refund window for annual plans?";
+const DOC_Q2 = "And for monthly plans?";
+const pdfChip = `<span class="fchip">${ic("doc", 15)}refund_policy.pdf <span class="faint">· 4 pages</span></span>`;
+const PASSAGES = [
+  ["p. 2", "8.4", true, "Annual plans may be cancelled within 30 days of purchase for a full refund. After 30 days, unused months are refunded pro rata."],
+  ["p. 3", "5.1", true, "Monthly plans are not refunded. Cancelling stops the next renewal; access continues to the end of the month."],
+  ["p. 1", "3.7", true, "Refund requests are made from the billing page, or by email to the support team."],
+  ["p. 4", "0.9", false, "Prices are shown without tax. Tax is added at checkout based on the billing address."]
+];
+const DOC_ANS = `<p>Annual plans can be refunded <b>in full within 30 days</b> of purchase.<span class="cite">[1]</span> After 30 days, the unused months are refunded pro rata.<span class="cite">[1]</span></p><p>Requests go through the billing page or by email to support.<span class="cite">[2]</span></p>`;
+const DOC_ANS2 = `<p>Monthly plans are <b>not refunded</b>. Cancelling stops the next renewal, and access continues to the end of the month.<span class="cite">[1]</span></p>`;
+const docRows = [["local",0,.10,.58,0,5.6],["cheap",0,.08,.86,.00070,1.6],["strong",0,.07,.90,.00187,3.4]];
+const docRows2 = [["local",0,.10,.61,0,5.2],["cheap",0,.08,.88,.00064,1.5],["strong",0,.07,.91,.00176,3.2]];
+function docsSlide(){
+  return `<div class="slide fade" style="padding:44px 60px"><div class="eyebrow">Files</div><h2>Only the relevant passages are sent</h2>
+    <div style="display:grid;grid-template-columns:400px 1fr;gap:30px;margin-top:14px">
+      <div>${[["Extract","Text from each PDF page; scanned pages and photos go through local OCR."],["Split","The text is cut into passages that keep their page number."],["Search","BM25 ranks the passages against the question; the best 5 are kept (Settings, Policy, Passages)."],["Scan","The passages go through the privacy gate like any text."],["Cite","The model answers from the passages and cites them; Details lists the sources."]].map((r, i) => `<div style="display:flex;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)"><span class="pill solid">${i + 1}</span><div><b>${r[0]}</b><div class="muted" style="font-size:13px;line-height:1.45">${r[1]}</div></div></div>`).join("")}</div>
+      <div><div class="note" style="margin-bottom:8px">“${DOC_Q}” · passages ranked by BM25</div>
+      ${PASSAGES.map(p => `<div class="passage ${p[2] ? "on" : ""}" ${p[2] ? "" : 'style="opacity:.5"'}><div class="ph"><span>refund_policy.pdf · ${p[0]}</span><span class="mono">score ${p[1]}${p[2] ? " · kept" : ""}</span></div>${p[3]}</div>`).join("")}
+      <div class="note">Illustrative document. Retrieval quality also feeds Router v2: how well the passages cover the question is one of its features.</div></div></div></div>`;
+}
+
+/* how the live demo runs */
+function archSlide(){
+  const it = (i, b, s) => `<div class="item">${ic(i, 16)}<div><b>${b}</b><span>${s}</span></div></div>`;
+  return `<div class="slide fade" style="padding:44px 56px"><div class="eyebrow">Today's demonstration</div><h2>How the live system runs</h2>
+    <p class="lead" style="margin-bottom:14px">The same code as the server install, on two free Kaggle GPUs, reached through a secure tunnel.</p>
+    <div class="arch">
+      <div class="card zone"><h3>${ic("doc", 18)}Laptop</h3><div class="where">What the jury sees</div>
+        ${it("eye", "Next.js interface", "Chat, Settings, both themes")}${it("key", "Browser only", "No model and no data stored here")}</div>
+      <div class="link"><span>HTTPS</span><div class="ln"><span class="pulse"></span></div><span>Cloudflare tunnel</span></div>
+      <div class="card zone" style="border-color:var(--brand);box-shadow:0 0 0 1px var(--brand),var(--shadow)"><h3>${ic("server", 18)}Gateway · Kaggle, 2 × T4</h3><div class="where">Stands in for our own server: confidential text stays here</div>
+        ${it("code", "FastAPI gateway", "One pipeline for the chat and the /v1 API; SQLite")}${it("server", "Ollama", "gpt-oss:20b (local tier) and qwen3:1.7b (LLM router)")}${it("shield", "Privacy", "Regex, Presidio, GLiNER; the final outbound check")}${it("image", "OCR", "Tesseract on the CPU, after a self-test")}</div>
+      <div class="link"><span>Only if allowed</span><div class="ln"><span class="pulse" style="animation-delay:.8s"></span></div><span>OpenAI-compatible</span></div>
+      <div class="card zone"><h3>${ic("cloud", 18)}Cloud tiers</h3><div class="where">Cheap and strong, set in Settings, Models</div>
+        ${it("cloud", "Any provider", "Gemini, Mistral, OpenRouter, OpenAI, Azure, Anthropic")}${it("lock", "One key per tier", "Stored encrypted; only the superadmin sets it")}</div>
+    </div>
+    <div class="card" style="box-shadow:none;padding:12px 16px;margin-top:16px;font-size:13.5px;line-height:1.5"><b>Install on our server:</b> Docker Compose with PostgreSQL, Ollama, OCR (Unlimited-OCR on vLLM), the backend and the interface. The Kaggle run keeps every privacy rule; free cloud plans may keep prompts, so the demo uses demo data only.</div></div>`;
+}
+
+/* E3: calibration questions (committed numbers, results/2026-11-30_router_v2_hard) */
+function e3Slide(){
+  const rows = [["gpt-oss:20b",.163,.152,.166,.154,.155,.152],["phi4:14b",.163,.153,.169,.154,.157,.153],["qwen3.5:9b",.193,.195,.200,.197,.197,.198],["llama3.2:3b",.235,.241,.222,.202,.200,.198]];
+  const c = v => `<td class="num mono">${v.toFixed(3)}</td>`;
+  return `<div class="slide fade" style="padding:40px 60px"><div class="eyebrow">E3 · calibration questions · Brier score on test (lower is better)</div><h2>How many questions does a new model need?</h2>
+    <p class="lead" style="margin-bottom:16px">Each model is held out of training, then calibrated with 5 or 60 questions, chosen by D-optimal design (informative) or at random.</p>
+    <div class="card wx" style="display:block;padding:6px 18px 10px;box-shadow:none"><table class="tb2"><thead><tr><th>Held-out model</th><th class="num">Average card</th><th class="num">5 informative</th><th class="num">5 random</th><th class="num">60 informative</th><th class="num">60 random</th><th class="num">All its answers</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><b>${r[0]}</b></td>${r.slice(1).map(c).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="grid3" style="margin-top:18px">
+      <div class="card pcard"><h3>Similar models</h3><p>gpt-oss:20b and phi4:14b reach the score of all their answers after 5 informative questions.</p></div>
+      <div class="card pcard"><h3>A very different model</h3><p>llama3.2:3b is not helped by 5 questions; 60 bring it close to all its answers (0.202 vs 0.198).</p></div>
+      <div class="card pcard"><h3>Default: 60</h3><p>So Calibrate asks up to 60 questions, stopping early once the uncertainty is small.</p></div></div></div>`;
+}
 
 const CH = [
- {id:"overview", t:"Overview", s:"Problem, pipeline, reward", kind:"Concept", steps:[
+ {id:"overview", g:"Start", t:"Overview", s:"Problem, pipeline, reward", kind:"Concept", steps:[
   {say:"SmartRoute is a gateway between people and language models. For every request it picks one of three tiers: a local model on our own server, a cheap cloud model, or a strong cloud model. Privacy is a hard rule.",
    v:() => `<div class="slide fade" style="justify-content:center">
      <div style="display:flex;align-items:center;gap:16px;color:var(--mark)">${MARK(64)}</div>
@@ -673,11 +910,11 @@ const CH = [
       <div class="card pcard"><h3><i>l</i>: latency</h3><p>l = 1 − min(latency / L_ref, 1), with L_ref = 10 s.</p></div></div>
      <p class="lead" style="margin-top:22px;font-size:17px">Quality floor 0.5: a model predicted below it is not chosen while another model reaches it.</p></div>`},
   {say:"This is the map of the demonstration. Any chapter can be opened directly, from the list on the left, with the number keys, or by clicking a card here.",
-   v:() => `<div class="slide fade"><div class="eyebrow">Demonstration</div><h2>Chapters</h2><p class="lead" style="margin-bottom:20px">Click a chapter, or press its number.</p>
-     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">${CH.slice(1).map((c, i) => `<button class="card" data-go="${c.id}" style="text-align:left;padding:16px 16px 14px;box-shadow:none"><div class="faint" style="font-size:12px;font-weight:600">${i + 2}</div><div class="serif" style="font-size:18px;font-weight:600;margin:2px 0 4px">${c.t}</div><div class="muted" style="font-size:12.5px;line-height:1.4">${c.s}</div></button>`).join("")}</div></div>`}
+   v:() => `<div class="slide fade" style="padding:44px 64px"><div class="eyebrow">Demonstration</div><h2>Chapters</h2><p class="lead" style="margin-bottom:18px">Click a chapter, or press Play to go through all of them.</p>
+     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px">${GROUPS.filter(g => g !== "Start").map(g => `<div><div class="eyebrow" style="margin-bottom:8px">${g}</div>${CH.map((c, i) => c.g === g ? `<button class="card" data-go="${c.id}" style="display:block;width:100%;text-align:left;padding:11px 14px 10px;box-shadow:none;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px"><span class="faint mono" style="font-size:12px">${i + 1}</span><span class="serif" style="font-size:17px;font-weight:600">${c.t}</span></div><div class="muted" style="font-size:12.5px;line-height:1.4;margin-top:2px">${c.s}</div></button>` : "").join("")}</div>`).join("")}</div></div>`}
  ]},
 
- {id:"easy", t:"Easy request", s:"Chat, status line, score table", kind:"Illustrative run", steps:[
+ {id:"easy", g:"Routing", t:"Easy request", s:"Chat, status line, score table", kind:"Illustrative run", steps:[
   {say:"The chat is the first of the two ways in. The message box holds every chat control: plus for files, options for privacy, and the model picker, which stays on Auto.",
    v:() => app({home:true, composer:composer("", {type:EASY_Q})})},
   {say:"While the gateway works, a status line shows each stage: Routing, then Thinking with the chosen model, then Writing, with a seconds counter.",
@@ -690,7 +927,7 @@ const CH = [
        expl:"LLM router (qwen3:1.7b, 0.8 s): Short factual question; every model is likely right and the local model is free.", table:easyT.html})})}
  ]},
 
- {id:"llm", t:"LLM router", s:"Structured prompt, JSON answer", kind:"Illustrative run", steps:[
+ {id:"llm", g:"Routing", t:"LLM router", s:"Structured prompt, JSON answer", kind:"Illustrative run", steps:[
   {say:"Now a hard request: a number theory problem that needs several steps of working.",
    v:() => app({home:true, composer:composer("", {type:HARD_Q})})},
   {say:"With the LLM router, a small model on our server, qwen3 1.7B, reads a structured prompt in four parts: the request, the allowed models with Router v2's estimates, the reward equation with the floor, and the answer format.",
@@ -708,7 +945,7 @@ const CH = [
        expl:"LLM router (qwen3:1.7b, 1.2 s): Multi-step number theory; only the strong model clears the quality floor.", table:hardT.html})})}
  ]},
 
- {id:"router", t:"Router v2.1", s:"Difficulty × ability, interactive", kind:"Concept", steps:[
+ {id:"router", g:"Routing", t:"Router v2.1", s:"Difficulty × ability, interactive", kind:"Concept", steps:[
   {say:"Router v2.1 is our evaluated router. It treats routing like a test: each question has a difficulty and needs some skills; each model has an ability card. That gives a probability of a correct answer.",
    v:() => `<div class="slide fade"><div class="eyebrow">Router v2.1 · item response theory</div><h2>Question difficulty × model ability</h2>
      <div class="card eq" style="margin:18px 0 22px">P(correct) = σ( <i>a<sub>m</sub></i> · <i>s</i>(<i>x</i>) + <i>b<sub>m</sub></i> − <i>d</i>(<i>x</i>) )</div>
@@ -717,7 +954,7 @@ const CH = [
       <div class="card pcard"><h3><i>a<sub>m</sub></i>, <i>b<sub>m</sub></i></h3><p>The model's card: ability on each skill and an overall offset, with their uncertainty. Stored by model identity.</p></div>
       <div class="card pcard"><h3>Trained on</h3><p>5,792 graded answers from 4 models: QASPER, a general set and 600 hard items graded without judges (unit tests, exact answers).</p></div></div></div>`},
   {say:"Here it is live. Drag the difficulty: for easy questions the free local model wins; as questions get harder the local model drops below the floor and the cheap model wins; for the hardest only the strong model is left.",
-   v:simHTML, after:() => { const el = document.getElementById("dif"); el.addEventListener("input", simUpdate); simUpdate(); }},
+   v:simHTML, after:() => { const el = document.getElementById("dif"); el.addEventListener("input", simUpdate); simUpdate(); }, auto:simAuto, min:14000},
   {say:"With the calibrated policy, the details show Router v2.1's own estimate with its uncertainty for every model, and the card status. This is the same hard question as before.",
    v:() => app({active:"Perfect square proof", thread:user(HARD_Q) + answer(HARD_ANS, ["gemini-3.8-flash", "Strong", "6.8 s", "$0.00187"], true),
      panel:details({model:"gemini-3.8-flash", tier:"Strong", policy:"Router v2 (IRT), Router v2.1", cost:"$0.00187 (list price)", lat:"6.8 s",
@@ -731,7 +968,27 @@ const CH = [
       <div class="card pcard"><div class="ic">${ic("lock", 20)}</div><h3>Private</h3><p>Confidential questions are skipped for cloud models; code questions never enter the bank.</p></div></div></div>`}
  ]},
 
- {id:"privacy", t:"Privacy", s:"CNIC detected, cloud removed, audit", kind:"Illustrative run", steps:[
+ {id:"math", g:"Routing", t:"Worked example", s:"Router v2 with numbers", kind:"Concept", steps:[
+  {say:"Router v2 with numbers, for the hard question. First the question itself is measured: 35 features, standardised. Two learned linear maps turn them into one difficulty, 1.6, and two skill values, 0.3 and 1.2.",
+   v:() => wxSlide(1, 1.6)},
+  {say:"Each model has a card: an ability for each skill and an overall level. Ability times skills, plus level, minus difficulty, through the sigmoid, gives the chance of a correct answer: 0.70 local, 0.36 cheap, 0.79 strong.",
+   v:() => wxSlide(2, 1.6)},
+  {say:"The reward turns these into one score. Cheap is below the floor. Strong is slightly more likely to be right, but local is free, so local wins with 0.754 against 0.533.",
+   v:() => wxSlide(3, 1.6)},
+  {say:"Now the same question made one point harder. Every model's chance falls; local drops to 0.46, below the floor, so its free price no longer helps. Strong is the only model left and is chosen.",
+   v:() => wxSlide(4, 2.6)},
+  {say:"Every estimate also has an uncertainty, from the card's covariance. A newly swapped model is uncertain until it is calibrated. Router v2 plus UCB turns that uncertainty into a small bonus, so a new model gets a fair chance.",
+   v:WX_UNC}
+ ]},
+
+ {id:"family", g:"Routing", t:"Router family", s:"Seven routers, milestones", kind:"Concept", steps:[
+  {say:"SmartRoute has seven routers, all selectable in Settings. They share the reward and the privacy gate; they differ in what they learn, and in what happens when a tier gets a new model. Router v2 is the default.",
+   v:famSlide},
+  {say:"How the router grew: Router v1 as the baseline, Router v2.0 with item response theory, Router v2.1 with the hard set graded without judges, and the LLM router on top of it.",
+   v:milesSlide}
+ ]},
+
+ {id:"privacy", g:"Privacy and files", t:"Privacy", s:"CNIC detected, cloud removed, audit", kind:"Illustrative run", steps:[
   {say:"A confidential request: it contains a CNIC number. The user may also mark a message Confidential or Local only from the options menu.",
    v:() => app({home:true, composer:composer("", {type:PRIV_Q})})},
   {say:"Detection runs first. The CNIC pattern, Presidio and GLiNER find a national ID. The organisation default denies confidential text to cloud models, so cheap and strong are removed before any router runs.",
@@ -769,7 +1026,7 @@ const CH = [
 }</div></div></div></div>`}
  ]},
 
- {id:"ocr", t:"OCR", s:"Photo read locally, data kept local", kind:"Illustrative run", steps:[
+ {id:"ocr", g:"Privacy and files", t:"OCR", s:"Photo read locally, data kept local", kind:"Illustrative run", steps:[
   {say:"Photos and scanned PDFs are read by OCR. Here the user attaches a photo of a SPECIMEN identity card with the plus button.",
    v:() => app({home:true, composer:composer("Summarise this card.", {plus:true, files:cardThumb})})},
   {say:"The image is re-encoded first, which strips EXIF and GPS data. Then Tesseract reads it on our own server, on the CPU. The OCR endpoint must be local; the gateway refuses anything else.",
@@ -777,7 +1034,7 @@ const CH = [
      <div style="display:grid;grid-template-columns:440px 1fr;gap:34px;margin-top:16px;align-items:start">
       <div style="position:relative;width:420px;height:262px;border-radius:14px;overflow:hidden">${SPECIMEN(true)}<div class="scan"></div></div>
       <div>
-       ${[["Re-encoded","EXIF and GPS removed before reading"],["Enhanced","Greyscale, contrast and upscaling for small photos"],["Read twice","Tesseract page and sparse-text modes; the better reading is kept"],["Checked","An image with fewer than 3 readable words is refused, not guessed"]].map((r, i) => `<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span class="pill solid">${i + 1}</span><div><b>${r[0]}</b><div class="muted" style="font-size:13px">${r[1]}</div></div></div>`).join("")}
+       ${[["Re-encoded","EXIF and GPS removed before reading"],["Enhanced","Greyscale, contrast and upscaling for small photos"],["Read twice","Tesseract page and sparse-text modes; the better reading is kept"],["Checked","An image with fewer than 3 readable words is refused, not guessed"]].map((r, i) => `<div style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span class="pill solid">${i + 1}</span><div><b>${r[0]}</b><div class="muted" style="font-size:13px">${r[1]}</div></div></div>`).join("")}
        <div class="codehead" style="margin-top:16px"><span>Extracted text · read by OCR</span></div><div class="code">IDENTITY CARD · SAMPLE      SPECIMEN
 Name             Sara Ahmed
 Identity number  42101-1234567-1
@@ -790,7 +1047,26 @@ NOT A REAL DOCUMENT</div></div></div></div>`},
        extra:`<div class="kv"><dt>File</dt><dd>specimen_card.jpg, read by OCR (Tesseract 5)</dd><dt>EXIF/GPS</dt><dd>Removed</dd></div>`})})}
  ]},
 
- {id:"models", t:"Models & Calibrate", s:"Tiers set by the superadmin", kind:"Illustrative run", steps:[
+ {id:"docs", g:"Privacy and files", t:"Documents", s:"Passages, citations, follow-ups", kind:"Illustrative run", steps:[
+  {say:"Files are attached with the plus button. Here a four-page refund policy, and a question about it.",
+   v:() => app({home:true, composer:composer("", {plus:true, files:pdfChip, type:DOC_Q})})},
+  {say:"The whole file is not pasted into the prompt. It is split into passages with their page numbers, BM25 keeps the five that best match the question, and those passages are scanned by the privacy gate like any text.",
+   v:docsSlide},
+  {say:"The answer cites its passages, and Details lists the sources. No personal data was found, so all three tiers were allowed. Here the cheap model wins: it is much more likely to be right than the local model, and a short context keeps it cheap.",
+   v:() => app({active:"Refund policy", thread:user(DOC_Q, pdfChip) + answer(DOC_ANS, ["gemini-3.5-flash-lite", "Cheap", "1.8 s", "$0.00068"], true),
+     panel:details({model:"gemini-3.5-flash-lite", tier:"Cheap", policy:"Router v2 (IRT), Router v2.1", privacy:"No personal data found", cost:"$0.00068", lat:"1.8 s",
+       rows:[["Sources", "[1] refund_policy.pdf p.2; [2] refund_policy.pdf p.1"]],
+       expl:"Router v2.1: cheap has the highest reward. Local is free but less likely to be right on this document question.",
+       table:scoreTable(docRows).html})})},
+  {say:"A follow-up. The gateway detects that the short question leans on the previous turn, borrows its search terms, and sends the earlier turns with it. In long chats older turns are summarised, only ever by the local model.",
+   v:() => app({active:"Refund policy", thread:user(DOC_Q, pdfChip) + `<div class="msg-a"><div class="ans">${DOC_ANS}</div></div>` + user(DOC_Q2) + answer(DOC_ANS2, ["gemini-3.5-flash-lite", "Cheap", "1.6 s", "$0.00061", '<span class="badge">Follow-up</span>'], true),
+     panel:details({model:"gemini-3.5-flash-lite", tier:"Cheap", policy:"Router v2 (IRT), Router v2.1", privacy:"No personal data found", cost:"$0.00061", lat:"1.6 s",
+       rows:[["Context", "Full · 2/2 earlier messages"], ["Sources", "[1] refund_policy.pdf p.3"]],
+       expl:"Follow-up detected: search terms borrowed from the previous question, so the monthly-plan passage is found.",
+       table:scoreTable(docRows2).html})})}
+ ]},
+
+ {id:"models", g:"Administration", t:"Models & Calibrate", s:"Tiers set by the superadmin", kind:"Illustrative run", steps:[
   {say:"Everything else lives in Settings, a dialog over the current page. Under Models the superadmin sets one model per tier. Here the cheap tier has just been changed, so its card is uncalibrated.",
    v:() => settingsApp("Models", tiersPage("before"))},
   {say:"Calibrate never starts by itself. The superadmin presses it; scored questions are sent at the provider's rate limit, with progress shown, and Stop ends it after the current question.",
@@ -799,8 +1075,8 @@ NOT A REAL DOCUMENT</div></div></div></div>`},
    v:() => settingsApp("Models", tiersPage("done"))}
  ]},
 
- {id:"policy", t:"Policy & roles", s:"Router choice, reward, RBAC", kind:"Illustrative run", steps:[
-  {say:"Policy holds the router choice and the reward settings. The superadmin can switch between rules, Router v1, Router v2 (IRT), which is Router v2.1, and the LLM router at any time.",
+ {id:"policy", g:"Administration", t:"Policy & roles", s:"Router choice, reward, RBAC", kind:"Illustrative run", steps:[
+  {say:"Policy holds the router choice and the reward settings. The superadmin can switch routers at any time: rules, Router v1, LinUCB, Router v2 (IRT), which is Router v2.1, Router v2 plus UCB, or the LLM router.",
    v:() => settingsApp("Policy", policyPage())},
   {say:"Three roles in one organisation: superadmin, admin and user. Only the superadmin sets models, keys and who may send confidential text to the cloud.",
    v:() => settingsApp("Users", usersPage(true))},
@@ -808,7 +1084,7 @@ NOT A REAL DOCUMENT</div></div></div></div>`},
    v:() => settingsApp("Users", usersPage(false))}
  ]},
 
- {id:"api", t:"Router API", s:"OpenAI-compatible, sr- keys", kind:"Illustrative run", steps:[
+ {id:"api", g:"Administration", t:"Router API", s:"OpenAI-compatible, sr- keys", kind:"Illustrative run", steps:[
   {say:"The second way in is the router API. A developer creates a SmartRoute key under Settings, API. It is shown once; only its hash is stored.",
    v:() => settingsApp("API", apiPage(true))},
   {say:"The API is OpenAI-compatible, so existing client code works by changing the base URL, key and model name to smartroute/auto.",
@@ -862,10 +1138,10 @@ curl https://&lt;gateway&gt;/v1/feedback \\
   -d '{"event_id": "7f3c…e21a", "correctness": 5,
        "relevance": 5, "completeness": 4,
        "usefulness": 5}'</div>
-     <div class="card" style="box-shadow:none;padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.5">Confidential text gets <b>HTTP 403 privacy_policy_block</b> when no permitted model can answer (chapter 5). If no model is available at all: <b>503 no_eligible_model</b>.</div></div></div></div>`}
+     <div class="card" style="box-shadow:none;padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.5">Confidential text gets <b>HTTP 403 privacy_policy_block</b> when no permitted model can answer (see Privacy). If no model is available at all: <b>503 no_eligible_model</b>.</div></div></div></div>`}
  ]},
 
- {id:"results", t:"Results", s:"E1, E2, privacy suite", kind:"Measured", steps:[
+ {id:"results", g:"Evidence", t:"Results", s:"E1, E2, E3, privacy suite", kind:"Measured", steps:[
   {say:"How we evaluated. 5,792 answers from four models, graded by judges or, for the hard set, by unit tests and exact answers. The test split, 291 requests, was never used for training.",
    v:() => `<div class="slide fade"><div class="eyebrow">Evaluation setup</div><h2>What was measured</h2><p class="lead">Router v2.1, test split of 291 requests, 95% bootstrap intervals clustered by paper or document.</p>
      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
@@ -886,6 +1162,8 @@ curl https://&lt;gateway&gt;/v1/feedback \\
   {say:"A never-seen model, llama 3.2 3B, swapped into each tier. After 60 calibration questions Router v2.1 recovers most of a full retrain: plus 0.098 quality in the local tier and plus 0.047 in the cheap tier.",
    v:() => `<div class="slide fade" style="padding:40px 60px"><div class="eyebrow">E2 · model swap · quality</div><h2>60 questions instead of a retrain</h2><div style="margin-top:16px">${e2Chart()}</div>
      <div class="note">Local +0.098 [+0.056, +0.141]; cheap +0.047 [+0.017, +0.078]; strong +0.004 (not significant). With only 20–40 questions the cheap swap got worse (E3), so 60 is the default.</div></div>`},
+  {say:"E3 asks how many calibration questions a new model needs. For models like the training models, five well-chosen questions are already enough. For a very different small model, five do not help and sixty get close to using all its answers, so sixty is the default.",
+   v:e3Slide},
   {say:"The privacy suite. Regex alone missed every person's name. With Presidio and GLiNER all ten were found and nothing was sent where it should not be. The cost is over-blocking: 14 of 50 harmless academic texts were kept local.",
    v:() => `<div class="slide fade"><div class="eyebrow">Privacy suite · 200 cases</div><h2>No unauthorised dispatch</h2><p class="lead">Measured on the GPU server with the full detector stack.</p>
      <div class="grid3">
@@ -895,9 +1173,9 @@ curl https://&lt;gateway&gt;/v1/feedback \\
      <p class="lead" style="margin-top:24px;font-size:17px">Over-blocking errs on the safe side: the text stays on our server and is still answered by the local model.</p></div>`}
  ]},
 
- {id:"stack", t:"Stack & next", s:"How it is built, limits, FYP-II", kind:"Concept", steps:[
+ {id:"stack", g:"Evidence", t:"Stack & next", s:"How it runs, limits, FYP-II", kind:"Concept", steps:[
   {say:"How it is built: a FastAPI backend with one pipeline for chat, the API and the benchmark; a Next.js interface; Ollama for local models; Presidio and GLiNER for detection; Tesseract or Unlimited-OCR for OCR.",
-   v:() => `<div class="slide fade"><div class="eyebrow">Implementation</div><h2>Stack</h2><p class="lead">Self-hosted. 258 automated tests.</p>
+   v:() => `<div class="slide fade"><div class="eyebrow">Implementation</div><h2>Stack</h2><p class="lead">Self-hosted. 261 automated tests.</p>
      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
       ${[["code","Backend","FastAPI, SQLAlchemy; PostgreSQL in Docker or SQLite; JWT sessions; encrypted provider keys"],
          ["doc","Interface","Next.js 15, Tailwind; chat, Settings dialog, Markdown answers, light and dark themes"],
@@ -905,6 +1183,8 @@ curl https://&lt;gateway&gt;/v1/feedback \\
          ["shield","Privacy","Regex, Presidio, GLiNER; fail-closed gate; final outbound check; audit with SHA-256"],
          ["route","Routing","Router v2.1 (IRT, NumPy), LLM router, Router v1 ridge, epsilon-greedy, LinUCB with budget pacing"],
          ["image","Documents","PDF and text extraction, BM25 passages; OCR: Tesseract, or Unlimited-OCR on vLLM"]].map(x => `<div class="card pcard"><div class="ic">${ic(x[0], 20)}</div><h3>${x[1]}</h3><p>${x[2]}</p></div>`).join("")}</div></div>`},
+  {say:"How today's demonstration runs: the interface on this laptop, the gateway with the local models on two Kaggle GPUs through a secure tunnel, and the cloud tiers the superadmin set in Settings. Confidential text never goes past the gateway unless allowed.",
+   v:archSlide},
   {say:"What we say plainly: the limits, and the plan for FYP-II.",
    v:() => `<div class="slide fade"><div class="eyebrow">Limits and next steps</div><h2>FYP-II</h2>
      <div class="grid2" style="margin-top:14px">
@@ -916,7 +1196,7 @@ curl https://&lt;gateway&gt;/v1/feedback \\
 
 /* ------------------------------------------------------------------ player */
 const $ = id => document.getElementById(id);
-let ci = 0, si = 0, timers = [], playing = null;
+let ci = 0, si = 0, timers = [], playing = false;
 
 function clearTimers(){ timers.forEach(t => clearInterval(t)); timers.forEach(t => clearTimeout(t)); timers = []; }
 function runEffects(){
@@ -942,8 +1222,24 @@ function runEffects(){
     draw(); timers.push(setInterval(draw, 200));
   });
 }
+const GROUPS = [...new Set(CH.map(c => c.g))];
+const TOTAL = CH.reduce((n, c) => n + c.steps.length, 0);
+const flatIndex = () => CH.slice(0, ci).reduce((n, c) => n + c.steps.length, 0) + si;
 function rail(){
-  $("rail").innerHTML = "<h4>Chapters</h4>" + CH.map((c, i) => `<button class="ch ${i === ci ? "on" : ""}" data-ch="${i}"><span class="n">${i + 1}</span><span><b>${c.t}</b><small>${c.s}</small></span></button>`).join("");
+  let html = "", last = null;
+  CH.forEach((c, i) => {
+    if (c.g !== last) { html += `<div class="grp">${c.g}</div>`; last = c.g; }
+    const state = i === ci ? "on" : i < ci ? "done" : "";
+    const segs = i === ci ? `<span class="segs">${c.steps.map((_, k) => `<span class="${k <= si ? "on" : ""}"></span>`).join("")}</span>` : "";
+    html += `<button class="ch ${state}" data-ch="${i}" title="${c.t} (${c.steps.length} steps)"><span class="n">${i < ci ? ic("check", 13) : i + 1}</span><span class="tx"><b>${c.t}</b><small>${c.s}</small>${segs}</span></button>`;
+  });
+  $("chlist").innerHTML = html;
+  const k = flatIndex() + 1;
+  $("railfoot").innerHTML = `<div class="row"><span>Step ${k} of ${TOTAL}</span><span>${Math.round(k / TOTAL * 100)}%</span></div>
+    <div class="track"><i style="width:${k / TOTAL * 100}%"></i></div>
+    <div class="keys"><span><kbd>←</kbd><kbd>→</kbd> step</span><span><kbd>A</kbd> play</span><span><kbd>P</kbd> present</span><span><kbd>?</kbd> keys</span></div>`;
+  const on = $("chlist").querySelector(".ch.on");
+  if (on) on.scrollIntoView({block:"nearest"});
 }
 function render(push){
   clearTimers();
@@ -951,19 +1247,24 @@ function render(push){
   $("canvas").innerHTML = st.v();
   if (st.after) st.after();
   runEffects();
-  $("say").textContent = st.say;
+  const say = $("say"); say.textContent = st.say; say.style.animation = "none"; void say.offsetWidth; say.style.animation = "";
   $("kind").textContent = c.kind;
-  $("ttl").textContent = `${ci + 1} · ${c.t}`;
+  $("ttl").innerHTML = `<span class="faint">${c.g} ·</span> <b>${ci + 1}. ${c.t}</b>`;
   $("counter").textContent = `${si + 1} / ${c.steps.length}`;
-  $("dots").innerHTML = c.steps.map((_, i) => `<span class="dot ${i === si ? "on" : ""}"></span>`).join("");
+  $("stepno").textContent = `Step ${si + 1} of ${c.steps.length}`;
+  $("dots").innerHTML = c.steps.map((_, i) => `<button class="dot ${i === si ? "on" : ""}" data-step="${i}" title="Step ${i + 1}"></button>`).join("");
+  $("tour").firstElementChild.style.width = ((flatIndex() + 1) / TOTAL * 100) + "%";
   rail();
   const h = "#" + c.id + (si ? "/" + (si + 1) : "");
-  if (push !== false && location.hash !== h) history.replaceState(null, "", h);
+  if (push !== false && location.hash !== h) { try { history.replaceState(null, "", h); } catch (e) {} }
   document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goId(b.getAttribute("data-go")));
+  if (playing) schedule();
+  playBtn();
 }
 function go(c, s){ ci = Math.max(0, Math.min(CH.length - 1, c)); si = Math.max(0, Math.min(CH[ci].steps.length - 1, s || 0)); render(); }
 function goId(id){ const i = CH.findIndex(c => c.id === id); if (i >= 0) go(i, 0); }
-function next(){ if (si < CH[ci].steps.length - 1) { si++; render(); } else if (ci < CH.length - 1) { ci++; si = 0; render(); } else stopPlay(); }
+const atEnd = () => ci === CH.length - 1 && si === CH[ci].steps.length - 1;
+function next(){ if (si < CH[ci].steps.length - 1) { si++; render(); } else if (ci < CH.length - 1) { ci++; si = 0; render(); } else if (playing) stopPlay(); }
 function prev(){ if (si > 0) { si--; render(); } else if (ci > 0) { ci--; si = CH[ci].steps.length - 1; render(); } }
 function fromHash(){
   const m = location.hash.replace("#", "").split("/");
@@ -983,18 +1284,53 @@ function setTheme(t){
   $("bTheme").innerHTML = ic(t === "dark" ? "sun" : "moon", 17);
   try { localStorage.setItem("sr-demo-theme", t); } catch (e) {}
 }
-function playBtn(){ $("bPlay").innerHTML = playing ? ic("pause", 15) + "Pause" : ic("play", 15) + "Play"; $("bPlay").classList.toggle("on", !!playing); }
-function startPlay(){ playing = setInterval(next, 7000); playBtn(); }
-function stopPlay(){ clearInterval(playing); playing = null; playBtn(); }
+
+/* Play: each step stays long enough to read its note (about 4 words a second), at least 6.5 s.
+   A bar under the top bar fills while the step plays; any navigation restarts it on the new step. */
+const SPEEDS = [1, 1.5, 2];
+let speed = 1, playT = null;
+function stepMs(){
+  const st = CH[ci].steps[si], words = st.say.split(/\s+/).length;
+  return Math.max(st.min || 6500, words * 260 + 2000) / speed;
+}
+function schedule(){
+  clearTimeout(playT);
+  const ms = stepMs(), bar = $("prog");
+  bar.style.transition = "none"; bar.style.width = "0"; bar.classList.add("on"); void bar.offsetWidth;
+  bar.style.transition = `width ${ms}ms linear`; bar.style.width = "100%";
+  const st = CH[ci].steps[si];
+  if (st.auto) st.auto(ms);
+  playT = setTimeout(next, ms);
+}
+function playBtn(){
+  $("bPlay").innerHTML = playing ? ic("pause", 15) + "Pause" : ic("play", 15) + (atEnd() ? "Replay" : "Play");
+  $("bPlay").classList.toggle("on", !!playing);
+  $("bSpeed").textContent = speed + "×";
+}
+function startPlay(){
+  playing = true; playBtn();
+  if (atEnd()) go(0, 0); else schedule();
+}
+function stopPlay(){
+  playing = false; clearTimeout(playT);
+  const dif = document.getElementById("dif"); if (dif) clearInterval(dif._auto);
+  const bar = $("prog"); bar.style.transition = "none"; bar.style.width = "0"; bar.classList.remove("on");
+  playBtn();
+}
+function togglePlay(){ playing ? stopPlay() : startPlay(); }
+function cycleSpeed(){ speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; playBtn(); if (playing) schedule(); }
 
 $("bPrev").innerHTML = ic("left", 17); $("bNext").innerHTML = ic("right", 17); $("bPresent").innerHTML = ic("expand", 16);
 $("bPrev").onclick = prev; $("bNext").onclick = next;
-$("bPlay").onclick = () => playing ? stopPlay() : startPlay();
+$("bPlay").onclick = togglePlay;
+$("bSpeed").onclick = cycleSpeed;
+document.querySelectorAll("#top button").forEach(b => b.addEventListener("click", () => b.blur()));
+$("dots").onclick = e => { const b = e.target.closest("[data-step]"); if (b) go(ci, +b.getAttribute("data-step")); };
 $("bTheme").onclick = () => setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
 $("bPresent").onclick = () => { $("shell").classList.toggle("present"); setTimeout(fit, 0); };
 $("bHelp").onclick = () => $("help").classList.add("on");
 $("help").onclick = () => $("help").classList.remove("on");
-$("rail").onclick = e => { const b = e.target.closest("[data-ch]"); if (b) go(+b.getAttribute("data-ch"), 0); };
+$("chlist").onclick = e => { const b = e.target.closest("[data-ch]"); if (b) { go(+b.getAttribute("data-ch"), 0); b.blur(); } };
 $("stage").onclick = e => { if (e.target.closest("button,input,a")) return; };
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
@@ -1005,7 +1341,8 @@ document.addEventListener("keydown", e => {
   else if (k === "PageUp") { e.preventDefault(); go(ci - 1, 0); }
   else if (k === "Home") go(0, 0);
   else if (/^[0-9]$/.test(k)) { const n = k === "0" ? 9 : +k - 1; if (n < CH.length) go(n, 0); }
-  else if (k === "a" || k === "A") playing ? stopPlay() : startPlay();
+  else if (k === "a" || k === "A") togglePlay();
+  else if (k === "s" || k === "S") cycleSpeed();
   else if (k === "t" || k === "T") $("bTheme").click();
   else if (k === "p" || k === "P") $("bPresent").click();
   else if (k === "f" || k === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }

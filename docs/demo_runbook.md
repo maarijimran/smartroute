@@ -87,5 +87,5 @@ The answer is constrained by a JSON schema whose `model` field can only be one o
 | The interface shows a network error | The tunnel URL changed, or the session stopped. Check Kaggle cell 10, then update `frontend/.env.local` and restart `npm run dev`. |
 | A warm-up line for cheap or strong says `failed` or `refused` | Check that tier's provider, model ID and key in Settings → Models, save, and run cell 12 again. The local tier still works. |
 | A fix was pushed during the session | Kaggle cell 13: set `UPDATE_NOW = True` and run it. It pulls the code and restarts the backend; the models stay loaded and the URL stays the same. |
-| Kaggle will not start, or there is no time to recover | Present `FYP Prototypes/SmartRoute_Jury_Demo.html` instead: it runs offline and covers every step of this script (chapters 2–9). |
+| Kaggle will not start, or there is no time to recover | Present `FYP Prototypes/SmartRoute_Jury_Demo.html` instead: it runs offline and covers every step of this script (chapters 2–12). |
 | Kaggle session ended (12-hour limit, or idle) | Run All again with the `smartroute.db` dataset attached (about 25 minutes). |
