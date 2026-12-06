@@ -25,6 +25,7 @@ import { Badge, Button, Notice, Spinner, Switch, errorText, usePopover } from "@
 import { api, fmtMs, fmtUsd, streamChat } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useChats } from "@/lib/chats";
+import { routerLabel } from "@/lib/routers";
 import type { Doc, Message, Model, PrivacyMode, RouteMeta, ScoreParts, Session } from "@/lib/types";
 
 const DIMENSIONS = ["correctness", "relevance", "completeness", "usefulness"] as const;
@@ -800,7 +801,7 @@ function MessageActions({ message, meta }: { message: Message; meta: Partial<Rou
 function RouteDetails({ meta }: { meta: Partial<RouteMeta> }) {
   const excluded = Object.entries(meta.exclusions ?? {});
   const rows: [string, React.ReactNode][] = [
-    ["Decision", `${meta.explanation || "–"} · ${meta.policy ?? ""}${meta.policy_version ? ` v${meta.policy_version}` : ""}`],
+    ["Decision", `${meta.explanation || "–"} · ${routerLabel(meta.policy)}${meta.policy_version ? ` v${meta.policy_version}` : ""}`],
   ];
   if (excluded.length) rows.push(["Excluded", excluded.map(([n, r]) => `${n} (${r.replace(/^(privacy|final_gate|attempt):/, "").replace(/_/g, " ")})`).join(", ")]);
   if (meta.model) rows.push(["Usage", `${fmtMs(meta.latency_ms)} · ${fmtUsd(meta.cost_usd, 5)} · ${meta.in_tokens ?? 0} in / ${meta.out_tokens ?? 0} out`]);

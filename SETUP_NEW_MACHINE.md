@@ -230,7 +230,7 @@ few dollars of credit are faster.
 
 | Setting | Value | Why |
 |---|---|---|
-| Router | **Calibrated** (Router v2.1, the evaluated router) or **LLM router** (the notebook's default) | Calibrated is predictable for a live demo |
+| Router | **Router v2 (IRT)** (Router v2.1, the evaluated router) or **LLM router** (the notebook's default) | Router v2 (IRT) is predictable for a live demo |
 | Answer limit (tokens) | **8192** | thinking models use part of the limit for hidden reasoning |
 | C_ref (USD) | **0.0075** | at lower values a typical strong request costs more than C_ref and strong is never picked |
 | L_ref (s) | 10 | |

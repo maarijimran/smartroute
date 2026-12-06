@@ -517,7 +517,7 @@ function tiersPage(state){
 }
 function policyPage(){
   return `<h3>Policy</h3><p class="sub">Routing and the reward. Changes apply to the next request and are kept in the policy history.</p>
-  <div class="field"><span class="lbl">Router</span><div class="seg"><span>Rules</span><span>Router v1</span><span class="on">Calibrated</span><span>LLM router</span><span>LinUCB</span></div></div>
+  <div class="field"><span class="lbl">Router</span><div class="seg"><span>Rules</span><span>Router v1</span><span class="on">Router v2 (IRT)</span><span>LLM router</span><span>LinUCB</span></div></div>
   <div class="field"><span class="lbl">Reward weights</span><div style="display:flex;gap:8px"><span class="input">Quality <b>0.5</b></span><span class="input">Cost <b>0.3</b></span><span class="input">Speed <b>0.2</b></span></div></div>
   <div class="field"><span class="lbl">Cost reference C_ref</span><span class="input" style="width:160px">$0.00141</span></div>
   <div class="field"><span class="lbl">Latency reference L_ref</span><span class="input" style="width:160px">10 s</span></div>
@@ -720,7 +720,7 @@ const CH = [
    v:simHTML, after:() => { const el = document.getElementById("dif"); el.addEventListener("input", simUpdate); simUpdate(); }},
   {say:"With the calibrated policy, the details show Router v2.1's own estimate with its uncertainty for every model, and the card status. This is the same hard question as before.",
    v:() => app({active:"Perfect square proof", thread:user(HARD_Q) + answer(HARD_ANS, ["gemini-3.8-flash", "Strong", "6.8 s", "$0.00187"], true),
-     panel:details({model:"gemini-3.8-flash", tier:"Strong", policy:"Calibrated (Router v2.1)", cost:"$0.00187 (list price)", lat:"6.8 s",
+     panel:details({model:"gemini-3.8-flash", tier:"Strong", policy:"Router v2 (IRT), Router v2.1", cost:"$0.00187 (list price)", lat:"6.8 s",
        expl:"Router v2.1: local-default (0.47) and cheap (0.45) are below the quality floor of 0.5; strong has the highest reward among the rest. Cards: local trained, cheap and strong calibrated.",
        table:scoreTable([["local",0,.09,.47,0,4.8],["cheap",0,.10,.45,.00131,1.4],["strong",0,.08,.71,.00198,3.1]]).html})})},
   {say:"When the superadmin changes a tier's model, routing does not start from scratch. A new model starts from the average card and is fitted by Calibrate: 20 to 60 automatically scored questions, chosen to be as informative as possible.",
@@ -800,7 +800,7 @@ NOT A REAL DOCUMENT</div></div></div></div>`},
  ]},
 
  {id:"policy", t:"Policy & roles", s:"Router choice, reward, RBAC", kind:"Illustrative run", steps:[
-  {say:"Policy holds the router choice and the reward settings. The superadmin can switch between rules, Router v1, the calibrated Router v2.1 and the LLM router at any time.",
+  {say:"Policy holds the router choice and the reward settings. The superadmin can switch between rules, Router v1, Router v2 (IRT), which is Router v2.1, and the LLM router at any time.",
    v:() => settingsApp("Policy", policyPage())},
   {say:"Three roles in one organisation: superadmin, admin and user. Only the superadmin sets models, keys and who may send confidential text to the cloud.",
    v:() => settingsApp("Users", usersPage(true))},

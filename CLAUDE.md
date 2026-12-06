@@ -184,6 +184,7 @@ docker compose up -d --build
   - **Fallback:** if the artefact is missing or the features don't match (e.g. embeddings off), the gateway uses the fixed rules and says why in the route details.
   - **Existing databases** keep their saved policy; switch them with `scripts/activate_router_v2.py`.
   - The policies rules, frozen, bandit, linucb and calibrated_ucb stay selectable.
+  - **Interface labels (6 December):** `frozen` = "Router v1", `calibrated` = "Router v2 (IRT)", `calibrated_ucb` = "Router v2 + UCB" (`frontend/lib/routers.ts`; decision text in `policies.py`). Internal policy IDs are unchanged. "Calibrated" on a model card still means the card was fitted.
 - **LLM router (`llm`, added 5 December; active in the Kaggle demo):**
   - **Prompt:** a small Ollama model (`SMARTROUTE_ROUTER_LLM_MODEL`, default `qwen3:1.7b`) gets a structured prompt: the request, the eligible models with Router v2's estimates, the cost and latency terms, the reward equation and the floor.
   - **Answer:** JSON constrained by a schema: Q per model, one model from an enum of the eligible names, and a reason.

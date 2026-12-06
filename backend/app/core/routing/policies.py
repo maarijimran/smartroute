@@ -154,7 +154,7 @@ class FrozenPolicy:
         parts = {c.name: utility_parts(cfg, arms.arm(c.name).predict(x), c) for c in candidates}
         scores = {name: p["total"] for name, p in parts.items()}
         best = _argmax(scores)
-        return Decision(best, 1.0, False, f"frozen router: highest predicted utility {scores[best]:.3f}", scores,
+        return Decision(best, 1.0, False, f"Router v1: highest predicted utility {scores[best]:.3f}", scores,
                         {n: _rounded(p) for n, p in parts.items()})
 
 
@@ -263,7 +263,8 @@ class CalibratedPolicy:
         if unusual:
             notes.append("unusual request, wider uncertainty")
         how = "optimistic" if self.ucb else "predicted"
-        text = f"calibrated router: highest {how} utility {parts[best]['total']:.3f}"
+        label = "Router v2 + UCB" if self.ucb else "Router v2 (IRT)"
+        text = f"{label}: highest {how} utility {parts[best]['total']:.3f}"
         if notes:
             text += " (" + "; ".join(notes) + ")"
         return Decision(best, 1.0, False, text, {n: p["total"] for n, p in parts.items()},

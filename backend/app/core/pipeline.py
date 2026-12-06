@@ -571,7 +571,7 @@ def _make_selector(
 
     arms, version = learner_state.load_arms(db, name, extractor.dim, cfg.ridge_lambda, extractor.version)
     if name == "frozen" and version == 0:
-        notices.append("The frozen router has not been trained yet; fixed rules were used.")
+        notices.append("Router v1 has not been trained yet; fixed rules were used.")
         return (lambda cands: rules.select(info, cands)), "rules", 0
 
     if name == "frozen":
@@ -607,6 +607,11 @@ def _v2_cards(db: Session, router: RouterV2) -> dict:
     return cards
 
 
+def _with_label(label: str, explanation: str) -> str:
+    """Router v2's text already names it; the fixed rules' text does not."""
+    return explanation if explanation.startswith(label) else f"{label}: {explanation}"
+
+
 def _llm_selector(
     db: Session, cfg: PolicyConfig, info: RequestInfo, notices: list[str], xq: list[float] | None,
     router: RouterV2 | None, question: str, rules: RulesPolicy,
@@ -637,7 +642,7 @@ def _llm_selector(
         prior, label = base(cands)
         if len(cands) == 1 or asked["done"]:
             why = "one eligible model" if len(cands) == 1 else "retry"
-            prior.explanation = f"LLM router not asked ({why}); {label}: " + prior.explanation
+            prior.explanation = f"LLM router not asked ({why}); " + _with_label(label, prior.explanation)
             return prior
         asked["done"] = True
         try:
@@ -645,7 +650,7 @@ def _llm_selector(
         except Exception as exc:
             log.warning("LLM router failed: %s", exc)
             notices.append(f"The router model did not answer ({str(exc)[:120]}); {label} chose the model.")
-            prior.explanation = f"router model unavailable; {label}: " + prior.explanation
+            prior.explanation = "router model unavailable; " + _with_label(label, prior.explanation)
             return prior
 
     return select_llm

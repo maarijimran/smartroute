@@ -82,7 +82,7 @@ def learner_rollback(body: RollbackIn, _: User = Depends(require_superadmin), db
 def learner_warm_start(_: User = Depends(require_superadmin), db: Session = Depends(get_db)):
     done = learner_state.warm_start(db)
     if not done:
-        raise HTTPException(409, "No frozen router has been trained yet (run scripts/train_frozen.py)")
+        raise HTTPException(409, "Router v1 has not been trained yet (run scripts/train_frozen.py)")
     return {"initialised": done}
 
 

@@ -57,7 +57,7 @@ def test_calibrated_policy_routes_with_cards_and_explains_why(client, root):
     set_policy(client, root, routing_policy="calibrated", quality_floor=0.0)
     meta = ask(client, root)
     assert meta["policy"] == "calibrated"
-    assert meta["explanation"].startswith("calibrated router")
+    assert meta["explanation"].startswith("Router v2 (IRT)")
     assert set(meta["scores"]) == set(meta["eligible"])
     for parts in meta["scores"].values():
         assert parts["card"] == "trained" and 0 < parts["predicted_quality"] < 1 and "quality_sd" in parts
@@ -104,7 +104,7 @@ def test_router_v2_is_the_default_router(client, root):
     assert PolicyConfig().routing_policy == "calibrated"
     assert client.get("/api/policy", headers=root).json()["routing_policy"] == "calibrated"
     meta = ask(client, root)  # Fresh install
-    assert meta["policy"] == "calibrated" and meta["explanation"].startswith("calibrated router")
+    assert meta["policy"] == "calibrated" and meta["explanation"].startswith("Router v2 (IRT)")
 
 
 def test_a_router_that_does_not_match_the_features_says_why(client, root):

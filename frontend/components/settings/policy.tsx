@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, Field, Notice, PageHeader, Spinner, Table, Toggle, errorText } from "@/components/ui";
 import { api, fmtTime } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { ROUTERS } from "@/lib/routers";
 import type { LearnerVersion, Policy, PolicyChange } from "@/lib/types";
 
 const ENTITY_TYPES: [string, string][] = [
@@ -15,15 +16,6 @@ const ENTITY_TYPES: [string, string][] = [
   ["BANK_ACCOUNT", "Bank"],
   ["ADDRESS", "Address"],
   ["OTHER", "Other"],
-];
-const ROUTERS: { value: Policy["routing_policy"]; label: string }[] = [
-  { value: "rules", label: "Rules" },
-  { value: "frozen", label: "Frozen" },
-  { value: "bandit", label: "ε-greedy" },
-  { value: "linucb", label: "LinUCB" },
-  { value: "calibrated", label: "Calibrated" },
-  { value: "calibrated_ucb", label: "Calibrated UCB" },
-  { value: "llm", label: "LLM router" },
 ];
 
 function Num({ label, value, onChange, step = "any", disabled }: { label: string; value: number | null; onChange: (v: number) => void; step?: string; disabled: boolean }) {
