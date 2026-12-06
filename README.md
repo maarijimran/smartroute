@@ -49,6 +49,10 @@ Privacy is a filter in front of the router, never a term in its reward.
 | `SETUP.md` | Downloads, server setup, experiment steps |
 | `PROGRESS.md` | What is done, what is verified, what remains |
 
+## Demo setup (laptop frontend, Kaggle backend)
+
+See [SETUP_NEW_MACHINE.md](SETUP_NEW_MACHINE.md): the web interface on the laptop, the backend on Kaggle through a Cloudflare tunnel, and the cloud tiers set in Settings → Models.
+
 ## Quick start without any model
 
 ```bash

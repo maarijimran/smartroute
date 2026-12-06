@@ -1,6 +1,7 @@
 # SmartRoute: context for Claude Code
 
 Read this first. It summarises the work on the development laptop (9–17 November 2026), the first server session (26 November), and Router v2 trained on Kaggle (28–30 November), so work can continue on any machine without the original chats.
+- **New machine?** Follow [SETUP_NEW_MACHINE.md](SETUP_NEW_MACHINE.md) step by step: laptop frontend, Kaggle backend, cloud tiers set in the web interface.
 - [PROGRESS.md](PROGRESS.md): what was built, run, verified and still open.
 - [SETUP.md](SETUP.md): server steps, download links and the experiment commands.
 - [docs/SmartRoute_Project_Record.md](docs/SmartRoute_Project_Record.md): every approach and result in one place.
