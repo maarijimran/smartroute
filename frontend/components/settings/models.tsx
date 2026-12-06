@@ -164,7 +164,10 @@ function TierCard({ slot, title, hint, vendors, onSaved }: { slot: TierSlot; tit
             <input
               className="input"
               type="password"
-              autoComplete="off"
+              autoComplete="new-password"
+              data-1p-ignore
+              data-lpignore="true"
+              spellCheck={false}
               required={!keyKept}
               minLength={4}
               value={form.api_key}
